@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kumakaan, application des contributeurs
 
-## Getting Started
+Application web installable (PWA) avec laquelle les contributeurs prêtent leur voix en pular, en soussou et en malinké. Elle s'utilise à la voix, avec de très gros boutons, et fonctionne sans connexion. Fonctionnalités : `docs/kumakaan-fonctionnalites.md` du dépôt parent.
 
-First, run the development server:
+Next.js 16, React 19, Tailwind CSS 4, Dexie (stockage sur le téléphone), openapi-fetch (appels à l'API).
+
+## Lancer
 
 ```bash
+npm ci
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+L'app répond sur http://localhost:3002 (l'API est sur le port 3000, la plateforme web sur 3001).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | Serveur de développement, port 3002 |
+| `npm run build` puis `npm run start` | Version de production, port 3002 |
+| `npm run typecheck` | Vérification des types |
+| `npm run lint` | ESLint |
+| `npm run api:types` | Régénère `src/lib/api/schema.d.ts` depuis `../api/openapi.json` |
+| `npm run icons` | Redessine les icônes de `public/icons/` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Le service worker n'est enregistré qu'en production : pour tester le fonctionnement sans connexion, passer par `npm run build` puis `npm run start`.
 
-## Learn More
+## Variables
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Rôle |
+|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | Adresse de l'API, sans `/api/v1` (par exemple `http://localhost:3000`) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Une variable manquante arrête l'app au chargement avec un message qui la nomme (`src/config/env.ts`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Arborescence
 
-## Deploy on Vercel
+```
+src/
+  app/            routes, manifest, enregistrement du service worker
+  components/ui/  composants d'affichage partagés (créés au premier besoin réel)
+  features/       un dossier par fonctionnalité (créé avec la fonctionnalité)
+  config/         langues, phrases dites, contraintes d'enregistrement, constantes, variables
+  theme/          couleurs et tailles, voir src/theme/README.md
+  lib/api/        client de l'API et types générés
+  lib/db/         tables du téléphone (Dexie)
+public/
+  sw.js           service worker
+  icons/          icônes générées par scripts/generate-icons.mjs
+  audio/          phrases d'interface, voir public/audio/README.md
+scripts/          scripts de développement
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Où changer quoi
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Une couleur ou une taille : `src/theme/` (voir son README).
+- Les langues : `src/config/languages.ts`.
+- Une phrase dite par l'app : `src/config/voice.ts`, puis les fichiers de `public/audio/`.
+- Durées et niveau sonore acceptés : `src/config/recording.ts`.
+- Version du consentement, taille d'un lot de missions, points : `src/config/app.ts`.
+- Les tables du téléphone : `src/lib/db/database.ts`, toujours par une nouvelle version.
+
+## Régénérer les types de l'API
+
+Après un changement de `../api/openapi.json` :
+
+```bash
+npm run api:types
+```
+
+Ne jamais modifier `src/lib/api/schema.d.ts` à la main.

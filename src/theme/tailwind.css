@@ -1,0 +1,58 @@
+/*
+ * Maps the tokens of colors.css and sizes.css to Tailwind utilities.
+ * Every default Tailwind value (palettes, spacing, text sizes, radii,
+ * shadows, breakpoints...) is cleared first, so only these tokens exist.
+ * No value lives here: change a color in colors.css, a size in sizes.css.
+ */
+
+@theme inline {
+  --*: initial;
+
+  /* Colors: bg-*, text-*, border-*, outline-*... */
+  --color-background: var(--kk-background);
+  --color-surface: var(--kk-surface);
+  --color-text: var(--kk-text);
+  --color-muted: var(--kk-text-muted);
+  --color-border: var(--kk-border);
+  --color-focus: var(--kk-focus);
+  --color-primary: var(--kk-primary);
+  --color-on-primary: var(--kk-on-primary);
+  --color-success: var(--kk-success);
+  --color-on-success: var(--kk-on-success);
+  --color-danger: var(--kk-danger);
+  --color-on-danger: var(--kk-on-danger);
+  --color-pular: var(--kk-pular);
+  --color-on-pular: var(--kk-on-pular);
+  --color-soussou: var(--kk-soussou);
+  --color-on-soussou: var(--kk-on-soussou);
+  --color-malinke: var(--kk-malinke);
+  --color-on-malinke: var(--kk-on-malinke);
+
+  /* Sizes and spacing: h-*, w-*, size-*, min-h-*, max-w-*, p-*, gap-*... */
+  --spacing-touch: var(--kk-touch-min);
+  --spacing-action: var(--kk-size-action);
+  --spacing-mic: var(--kk-size-mic);
+  --spacing-language: var(--kk-size-language);
+  --spacing-icon: var(--kk-size-icon);
+  --spacing-content: var(--kk-size-content);
+  --spacing-xs: var(--kk-space-xs);
+  --spacing-sm: var(--kk-space-sm);
+  --spacing-md: var(--kk-space-md);
+  --spacing-lg: var(--kk-space-lg);
+
+  /* Text sizes: text-hint, text-label, text-title. */
+  --text-hint: var(--kk-text-hint);
+  --text-hint--line-height: 1.4;
+  --text-label: var(--kk-text-label);
+  --text-label--line-height: 1.2;
+  --text-title: var(--kk-text-title);
+  --text-title--line-height: 1.2;
+
+  /* One radius per component role. */
+  --radius-control: var(--kk-radius-control);
+  --radius-action: var(--kk-radius-action);
+
+  --font-sans: var(--font-readable);
+  --font-weight-normal: 400;
+  --font-weight-bold: 700;
+}

@@ -1,0 +1,93 @@
+/*
+ * Service worker of Kumakaan, written by hand (no build plugin).
+ * It keeps the app and the interface audios on the phone so the app opens
+ * and speaks without a connection (MOB-06). Registered in production only
+ * by src/app/service-worker-registration.tsx.
+ *
+ * Strategies:
+ * - pages: network first, the last copy is served when offline;
+ * - built assets (/_next/static), icons and audios: cache first.
+ *
+ * Change CACHE_VERSION to drop every older cache on the next visit.
+ */
+
+const CACHE_VERSION = "v1";
+const APP_CACHE = `app-${CACHE_VERSION}`;
+const AUDIO_CACHE = `audio-${CACHE_VERSION}`;
+
+const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon.svg"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(APP_CACHE)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  const current = [APP_CACHE, AUDIO_CACHE];
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(names.filter((name) => !current.includes(name)).map((name) => caches.delete(name))),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+// The page sends the list of interface audios once registered, so they are
+// all on the phone after the first visit. A missing file is skipped.
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "precache-audio") return;
+  event.waitUntil(
+    caches
+      .open(AUDIO_CACHE)
+      .then((cache) => Promise.allSettled(event.data.urls.map((url) => cache.add(url)))),
+  );
+});
+
+async function cacheFirst(request, cacheName) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok) {
+    const cache = await caches.open(cacheName);
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
+async function networkFirst(request) {
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(APP_CACHE);
+      await cache.put(request, response.clone());
+    }
+    return response;
+  } catch (error) {
+    const cached = (await caches.match(request)) ?? (await caches.match("/"));
+    if (cached) return cached;
+    throw error;
+  }
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  // API calls and other origins are left to the page.
+  // TODO(MOB-01): keep the images and spoken instructions of the downloaded batch.
+  // TODO(MOB-03): the sending queue retries recordings, not this worker.
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(networkFirst(request));
+  } else if (url.pathname.startsWith("/audio/")) {
+    event.respondWith(cacheFirst(request, AUDIO_CACHE));
+  } else if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+    event.respondWith(cacheFirst(request, APP_CACHE));
+  }
+});

@@ -1,0 +1,112 @@
+/*
+ * Sizes that depend on the screen, defined once per screen class.
+ * The first block is the small phone (default), each media query below
+ * redefines every size for a wider screen class. Components never set a
+ * size themselves: they use the utilities mapped in tailwind.css.
+ *
+ * Screen classes (viewport width):
+ *   small phone  below 360px
+ *   phone        from 360px
+ *   tablet       from 600px
+ *   large screen from 1024px
+ */
+
+/* Same on every screen: the keyboard focus ring (global rule in globals.css). */
+:root {
+  --kk-focus-width: 0.25rem;
+  --kk-focus-offset: 0.25rem;
+}
+
+/* Small phone. */
+:root {
+  --kk-touch-min: 3rem;
+  --kk-size-action: 4.5rem;
+  --kk-size-mic: 7rem;
+  --kk-size-language: 6rem;
+  --kk-size-icon: 2rem;
+  --kk-size-content: 30rem;
+
+  --kk-text-hint: 1rem;
+  --kk-text-label: 1.5rem;
+  --kk-text-title: 1.75rem;
+
+  --kk-space-xs: 0.25rem;
+  --kk-space-sm: 0.5rem;
+  --kk-space-md: 1rem;
+  --kk-space-lg: 1.5rem;
+
+  --kk-radius-control: 0.5rem;
+  --kk-radius-action: 1rem;
+}
+
+/* Phone. */
+@media (min-width: 360px) {
+  :root {
+    --kk-touch-min: 3rem;
+    --kk-size-action: 5rem;
+    --kk-size-mic: 8rem;
+    --kk-size-language: 7rem;
+    --kk-size-icon: 2.25rem;
+    --kk-size-content: 30rem;
+
+    --kk-text-hint: 1.125rem;
+    --kk-text-label: 1.75rem;
+    --kk-text-title: 2rem;
+
+    --kk-space-xs: 0.25rem;
+    --kk-space-sm: 0.75rem;
+    --kk-space-md: 1.25rem;
+    --kk-space-lg: 2rem;
+
+    --kk-radius-control: 0.5rem;
+    --kk-radius-action: 1.25rem;
+  }
+}
+
+/* Tablet. */
+@media (min-width: 600px) {
+  :root {
+    --kk-touch-min: 3.5rem;
+    --kk-size-action: 5.5rem;
+    --kk-size-mic: 10rem;
+    --kk-size-language: 8rem;
+    --kk-size-icon: 2.5rem;
+    --kk-size-content: 36rem;
+
+    --kk-text-hint: 1.25rem;
+    --kk-text-label: 2rem;
+    --kk-text-title: 2.5rem;
+
+    --kk-space-xs: 0.5rem;
+    --kk-space-sm: 1rem;
+    --kk-space-md: 1.5rem;
+    --kk-space-lg: 2.5rem;
+
+    --kk-radius-control: 0.75rem;
+    --kk-radius-action: 1.5rem;
+  }
+}
+
+/* Large screen. */
+@media (min-width: 1024px) {
+  :root {
+    --kk-touch-min: 3.5rem;
+    --kk-size-action: 6rem;
+    --kk-size-mic: 11rem;
+    --kk-size-language: 9rem;
+    --kk-size-icon: 2.75rem;
+    --kk-size-content: 40rem;
+
+    --kk-text-hint: 1.25rem;
+    --kk-text-label: 2.25rem;
+    --kk-text-title: 2.75rem;
+
+    --kk-space-xs: 0.5rem;
+    --kk-space-sm: 1rem;
+    --kk-space-md: 2rem;
+    --kk-space-lg: 3rem;
+
+    --kk-radius-control: 0.75rem;
+    --kk-radius-action: 1.5rem;
+  }
+}

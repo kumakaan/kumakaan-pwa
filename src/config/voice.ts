@@ -1,0 +1,42 @@
+/**
+ * Catalogue of the interface phrases. The app speaks each phrase in the
+ * chosen language from an audio file, and shows the French text only as a
+ * short fallback for a person who helps. Audio files follow the convention
+ * public/audio/<language folder>/<key>.mp3 (see public/audio/README.md).
+ */
+import type { Language } from "./languages";
+
+export const voicePhrases = {
+  /** Name of the language, said in the language itself (SIM-01). */
+  "language-name": "Nom de la langue",
+  welcome: "Bienvenue sur Kumakaan",
+  /** Consent explanation, accept with green, refuse with red (SIM-02). */
+  consent:
+    "Votre voix aidera votre langue à exister sur les téléphones. Appuyez sur le bouton vert pour accepter, sur le bouton rouge pour refuser.",
+  "consent-refused": "Pas de problème. Vous pouvez revenir quand vous voulez.",
+  "tap-to-speak": "Appuyez pour parler",
+  "listen-to-your-voice": "Écoutez votre voix",
+  "keep-or-retry": "Gardez ou recommencez",
+  saved: "Merci, c'est enregistré",
+  /** Local checks of a new recording (MOB-02). */
+  "too-short": "C'est trop court. Recommencez.",
+  "too-long": "C'est trop long. Recommencez.",
+  "too-quiet": "On vous entend mal. Parlez plus fort.",
+  "no-connection": "Pas de connexion, on enverra plus tard",
+  "judge-voice": "Écoutez cette voix, est-elle correcte ?",
+  /** Said just before the browser asks for the microphone (MOB-08). */
+  "allow-microphone": "Appuyez sur « Autoriser » pour que le téléphone entende votre voix.",
+  /** Install on the home screen (MOB-07). */
+  install: "Ajoutez Kumakaan à l'écran d'accueil de votre téléphone.",
+  "challenger-invite":
+    "Relevez le défi : créez votre compte pour gagner des points avec votre voix.",
+} as const;
+
+export type VoiceKey = keyof typeof voicePhrases;
+
+export const voiceKeys = Object.keys(voicePhrases) as VoiceKey[];
+
+/** URL of the audio file of a phrase in a language. */
+export function voiceUrl(key: VoiceKey, language: Language): string {
+  return `/audio/${language.audioFolder}/${key}.mp3`;
+}
