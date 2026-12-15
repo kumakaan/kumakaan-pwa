@@ -1,0 +1,218 @@
+/**
+ * Challenger account (CHA-01 to CHA-07): asks for a code by phone number or
+ * email, confirms it, and reads the points. Every failure is turned into a
+ * problem the screen can say in plain words, never a raw code.
+ */
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { VoiceKey } from "@/config/voice";
+import { pointsStorageKey, registerContributor } from "@/features/contributor/contributor";
+import { api } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
+import { db } from "@/lib/db/database";
+
+type Schemas = components["schemas"];
+
+export type Points = Schemas["PointsOut"];
+
+/** The person gives a phone number or an email, never both. */
+export type Target = { phone: string } | { email: string };
+
+/**
+ * What went wrong, in terms of what the person can do next. retry: try again
+ * as it is. new-code: ask for a new code. stop: nothing to retry here.
+ */
+export type Problem = {
+  phrase: VoiceKey;
+  action: "retry" | "new-code" | "stop";
+  remainingAttempts?: number;
+};
+
+const offline: Problem = { phrase: "judge-offline", action: "retry" };
+const failed: Problem = { phrase: "challenger-failed", action: "retry" };
+
+/** Reads the error body of the API, which is not always JSON (a proxy may answer). */
+function readError(error: unknown): { code?: string; remainingAttempts?: number } {
+  const detail = (error as { error?: Schemas["ErrorDetail"] } | undefined)?.error;
+  if (!detail || typeof detail !== "object") return {};
+  const remaining = detail.details?.remainingAttempts;
+  return {
+    code: detail.code,
+    remainingAttempts: typeof remaining === "number" ? remaining : undefined,
+  };
+}
+
+function problemOf(status: number, error: unknown): Problem {
+  const { code, remainingAttempts } = readError(error);
+  if (status === 409) return { phrase: "challenger-already-linked", action: "stop" };
+  if (status === 502) return { phrase: "challenger-send-failed", action: "retry" };
+  if (status === 429) {
+    return code === "trop_d_essais"
+      ? { phrase: "challenger-too-many", action: "new-code" }
+      : { phrase: "challenger-too-many-requests", action: "stop" };
+  }
+  if (status === 422) {
+    if (code === "code_invalide") return { phrase: "challenger-code-wrong", action: "retry", remainingAttempts };
+    if (code === "code_expire") return { phrase: "challenger-code-expired", action: "new-code" };
+    return { phrase: "challenger-bad-contact", action: "retry" };
+  }
+  return failed;
+}
+
+export type CodeSent = { targetMasked: string; devCode?: string | null };
+
+/** Asks for a code. The phone must be known by the API first, so the registration is replayed if needed. */
+export async function requestCode(
+  target: Target,
+): Promise<{ ok: true; sent: CodeSent } | { ok: false; problem: Problem }> {
+  if ((await registerContributor()) !== "registered") return { ok: false, problem: offline };
+  let result;
+  try {
+    result = await api.POST("/api/v1/me/challenger/code", { body: target });
+  } catch {
+    return { ok: false, problem: offline };
+  }
+  if (result.data) return { ok: true, sent: result.data };
+  return { ok: false, problem: problemOf(result.response.status, result.error) };
+}
+
+/** Confirms the code and keeps the Challenger mode on the phone. */
+export async function confirmCode(
+  target: Target,
+  code: string,
+): Promise<{ ok: true; joinedExistingAccount: boolean } | { ok: false; problem: Problem }> {
+  let result;
+  try {
+    result = await api.POST("/api/v1/me/challenger/confirm", { body: { ...target, code } });
+  } catch {
+    return { ok: false, problem: offline };
+  }
+  if (!result.data) return { ok: false, problem: problemOf(result.response.status, result.error) };
+  const contributor = await db.contributor.toCollection().first();
+  if (contributor) {
+    await db.contributor.update(contributor.id, {
+      mode: "challenger",
+      phoneMasked: result.data.contributor.phoneMasked ?? undefined,
+      emailMasked: result.data.contributor.emailMasked ?? undefined,
+    });
+  }
+  return { ok: true, joinedExistingAccount: result.data.joinedExistingAccount };
+}
+
+/** The mode kept on the phone: where the screen starts. */
+export async function readStoredMode(): Promise<"simple" | "challenger"> {
+  const contributor = await db.contributor.toCollection().first();
+  return contributor?.mode ?? "simple";
+}
+
+const pointsChangedEvent = "kumakaan:points-changed";
+
+function subscribePoints(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(pointsChangedEvent, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(pointsChangedEvent, onChange);
+  };
+}
+
+function parsePoints(raw: string | null): Points | null {
+  try {
+    const value = JSON.parse(raw ?? "null") as Record<string, unknown> | null;
+    if (!value) return null;
+    const { confirmedPoints, pendingPoints, streakDays, streakBonusPoints, contributedToday } = value;
+    if (
+      typeof confirmedPoints !== "number" ||
+      typeof pendingPoints !== "number" ||
+      typeof streakDays !== "number" ||
+      typeof streakBonusPoints !== "number"
+    ) {
+      return null;
+    }
+    return {
+      confirmedPoints,
+      pendingPoints,
+      streakDays,
+      streakBonusPoints,
+      contributedToday: contributedToday === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Asks the API for the points and keeps them on the phone. fresh is false
+ * when the API could not be reached: the screen then shows the last value.
+ */
+async function refreshPoints(): Promise<boolean> {
+  if ((await registerContributor()) !== "registered") return false;
+  try {
+    const { data } = await api.GET("/api/v1/me/points");
+    if (!data) return false;
+    localStorage.setItem(pointsStorageKey, JSON.stringify(data));
+    window.dispatchEvent(new Event(pointsChangedEvent));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Points of the phone. The last value known is read at once from the phone
+ * (null when there is none), then replaced by the answer of the API.
+ */
+export function usePoints(): {
+  points: Points | null;
+  status: "loading" | "fresh" | "stale";
+  reload: () => void;
+} {
+  const raw = useSyncExternalStore(
+    subscribePoints,
+    () => localStorage.getItem(pointsStorageKey),
+    () => null,
+  );
+  const points = useMemo(() => parsePoints(raw), [raw]);
+  const [status, setStatus] = useState<"loading" | "fresh" | "stale">("loading");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    void refreshPoints().then((fresh) => {
+      if (!cancelled) setStatus(fresh ? "fresh" : "stale");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  return {
+    points,
+    status,
+    reload: () => {
+      setStatus("loading");
+      setReloadKey((key) => key + 1);
+    },
+  };
+}
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count > 1 ? "s" : ""}`;
+}
+
+/** French sentence read by the browser voice: the numbers change, so there is no audio file. */
+export function pointsSentence(points: Points): string {
+  const parts = [`Vous avez ${plural(points.confirmedPoints, "point")}.`];
+  if (points.pendingPoints > 0) parts.push(`${plural(points.pendingPoints, "point")} en attente.`);
+  if (points.streakDays > 0) parts.push(`Votre série est de ${plural(points.streakDays, "jour")}.`);
+  if (points.streakBonusPoints > 0) {
+    parts.push(`En plus, ${plural(points.streakBonusPoints, "point")} de bonus pour votre série.`);
+  }
+  return parts.join(" ");
+}
+
+/** French sentence for a wrong code: how many tries are left. */
+export function attemptsSentence(remainingAttempts: number): string {
+  return remainingAttempts > 0
+    ? `Il vous reste ${plural(remainingAttempts, "essai")}.`
+    : "Vous n'avez plus d'essai.";
+}

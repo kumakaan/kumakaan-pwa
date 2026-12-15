@@ -13,6 +13,8 @@ import { db } from "@/lib/db/database";
 
 const languageStorageKey = "kumakaan.language";
 const sessionStorageKey = "kumakaan.session";
+/** Last points received from the API, shown while there is no connection (CHA-05). */
+export const pointsStorageKey = "kumakaan.points";
 /** Fired in the same tab, where the browser sends no storage event. */
 const sessionChangedEvent = "kumakaan:session-changed";
 
@@ -120,6 +122,7 @@ export async function clearSession(): Promise<void> {
   await db.contributor.clear();
   localStorage.removeItem(sessionStorageKey);
   localStorage.removeItem(languageStorageKey);
+  localStorage.removeItem(pointsStorageKey);
   notifySessionChanged();
 }
 
@@ -184,7 +187,15 @@ export async function verifySession(): Promise<void> {
     await clearSession();
     return;
   }
-  if (result.data) await syncLanguage();
+  if (result.data) {
+    // Keeps the mode of the phone aligned with the account (for example after a reinstall).
+    await db.contributor.update(contributor.id, {
+      mode: result.data.mode,
+      phoneMasked: result.data.phoneMasked ?? undefined,
+      emailMasked: result.data.emailMasked ?? undefined,
+    });
+    await syncLanguage();
+  }
 }
 
 /**

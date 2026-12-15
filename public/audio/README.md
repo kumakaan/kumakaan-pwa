@@ -16,7 +16,7 @@ Le service worker garde tous ces fichiers sur le téléphone dès la première v
 
 ## Fichiers attendus
 
-Les mêmes 19 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke/`, soit 57 fichiers.
+Les mêmes 33 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke/`, soit 99 fichiers.
 
 | Fichier | Phrase |
 |---|---|
@@ -39,5 +39,23 @@ Les mêmes 19 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke
 | `allow-microphone.mp3` | Appuyez sur « Autoriser » pour que le téléphone entende votre voix. |
 | `install.mp3` | Ajoutez Kumakaan à l'écran d'accueil de votre téléphone. |
 | `challenger-invite.mp3` | Gagnez des points avec votre voix : créez votre compte. |
+| `challenger-phone.mp3` | Tapez votre numéro de téléphone, puis appuyez sur le bouton pour recevoir votre code. |
+| `challenger-email.mp3` | Écrivez votre email, puis appuyez sur le bouton pour recevoir votre code. |
+| `challenger-code.mp3` | Un code vous a été envoyé. Tapez les 6 chiffres du code. |
+| `challenger-code-wrong.mp3` | Ce code n'est pas le bon, essayez encore. |
+| `challenger-code-expired.mp3` | Ce code n'est plus valable. Demandez un nouveau code. |
+| `challenger-too-many.mp3` | Il y a eu trop d'essais. Demandez un nouveau code. |
+| `challenger-too-many-requests.mp3` | Vous avez demandé trop de codes. Réessayez plus tard. |
+| `challenger-bad-contact.mp3` | Ce numéro ou cet email ne semble pas correct. Vérifiez-le. |
+| `challenger-already-linked.mp3` | Ce numéro ou cet email est déjà lié à un autre compte. Vous ne pouvez pas l'utiliser ici. |
+| `challenger-send-failed.mp3` | Le code n'a pas pu partir. Essayez avec l'autre moyen, ou réessayez plus tard. |
+| `challenger-failed.mp3` | Un problème est survenu. Réessayez dans un moment. |
+| `challenger-welcome.mp3` | Bravo, votre compte est créé. |
+| `challenger-linked.mp3` | Vos points sont réunis avec votre compte. |
+| `challenger-no-points.mp3` | Pas encore de points : enregistrez ou écoutez une voix. |
 
 Ajouter une phrase : une ligne dans `src/config/voice.ts`, une ligne dans ce tableau, puis les trois fichiers.
+
+## Phrases avec des nombres
+
+Les phrases qui contiennent un nombre (les points, la série de jours, les essais restants) ne sont pas des fichiers audio : le nombre change à chaque fois. L'app compose le texte en français et le fait lire par la synthèse vocale du navigateur (`speakText`), dans toutes les langues. Elles n'ont donc ni ligne dans `src/config/voice.ts` ni fichier à enregistrer.

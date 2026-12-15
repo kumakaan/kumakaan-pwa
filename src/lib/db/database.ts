@@ -18,6 +18,9 @@ export type ContributorRow = {
   /** Challenger mode only (CHA-02). */
   phone?: string;
   email?: string;
+  /** Masked contact of the Challenger account, as given by the API (+224*******12). */
+  phoneMasked?: string;
+  emailMasked?: string;
   region?: Schemas["Region"];
   ageRange?: Schemas["AgeRange"];
   gender?: Schemas["Gender"];

@@ -128,6 +128,23 @@ export function EarIcon() {
   );
 }
 
+export function FlameIcon() {
+  return (
+    <Icon>
+      <path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.2 1 1.8 1.7 2C10.5 8.5 11 5.5 12 3z" />
+    </Icon>
+  );
+}
+
+export function BackspaceIcon() {
+  return (
+    <Icon>
+      <path d="M9 5h11v14H9l-6-7z" />
+      <path d="M12.5 9.5l4 5M16.5 9.5l-4 5" />
+    </Icon>
+  );
+}
+
 export function ClockIcon() {
   return (
     <Icon>

@@ -40,6 +40,25 @@ export const voicePhrases = {
   /** The language kept on the phone is no longer offered by the API. */
   "language-gone": "Cette langue n'est plus proposée. Choisissez une autre langue.",
   "challenger-invite": "Gagnez des points avec votre voix : créez votre compte.",
+  /** Challenger account (CHA-01 to CHA-07). Phrases with numbers are not here: the browser voice reads them. */
+  "challenger-phone":
+    "Tapez votre numéro de téléphone, puis appuyez sur le bouton pour recevoir votre code.",
+  "challenger-email":
+    "Écrivez votre email, puis appuyez sur le bouton pour recevoir votre code.",
+  "challenger-code": "Un code vous a été envoyé. Tapez les 6 chiffres du code.",
+  "challenger-code-wrong": "Ce code n'est pas le bon, essayez encore.",
+  "challenger-code-expired": "Ce code n'est plus valable. Demandez un nouveau code.",
+  "challenger-too-many": "Il y a eu trop d'essais. Demandez un nouveau code.",
+  "challenger-too-many-requests": "Vous avez demandé trop de codes. Réessayez plus tard.",
+  "challenger-bad-contact": "Ce numéro ou cet email ne semble pas correct. Vérifiez-le.",
+  "challenger-already-linked":
+    "Ce numéro ou cet email est déjà lié à un autre compte. Vous ne pouvez pas l'utiliser ici.",
+  "challenger-send-failed":
+    "Le code n'a pas pu partir. Essayez avec l'autre moyen, ou réessayez plus tard.",
+  "challenger-failed": "Un problème est survenu. Réessayez dans un moment.",
+  "challenger-welcome": "Bravo, votre compte est créé.",
+  "challenger-linked": "Vos points sont réunis avec votre compte.",
+  "challenger-no-points": "Pas encore de points : enregistrez ou écoutez une voix.",
 } as const;
 
 export type VoiceKey = keyof typeof voicePhrases;

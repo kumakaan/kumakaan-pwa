@@ -476,6 +476,9 @@ export interface paths {
         /**
          * Get Dashboard
          * @description Heures collectées et validées par langue, et équilibre des voix (genre, âge, région).
+         *
+         *     `breakdowns` donne aussi, par région, genre, tranche d'âge et parcours (simple ou challenger), le nombre de voix
+         *     et les heures collectées et validées. Les voix retirées sont exclues.
          */
         get: operations["get_dashboard_api_v1_admin_dashboard_get"];
         put?: never;
@@ -1104,6 +1107,42 @@ export interface components {
             checksumSha256?: string | null;
         };
         /**
+         * BreakdownRow
+         * @description Volumes d'une valeur (une région, un genre, une tranche d'âge ou un parcours).
+         */
+        BreakdownRow: {
+            /**
+             * Key
+             * @description Valeur brute (« inconnu » si non dite).
+             */
+            key: string;
+            /** Recordings */
+            recordings: number;
+            /** Recordingsvalidated */
+            recordingsValidated: number;
+            /** Hoursrecorded */
+            hoursRecorded: number;
+            /** Hoursvalidated */
+            hoursValidated: number;
+        };
+        /**
+         * Breakdowns
+         * @description Volumes par région, genre, tranche d'âge et parcours, triés par clé.
+         */
+        Breakdowns: {
+            /** Regions */
+            regions: components["schemas"]["BreakdownRow"][];
+            /** Genders */
+            genders: components["schemas"]["BreakdownRow"][];
+            /** Ageranges */
+            ageRanges: components["schemas"]["BreakdownRow"][];
+            /**
+             * Modes
+             * @description Parcours du contributeur de la voix : « challenger » si son téléphone est rattaché à un compte (contributors.account_id), sinon « simple ».
+             */
+            modes: components["schemas"]["BreakdownRow"][];
+        };
+        /**
          * ChallengerConfirmIn
          * @description Cible (la même que pour la demande) et code reçu.
          */
@@ -1400,6 +1439,8 @@ export interface components {
             byRegion: {
                 [key: string]: number;
             };
+            /** @description Enregistrements et heures (collectées, validées) par ligne. */
+            breakdowns: components["schemas"]["Breakdowns"];
         };
         /**
          * ErrorDetail
@@ -1943,10 +1984,21 @@ export interface components {
             textNative: string | null;
             /** Textfr */
             textFr: string | null;
-            /** Targetrecordings */
+            /**
+             * Targetrecordings
+             * @description Objectif : nombre de voix validées visées pour cette consigne.
+             */
             targetRecordings: number;
-            /** Recordingscount */
+            /**
+             * Recordingscount
+             * @description Voix reçues (validées, en attente ou rejetées).
+             */
             recordingsCount: number;
+            /**
+             * Validatedcount
+             * @description Voix validées (statut valide) : c'est ce nombre qui est comparé à l'objectif.
+             */
+            validatedCount: number;
             status: components["schemas"]["ContentStatus"];
             /**
              * Createdat
