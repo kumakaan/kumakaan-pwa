@@ -70,6 +70,7 @@ export async function speak(
   language: Language,
   fallbackText: string = voicePhrases[key],
 ): Promise<void> {
-  const played = await playAudioUrl(voiceUrl(key, language));
+  const url = voiceUrl(key, language);
+  const played = url ? await playAudioUrl(url) : false;
   if (!played) await speakText(fallbackText);
 }

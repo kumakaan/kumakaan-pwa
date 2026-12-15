@@ -1,11 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { languages, type LanguageColor } from "@/config/languages";
+import { useEffect, useEffectEvent, useState } from "react";
+import { languageColorAt, type LanguageColor } from "@/config/languages";
+import { voicePhrases } from "@/config/voice";
 import { ChallengerButton } from "@/features/challenger/challenger-button";
-import { changeLanguage, readSession, storeLanguage } from "@/features/contributor/contributor";
-import { speak, stopSpeaking } from "@/lib/voice/speak";
+import {
+  changeLanguage,
+  readSession,
+  useLanguageGone,
+  storeLanguage,
+} from "@/features/contributor/contributor";
+import { useLanguages } from "@/features/languages/languages";
+import { speak, speakText, stopSpeaking } from "@/lib/voice/speak";
 
 // Full class names, so Tailwind finds them in the source.
 const languageClasses: Record<LanguageColor, string> = {
@@ -20,19 +27,39 @@ const litDurationMs = 2_000;
 /** Home screen (SIM-01): buttons light up in turn and say their name, a tap picks the language. */
 export default function Home() {
   const router = useRouter();
+  const { list: languages } = useLanguages();
   const [litIndex, setLitIndex] = useState(0);
+  const languageGone = useLanguageGone();
+  const [warningSaid, setWarningSaid] = useState(false);
+  const lit = languages[litIndex % languages.length];
 
   useEffect(() => {
     const timer = setInterval(() => {
       setLitIndex((index) => (index + 1) % languages.length);
     }, litDurationMs);
     return () => clearInterval(timer);
-  }, []);
+  }, [languages.length]);
 
+  // The language kept on the phone is no longer offered: say it, then the names go on.
   useEffect(() => {
-    const language = languages[litIndex];
-    void speak(language.nameVoice, language, language.spokenName);
-  }, [litIndex]);
+    if (!languageGone) return;
+    let cancelled = false;
+    void speakText(voicePhrases["language-gone"]).then(() => {
+      if (!cancelled) setWarningSaid(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [languageGone]);
+
+  // Keyed on the id: a fresh list from the api replaces the objects but must not repeat the name.
+  const sayLitName = useEffectEvent(() => {
+    void speak("language-name", lit, lit.spokenName);
+  });
+  useEffect(() => {
+    if (languageGone && !warningSaid) return;
+    sayLitName();
+  }, [lit.id, languageGone, warningSaid]);
 
   useEffect(() => stopSpeaking, []);
 
@@ -56,6 +83,11 @@ export default function Home() {
       </header>
 
       <main className="flex flex-1 flex-col justify-center gap-md">
+        {languageGone ? (
+          <p role="status" className="text-center text-hint">
+            {voicePhrases["language-gone"]}
+          </p>
+        ) : null}
         <h1 className="text-center text-hint text-muted">Choisissez votre langue</h1>
         <ul className="flex flex-col gap-md">
           {languages.map((language, index) => (
@@ -63,7 +95,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => void choose(index)}
-                className={`flex h-language w-full items-center justify-center rounded-action text-label font-bold ${languageClasses[language.color]} ${
+                className={`flex h-language w-full items-center justify-center rounded-action text-label font-bold ${languageClasses[languageColorAt(index)]} ${
                   index === litIndex ? "outline-solid outline-8 outline-focus" : "opacity-60"
                 }`}
               >

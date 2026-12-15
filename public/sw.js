@@ -78,6 +78,12 @@ async function networkFirst(request) {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
+  // The name audio of a language is served by the API, on another origin:
+  // it is kept like the local audios so the language screen speaks offline.
+  if (request.method === "GET" && url.pathname.startsWith("/media/languages/")) {
+    event.respondWith(cacheFirst(request, AUDIO_CACHE));
+    return;
+  }
   // API calls and other origins are left to the page.
   // TODO(MOB-01): keep the images and spoken instructions of the downloaded batch.
   // TODO(MOB-03): the sending queue retries recordings, not this worker.

@@ -33,6 +33,8 @@ export const voicePhrases = {
   "allow-microphone": "Appuyez sur « Autoriser » pour que le téléphone entende votre voix.",
   /** Install on the home screen (MOB-07). */
   install: "Ajoutez Kumakaan à l'écran d'accueil de votre téléphone.",
+  /** The language kept on the phone is no longer offered by the API. */
+  "language-gone": "Cette langue n'est plus proposée. Choisissez une autre langue.",
   "challenger-invite": "Gagnez des points avec votre voix : créez votre compte.",
 } as const;
 
@@ -40,7 +42,12 @@ export type VoiceKey = keyof typeof voicePhrases;
 
 export const voiceKeys = Object.keys(voicePhrases) as VoiceKey[];
 
-/** URL of the audio file of a phrase in a language. */
-export function voiceUrl(key: VoiceKey, language: Language): string {
-  return `/audio/${language.audioFolder}/${key}.mp3`;
+/**
+ * URL of the audio file of a phrase in a language. The name of the language
+ * always has its own audio; the other phrases exist only for a language with
+ * a local folder, otherwise null (the browser voice reads the text).
+ */
+export function voiceUrl(key: VoiceKey, language: Language): string | null {
+  if (key === "language-name") return language.nameAudioUrl;
+  return language.audioFolder ? `/audio/${language.audioFolder}/${key}.mp3` : null;
 }

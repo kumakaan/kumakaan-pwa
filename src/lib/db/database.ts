@@ -97,7 +97,20 @@ export type RewardEventRow = {
   createdAt: string;
 };
 
+/** A language of the last list received from the API, kept for use without a connection. */
+export type LanguageRow = {
+  /** Language code of the API. */
+  code: string;
+  name: string;
+  nativeName: string;
+  /** Path of the name audio, relative to the API. */
+  nameAudioPath: string;
+  /** Position in the list of the API. */
+  position: number;
+};
+
 class KumakaanDatabase extends Dexie {
+  language!: EntityTable<LanguageRow, "code">;
   contributor!: EntityTable<ContributorRow, "id">;
   prompt!: EntityTable<PromptRow, "id">;
   assignment!: EntityTable<AssignmentRow, "id">;
@@ -123,6 +136,8 @@ class KumakaanDatabase extends Dexie {
         await tx.table("contributor").clear();
         await tx.table("recording").clear();
       });
+    // Languages received from the API, for the language screen without a connection.
+    this.version(3).stores({ language: "code, position" });
   }
 }
 

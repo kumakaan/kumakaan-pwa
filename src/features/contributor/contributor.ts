@@ -4,9 +4,10 @@
  * localStorage so it can be read synchronously at start: no language screen
  * flashes while Dexie opens (SIM-04).
  */
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { appConfig } from "@/config/app";
-import { languages, type Language, type LanguageId } from "@/config/languages";
+import { audioFolderOf, type Language, type LanguageId } from "@/config/languages";
+import { useLanguages } from "@/features/languages/languages";
 import { api } from "@/lib/api/client";
 import { db } from "@/lib/db/database";
 
@@ -36,19 +37,35 @@ function notifySessionChanged(): void {
   window.dispatchEvent(new Event(sessionChangedEvent));
 }
 
+/** Code of the language kept on the phone, even when the API no longer offers it. */
+export function readStoredLanguageId(): string | null {
+  return localStorage.getItem(languageStorageKey);
+}
+
 /**
  * Chosen language. undefined while the page is rendered on the server and
  * during hydration (not known yet: never redirect on it), null when the
- * person has not chosen one.
+ * person has not chosen one or when the API confirmed it no longer offers
+ * it (the session stays, only the language must be chosen again).
  */
 export function useStoredLanguage(): Language | null | undefined {
-  const id = useSyncExternalStore(
-    subscribe,
-    () => localStorage.getItem(languageStorageKey),
-    () => undefined,
-  );
-  if (id === undefined) return undefined;
-  return languages.find((language) => language.id === id) ?? null;
+  const id = useSyncExternalStore(subscribe, readStoredLanguageId, () => undefined);
+  const { list, fresh } = useLanguages();
+  return useMemo(() => {
+    if (id === undefined || id === null) return id;
+    const known = list.find((language) => language.id === id);
+    if (known) return known;
+    // Not in the list yet seen: keep going until the API says the language is gone.
+    if (fresh) return null;
+    return { id, label: id, spokenName: id, nameAudioUrl: "", audioFolder: audioFolderOf(id) };
+  }, [id, list, fresh]);
+}
+
+/** True when the API confirmed it no longer offers the language kept on the phone. */
+export function useLanguageGone(): boolean {
+  const id = useSyncExternalStore(subscribe, readStoredLanguageId, () => null);
+  const { list, fresh } = useLanguages();
+  return fresh && id !== null && !list.some((language) => language.id === id);
 }
 
 export function storeLanguage(id: LanguageId): void {
@@ -65,13 +82,13 @@ export function readSession(): Session | null {
     if (
       typeof consentVersion !== "string" ||
       typeof consentedAt !== "string" ||
-      !languages.some((item) => item.id === language)
+      typeof language !== "string"
     ) {
       return null;
     }
     return {
       deviceToken: typeof deviceToken === "string" ? deviceToken : undefined,
-      language: language as LanguageId,
+      language,
       consentVersion,
       consentedAt,
     };

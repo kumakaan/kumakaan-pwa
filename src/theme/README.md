@@ -19,6 +19,8 @@ L'app n'a que **trois couleurs**, celles du drapeau guinéen, en aplats, jamais 
 | Jaune | `#fcd116` | mise en avant, bouton Soussou (texte toujours sombre dessus) |
 | Rouge | `#ce1126` | refuser, erreur, bouton Malinké |
 
+Les boutons de langue prennent ces trois couleurs **à tour de rôle selon leur position** dans la liste de l'api : 1re verte, 2e jaune, 3e rouge, 4e verte, et ainsi de suite (`languageColorAt` dans `src/config/languages.ts`). La couleur `color` envoyée par l'api n'est jamais utilisée, pour garder la règle des trois couleurs. Les jetons `pular`, `soussou` et `malinke` ne sont que les noms des trois couleurs de langue, pas des langues : une langue ajoutée dans le back-office reçoit celle de sa position, avec le bon texte dessus (sombre sur le jaune).
+
 Les **neutres** ne comptent pas comme couleurs : fond, surface, texte, texte atténué, bordure (et le blanc ou le presque noir des textes sur les fonds colorés).
 
 Pour ne pas casser la règle :

@@ -54,7 +54,7 @@ scripts/          scripts de développement
 ## Où changer quoi
 
 - Une couleur ou une taille : `src/theme/` (voir son README).
-- Les langues : `src/config/languages.ts`.
+- Les langues viennent de l'api (`src/features/languages`) ; `src/config/languages.ts` ne garde que le repli sans connexion et la correspondance avec les dossiers audio.
 - Une phrase dite par l'app : `src/config/voice.ts`, puis les fichiers de `public/audio/`.
 - Durées et niveau sonore acceptés : `src/config/recording.ts`.
 - Version du consentement, taille d'un lot de missions, points : `src/config/app.ts`.
