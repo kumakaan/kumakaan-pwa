@@ -6,7 +6,7 @@ import { voicePhrases } from "@/config/voice";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { speak, speakText, unlockSound } from "@/lib/voice/speak";
 
-/** Yellow invitation to the Challenger mode, shown at the top of the journey screens (CHA-01). */
+/** Gold pill inviting to the Challenger mode, shown in the header of the journey screens (CHA-01). */
 export function ChallengerButton() {
   const router = useRouter();
   const language = useStoredLanguage();
@@ -23,7 +23,7 @@ export function ChallengerButton() {
     <button
       type="button"
       onClick={() => void open()}
-      className="flex min-h-touch items-center gap-sm rounded-control bg-highlight px-md text-hint font-bold text-on-highlight"
+      className="flex min-h-touch shrink-0 items-center gap-sm whitespace-nowrap rounded-pill bg-accent px-md text-hint font-semibold text-on-accent"
     >
       <StarIcon />
       Gagner des points

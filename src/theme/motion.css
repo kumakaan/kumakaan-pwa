@@ -1,0 +1,66 @@
+/*
+ * Animations of the app. They are only used through motion-safe: classes,
+ * so a person who asks the phone for less motion sees still shapes.
+ * Solid colors only: the pulse changes the size of the ring, not its color.
+ */
+
+@keyframes kk-wave {
+  0%,
+  100% {
+    transform: scaleY(0.4);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes kk-pulse-ring {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+/* One gentle pop when something good happens (thanks, points). */
+@keyframes kk-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The progress bar grows to its width instead of jumping. */
+.kk-progress-fill {
+  transition: width 0.4s ease-out;
+}
+
+/* Each bar of a sound wave starts a little later than the previous one. */
+.kk-wave-bar:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.kk-wave-bar:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.kk-wave-bar:nth-child(4) {
+  animation-delay: 0.45s;
+}
+
+.kk-wave-bar:nth-child(5) {
+  animation-delay: 0.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-progress-fill {
+    transition: none;
+  }
+}

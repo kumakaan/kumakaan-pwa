@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import { CheckIcon, CrossIcon } from "@/components/ui/icons";
-import { ChallengerButton } from "@/features/challenger/challenger-button";
+import { CheckIcon, CrossIcon, LargeIcon, SpeakerIcon } from "@/components/ui/icons";
+import { SoundBars } from "@/components/ui/waves";
+import { AppHeader } from "@/features/challenger/app-header";
 import { acceptConsent, useStoredLanguage } from "@/features/contributor/contributor";
 import { voicePhrases } from "@/config/voice";
 import { speak, stopSpeaking } from "@/lib/voice/speak";
@@ -67,33 +68,39 @@ export default function ConsentPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md p-md">
-      <header className="flex justify-end">
-        <ChallengerButton />
-      </header>
-      <main className="flex flex-1 flex-col justify-center gap-md">
-      <h1 className="text-center text-hint text-muted">
-        Maintenez le bouton vert pour réécouter
-      </h1>
-      <BigButton
-        tone="success"
-        shape="wide"
-        icon={<CheckIcon />}
-        label="Oui"
-        onPointerDown={startPress}
-        onPointerUp={endPress}
-        onPointerLeave={endPress}
-        onPointerCancel={endPress}
-        onContextMenu={(event) => event.preventDefault()}
-        onClick={accept}
-      />
-      <BigButton tone="danger" shape="wide" icon={<CrossIcon />} label="Non" onClick={refuse} />
-      {problem && (
-        <p role="alert" className="text-center text-hint">
-          {problem} Appuyez sur le bouton vert pour réessayer.
-        </p>
-      )}
+    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-lg px-md pb-lg pt-md">
+      <AppHeader back={{ href: "/langue" }} />
+      <main className="flex flex-1 flex-col items-center justify-center gap-md text-center">
+        <span className="flex size-mic items-center justify-center rounded-card border border-border text-primary">
+          <LargeIcon>
+            <SpeakerIcon />
+          </LargeIcon>
+        </span>
+        <span className="text-primary">
+          <SoundBars />
+        </span>
+        <h1 className="text-hint text-muted">Maintenez le bouton vert pour réécouter</h1>
       </main>
+      <div className="flex flex-col gap-md">
+        {problem && (
+          <p role="alert" className="text-center text-hint font-semibold text-error-text">
+            {problem} Appuyez sur le bouton vert pour réessayer.
+          </p>
+        )}
+        <BigButton
+          tone="success"
+          shape="main"
+          icon={<CheckIcon />}
+          label="Oui"
+          onPointerDown={startPress}
+          onPointerUp={endPress}
+          onPointerLeave={endPress}
+          onPointerCancel={endPress}
+          onContextMenu={(event) => event.preventDefault()}
+          onClick={accept}
+        />
+        <BigButton tone="danger" shape="wide" icon={<CrossIcon />} label="Non" onClick={refuse} />
+      </div>
     </div>
   );
 }

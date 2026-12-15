@@ -8,7 +8,7 @@ function Icon({ children }: { children: ReactNode }) {
       className="size-icon"
       fill="none"
       stroke="currentColor"
-      strokeWidth={3}
+      strokeWidth={2.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -22,6 +22,14 @@ export function CheckIcon() {
   return (
     <Icon>
       <path d="M4 12.5l5 5L20 6.5" />
+    </Icon>
+  );
+}
+
+export function BackIcon() {
+  return (
+    <Icon>
+      <path d="M15 5l-7 7 7 7" />
     </Icon>
   );
 }
@@ -150,6 +158,46 @@ export function ClockIcon() {
     <Icon>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
+    </Icon>
+  );
+}
+
+export function MoonIcon() {
+  return (
+    <Icon>
+      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />
+    </Icon>
+  );
+}
+
+export function UserIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+    </Icon>
+  );
+}
+
+export function MailIcon() {
+  return (
+    <Icon>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3.5 7l8.5 6 8.5-6" />
+    </Icon>
+  );
+}
+
+/** Wraps an icon to draw it at the large icon size (hero and thank-you screens). */
+export function LargeIcon({ children }: { children: ReactNode }) {
+  return <span className="kk-icon-lg flex">{children}</span>;
+}
+
+export function LogoutIcon() {
+  return (
+    <Icon>
+      <path d="M10 4H5v16h5" />
+      <path d="M10 12h10M16 8l4 4-4 4" />
     </Icon>
   );
 }

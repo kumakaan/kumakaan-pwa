@@ -2,6 +2,7 @@
 @import "../theme/colors.css";
 @import "../theme/sizes.css";
 @import "../theme/tailwind.css";
+@import "../theme/motion.css";
 
 @layer base {
   body {
@@ -14,4 +15,15 @@
     outline: var(--kk-focus-width) solid var(--color-focus);
     outline-offset: var(--kk-focus-offset);
   }
+}
+
+/* Large icons: unlayered, so it wins over the size-icon utility of the icon. */
+.kk-icon-lg > svg {
+  width: var(--kk-size-icon-lg);
+  height: var(--kk-size-icon-lg);
+}
+
+/* Room for the home indicator of phones: the tab bar sits above it. */
+.kk-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }

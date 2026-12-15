@@ -1,10 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import { RetryIcon, SpeakerIcon, ThumbDownIcon, ThumbUpIcon } from "@/components/ui/icons";
+import {
+  CheckIcon,
+  LargeIcon,
+  MicIcon,
+  PlayIcon,
+  RetryIcon,
+  ThumbDownIcon,
+  ThumbUpIcon,
+} from "@/components/ui/icons";
+import { SoundBars, WavePattern } from "@/components/ui/waves";
+import { AppHeader } from "@/features/challenger/app-header";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import {
   downloadVoice,
@@ -16,15 +25,6 @@ import { voicePhrases } from "@/config/voice";
 import { playAudioUrl, speak, stopSpeaking } from "@/lib/voice/speak";
 
 type Phase = "loading" | "offline" | "none" | "judging" | "done";
-
-/** Link back to the mission screen. */
-function BackLink() {
-  return (
-    <Link href="/mission" className="flex min-h-touch items-center rounded-control px-md text-hint font-bold text-muted">
-      Retour
-    </Link>
-  );
-}
 
 /** Listen and judge screen (SIM-09): hear someone else's voice, answer with two big thumbs. */
 export default function ListenPage() {
@@ -140,45 +140,63 @@ export default function ListenPage() {
 
   if (!language || phase === "loading") return null;
 
+  const shell = "mx-auto flex w-full max-w-content flex-1 flex-col gap-md px-md pb-lg pt-md";
+
   if (phase === "judging") {
     return (
-      <main className="mx-auto flex w-full max-w-content flex-1 flex-col items-center gap-md p-md">
-        <header className="flex w-full items-center justify-between gap-sm">
-          <BackLink />
-          <p className="text-hint font-bold text-muted" aria-label={`Voix ${index + 1} sur ${voices.length}`}>
-            {index + 1} sur {voices.length}
-          </p>
-        </header>
-        <div className="flex flex-1 flex-col justify-center gap-md self-stretch">
-          <div className="grid w-full grid-cols-2 gap-md">
-            <BigButton
-              tone="success"
-              shape="wide"
-              icon={<ThumbUpIcon />}
-              label="Oui"
+      <div className={shell}>
+        <AppHeader />
+        <div
+          role="progressbar"
+          aria-label={`Voix ${index + 1} sur ${voices.length}`}
+          aria-valuemin={0}
+          aria-valuemax={voices.length}
+          aria-valuenow={index + 1}
+          className="h-sm w-full overflow-hidden rounded-pill bg-track"
+        >
+          <div
+            className="kk-progress-fill h-full rounded-pill bg-accent"
+            style={{ width: `${((index + 1) / voices.length) * 100}%` }}
+          />
+        </div>
+        <main className="flex flex-1 flex-col gap-md">
+          <section className="flex flex-col items-center gap-md rounded-card border border-border bg-background p-lg">
+            <button
+              type="button"
               disabled={!audioUrl}
-              onClick={() => void judge(true)}
-            />
+              aria-label="Réécouter la voix"
+              onClick={() => audioUrl && void playAudioUrl(audioUrl)}
+              className="flex size-mic items-center justify-center rounded-card bg-primary text-on-primary disabled:opacity-60"
+            >
+              <LargeIcon>
+                <PlayIcon />
+              </LargeIcon>
+            </button>
+            <span className="text-active">
+              <SoundBars />
+            </span>
+          </section>
+          <h1 className="text-center text-title font-bold">{voicePhrases["judge-voice"]}</h1>
+          <div className="mt-auto grid w-full grid-cols-2 gap-md">
             <BigButton
               tone="danger"
-              shape="wide"
+              shape="choice"
               icon={<ThumbDownIcon />}
               label="Non"
               disabled={!audioUrl}
               onClick={() => void judge(false)}
             />
+            <BigButton
+              tone="success"
+              shape="choice"
+              icon={<ThumbUpIcon />}
+              label="Oui"
+              disabled={!audioUrl}
+              onClick={() => void judge(true)}
+            />
           </div>
-          <button
-            type="button"
-            disabled={!audioUrl}
-            onClick={() => audioUrl && void playAudioUrl(audioUrl)}
-            className="flex min-h-touch items-center justify-center gap-sm self-center rounded-control px-md text-hint font-bold"
-          >
-            <SpeakerIcon />
-            Réécouter la voix
-          </button>
-        </div>
-      </main>
+        </main>
+      </div>
     );
   }
 
@@ -190,21 +208,53 @@ export default function ListenPage() {
         : voicePhrases["judge-none"];
 
   return (
-    <main className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md p-md">
-      <header className="flex w-full items-center">
-        <BackLink />
-      </header>
-      <div className="flex flex-1 flex-col justify-center gap-md">
-        <p role={phase === "offline" ? "alert" : "status"} className="text-center text-hint">
+    <div className={shell}>
+      <AppHeader />
+      <main className="flex flex-1 flex-col items-center justify-center gap-md text-center">
+        {phase === "done" && (
+          <>
+            <span className="flex size-mic items-center justify-center rounded-card bg-success text-on-success motion-safe:animate-pop">
+              <LargeIcon>
+                <CheckIcon />
+              </LargeIcon>
+            </span>
+            <WavePattern />
+            <h1 className="text-display font-bold">Merci !</h1>
+          </>
+        )}
+        <p
+          role={phase === "offline" ? "alert" : "status"}
+          className={`text-hint ${phase === "offline" ? "font-semibold text-error-text" : ""}`}
+        >
           {message}
         </p>
+      </main>
+      <div className="flex flex-col gap-md">
         {phase === "offline" && (
-          <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Réessayer" onClick={again} />
+          <BigButton tone="primary" shape="main" icon={<RetryIcon />} label="Réessayer" onClick={again} />
         )}
         {phase === "done" && (
-          <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Encore" onClick={again} />
+          <>
+            <BigButton tone="primary" shape="main" icon={<RetryIcon />} label="Encore" onClick={again} />
+            <BigButton
+              tone="light"
+              shape="wide"
+              icon={<MicIcon />}
+              label="Enregistrer"
+              onClick={() => router.push("/mission")}
+            />
+          </>
+        )}
+        {phase === "none" && (
+          <BigButton
+            tone="primary"
+            shape="main"
+            icon={<MicIcon />}
+            label="Enregistrer"
+            onClick={() => router.push("/mission")}
+          />
         )}
       </div>
-    </main>
+    </div>
   );
 }

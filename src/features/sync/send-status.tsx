@@ -18,6 +18,20 @@ export function useLastRecording(): RecordingRow | null {
   return recording;
 }
 
+/** How many voices this phone kept since midnight (shown as a small encouragement). */
+export function useRecordingsToday(): number {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const subscription = liveQuery(() => {
+      const midnight = new Date();
+      midnight.setHours(0, 0, 0, 0);
+      return db.recording.where("recordedAt").aboveOrEqual(midnight.toISOString()).count();
+    }).subscribe({ next: setCount });
+    return () => subscription.unsubscribe();
+  }, []);
+  return count;
+}
+
 function subscribeConnection(onChange: () => void): () => void {
   window.addEventListener("online", onChange);
   window.addEventListener("offline", onChange);
@@ -53,7 +67,7 @@ export function SendStatus({ status }: { status: UploadStatus }) {
       ? voicePhrases["no-connection"]
       : statusTexts[status];
   return (
-    <p className="flex items-center gap-sm text-hint text-muted" role="status">
+    <p className="flex items-center justify-center gap-sm text-hint text-muted" role="status">
       {statusIcons[status]}
       {text}
     </p>

@@ -5,11 +5,21 @@ const toneClasses = {
   primary: "bg-primary text-on-primary",
   success: "bg-success text-on-success",
   danger: "bg-danger text-on-danger",
+  rec: "bg-rec text-on-rec",
+  accent: "bg-accent text-on-accent",
+  // Outlined: white (or dark) page color inside, a clear edge, for the lesser action.
+  light: "border-2 border-border-strong bg-background text-text",
 } as const;
 
 const shapeClasses = {
-  wide: "h-mic w-full rounded-action",
-  round: "size-mic rounded-full",
+  // The one main action of a screen: very tall, full width, icon beside the word.
+  main: "min-h-main w-full flex-row rounded-action px-md text-label font-bold",
+  // Secondary action: full width, still easy to hit.
+  wide: "min-h-key w-full flex-row rounded-action px-md text-hint font-semibold",
+  // Big choices side by side (yes / no): icon above the word.
+  choice: "h-choice w-full flex-col rounded-card text-label font-bold",
+  // The record button.
+  round: "size-mic flex-col rounded-full text-label font-bold",
 } as const;
 
 type BigButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "type"> & {
@@ -19,12 +29,12 @@ type BigButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" 
   label: string;
 };
 
-/** Very large action button: an icon and a short word, for people who read little. */
+/** Very large action button: an icon and a short word on one line, for people who read little. */
 export function BigButton({ tone, shape, icon, label, ...props }: BigButtonProps) {
   return (
     <button
       type="button"
-      className={`flex flex-col items-center justify-center gap-xs text-label font-bold ${toneClasses[tone]} ${shapeClasses[shape]}`}
+      className={`flex items-center justify-center gap-sm whitespace-nowrap disabled:opacity-60 ${toneClasses[tone]} ${shapeClasses[shape]}`}
       {...props}
     >
       {icon}

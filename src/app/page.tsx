@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { PlayIcon, RetryIcon } from "@/components/ui/icons";
+import { HeroWaves } from "@/components/ui/waves";
+import { AppHeader } from "@/features/challenger/app-header";
 import { nextRoute, useStoredLanguage } from "@/features/contributor/contributor";
 import { MicrophoneError, requestMicrophoneAccess } from "@/features/recording/recorder";
 import { voicePhrases } from "@/config/voice";
@@ -50,31 +52,42 @@ export default function StartPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-content flex-1 flex-col justify-center gap-md p-md">
-      {problem ? (
-        <>
-          <p role="alert" className="text-center text-hint">
-            {problem}
-          </p>
+    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-lg px-md pb-lg pt-md">
+      <AppHeader />
+      <main className="flex flex-1 flex-col items-center justify-center gap-lg text-center">
+        <HeroWaves />
+        <h1 className="text-display font-bold">Prêtez votre voix</h1>
+        <p className="flex flex-col gap-xs text-hint text-muted">
+          <span className="font-bold text-text">Koumakaan</span>
+          Pular, soussou, malinké
+        </p>
+      </main>
+      <div className="flex flex-col gap-md">
+        {problem ? (
+          <>
+            <p role="alert" className="text-center text-hint font-semibold text-error-text">
+              {problem}
+            </p>
+            <BigButton
+              tone="primary"
+              shape="main"
+              icon={<RetryIcon />}
+              label="Réessayer"
+              onClick={start}
+              disabled={busy}
+            />
+          </>
+        ) : (
           <BigButton
             tone="primary"
-            shape="wide"
-            icon={<RetryIcon />}
-            label="Réessayer"
+            shape="main"
+            icon={<PlayIcon />}
+            label="Commencer"
             onClick={start}
             disabled={busy}
           />
-        </>
-      ) : (
-        <BigButton
-          tone="primary"
-          shape="wide"
-          icon={<PlayIcon />}
-          label="Commencer"
-          onClick={start}
-          disabled={busy}
-        />
-      )}
-    </main>
+        )}
+      </div>
+    </div>
   );
 }

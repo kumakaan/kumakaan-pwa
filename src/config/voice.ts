@@ -9,7 +9,7 @@ import type { Language } from "./languages";
 export const voicePhrases = {
   /** Name of the language, said in the language itself (SIM-01). */
   "language-name": "Nom de la langue",
-  welcome: "Bienvenue sur Kumakaan",
+  welcome: "Bienvenue sur Koumakaan",
   /** Consent explanation, accept with green, refuse with red (SIM-02). */
   consent:
     "Votre voix aidera votre langue à exister sur les téléphones. Appuyez sur le bouton vert pour accepter, sur le bouton rouge pour refuser.",
@@ -36,7 +36,7 @@ export const voicePhrases = {
   /** Said just before the browser asks for the microphone (MOB-08). */
   "allow-microphone": "Appuyez sur « Autoriser » pour que le téléphone entende votre voix.",
   /** Install on the home screen (MOB-07). */
-  install: "Ajoutez Kumakaan à l'écran d'accueil de votre téléphone.",
+  install: "Ajoutez Koumakaan à l'écran d'accueil de votre téléphone.",
   /** The language kept on the phone is no longer offered by the API. */
   "language-gone": "Cette langue n'est plus proposée. Choisissez une autre langue.",
   "challenger-invite": "Gagnez des points avec votre voix : créez votre compte.",

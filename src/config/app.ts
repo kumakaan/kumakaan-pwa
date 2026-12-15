@@ -5,7 +5,7 @@
  * it is offline.
  */
 export const appConfig = {
-  name: "Kumakaan",
+  name: "Koumakaan",
   /**
    * Version of the consent text the person hears (SIM-02). Change it with
    * the consent audio, so the new version and date are stored again.

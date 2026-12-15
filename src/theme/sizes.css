@@ -4,6 +4,9 @@
  * redefines every size for a wider screen class. Components never set a
  * size themselves: they use the utilities mapped in tailwind.css.
  *
+ * Every tappable target is at least 3.5rem (56px) high. The main action of
+ * a screen is much larger (main, choice, mic).
+ *
  * Screen classes (viewport width):
  *   small phone  below 360px
  *   phone        from 360px
@@ -15,98 +18,104 @@
 :root {
   --kk-focus-width: 0.25rem;
   --kk-focus-offset: 0.25rem;
+  --kk-radius-pill: 62rem;
+  /* Small and sober: 8px for buttons and fields, 12px for cards. Circles only for the record button and badges. */
+  --kk-radius-control: 0.5rem;
+  --kk-radius-action: 0.5rem;
+  --kk-radius-card: 0.75rem;
+  --kk-text-caption: 0.875rem;
+  --kk-size-touch: 3.5rem;
+  --kk-size-key: 4rem;
+  --kk-size-form: 24rem;
 }
 
 /* Small phone. */
 :root {
-  --kk-touch-min: 3rem;
-  --kk-size-action: 4.5rem;
-  --kk-size-mic: 7rem;
-  --kk-size-language: 6rem;
-  --kk-size-icon: 2rem;
-  --kk-size-content: 30rem;
+  --kk-size-main: 4.5rem;
+  --kk-size-choice: 7rem;
+  --kk-size-mic: 7.5rem;
+  --kk-size-language: 4.5rem;
+  --kk-size-icon: 1.5rem;
+  --kk-size-icon-lg: 3rem;
+  --kk-size-content: 28rem;
 
   --kk-text-hint: 1rem;
-  --kk-text-label: 1.5rem;
-  --kk-text-title: 1.75rem;
+  --kk-text-label: 1.25rem;
+  --kk-text-title: 1.5rem;
+  --kk-text-display: 2.5rem;
 
   --kk-space-xs: 0.25rem;
   --kk-space-sm: 0.5rem;
   --kk-space-md: 1rem;
   --kk-space-lg: 1.5rem;
 
-  --kk-radius-control: 0.5rem;
-  --kk-radius-action: 1rem;
 }
 
 /* Phone. */
 @media (min-width: 360px) {
   :root {
-    --kk-touch-min: 3rem;
-    --kk-size-action: 5rem;
-    --kk-size-mic: 8rem;
-    --kk-size-language: 7rem;
-    --kk-size-icon: 2.25rem;
-    --kk-size-content: 30rem;
+    --kk-size-main: 5rem;
+    --kk-size-choice: 8rem;
+    --kk-size-mic: 8.5rem;
+    --kk-size-language: 5rem;
+    --kk-size-icon: 1.75rem;
+    --kk-size-icon-lg: 3.5rem;
+    --kk-size-content: 28rem;
 
-    --kk-text-hint: 1.125rem;
-    --kk-text-label: 1.75rem;
-    --kk-text-title: 2rem;
+    --kk-text-hint: 1.0625rem;
+    --kk-text-label: 1.375rem;
+    --kk-text-title: 1.75rem;
+    --kk-text-display: 3rem;
 
     --kk-space-xs: 0.25rem;
     --kk-space-sm: 0.75rem;
     --kk-space-md: 1.25rem;
     --kk-space-lg: 2rem;
-
-    --kk-radius-control: 0.5rem;
-    --kk-radius-action: 1.25rem;
   }
 }
 
 /* Tablet. */
 @media (min-width: 600px) {
   :root {
-    --kk-touch-min: 3.5rem;
-    --kk-size-action: 5.5rem;
-    --kk-size-mic: 10rem;
-    --kk-size-language: 8rem;
-    --kk-size-icon: 2.5rem;
-    --kk-size-content: 36rem;
+    --kk-size-main: 5.5rem;
+    --kk-size-choice: 9rem;
+    --kk-size-mic: 9.5rem;
+    --kk-size-language: 5.5rem;
+    --kk-size-icon: 2rem;
+    --kk-size-icon-lg: 4rem;
+    --kk-size-content: 32rem;
 
-    --kk-text-hint: 1.25rem;
-    --kk-text-label: 2rem;
-    --kk-text-title: 2.5rem;
+    --kk-text-hint: 1.125rem;
+    --kk-text-label: 1.5rem;
+    --kk-text-title: 2rem;
+    --kk-text-display: 3.5rem;
 
     --kk-space-xs: 0.5rem;
-    --kk-space-sm: 1rem;
+    --kk-space-sm: 0.75rem;
     --kk-space-md: 1.5rem;
     --kk-space-lg: 2.5rem;
-
-    --kk-radius-control: 0.75rem;
-    --kk-radius-action: 1.5rem;
   }
 }
 
 /* Large screen. */
 @media (min-width: 1024px) {
   :root {
-    --kk-touch-min: 3.5rem;
-    --kk-size-action: 6rem;
-    --kk-size-mic: 11rem;
-    --kk-size-language: 9rem;
-    --kk-size-icon: 2.75rem;
-    --kk-size-content: 40rem;
+    --kk-size-main: 5.5rem;
+    --kk-size-choice: 9rem;
+    --kk-size-mic: 10rem;
+    --kk-size-language: 5.5rem;
+    --kk-size-icon: 2rem;
+    --kk-size-icon-lg: 4rem;
+    --kk-size-content: 34rem;
 
-    --kk-text-hint: 1.25rem;
-    --kk-text-label: 2.25rem;
-    --kk-text-title: 2.75rem;
+    --kk-text-hint: 1.125rem;
+    --kk-text-label: 1.5rem;
+    --kk-text-title: 2.25rem;
+    --kk-text-display: 4rem;
 
     --kk-space-xs: 0.5rem;
-    --kk-space-sm: 1rem;
-    --kk-space-md: 2rem;
-    --kk-space-lg: 3rem;
-
-    --kk-radius-control: 0.75rem;
-    --kk-radius-action: 1.5rem;
+    --kk-space-sm: 0.75rem;
+    --kk-space-md: 1.5rem;
+    --kk-space-lg: 2.5rem;
   }
 }

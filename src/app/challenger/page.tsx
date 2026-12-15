@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import { CheckIcon, PhoneIcon, RetryIcon } from "@/components/ui/icons";
+import { CheckIcon, MailIcon, PhoneIcon, RetryIcon } from "@/components/ui/icons";
+import { AppHeader } from "@/features/challenger/app-header";
 import { voicePhrases } from "@/config/voice";
 import {
   attemptsSentence,
@@ -38,7 +39,7 @@ function PendingNote() {
   const { points } = usePoints();
   if (!points || points.pendingPoints === 0) return null;
   return (
-    <p className="text-center text-hint">
+    <p className="rounded-control bg-surface p-md text-hint">
       Vous avez déjà {points.pendingPoints} {points.pendingPoints > 1 ? "points" : "point"} en
       attente. Créez votre compte pour les garder.
     </p>
@@ -173,22 +174,16 @@ export default function ChallengerPage() {
     setStep("points");
   }
 
-  const backLink = (
-    <button
-      type="button"
-      onClick={leave}
-      className="flex min-h-touch items-center self-start rounded-control px-md text-hint font-bold text-muted"
-    >
-      Retour
-    </button>
-  );
+  const back = { onClick: leave };
 
   if (step === "points") {
     return (
-      <main className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md p-md">
-        <header>{backLink}</header>
-        <PointsView language={language} justJoined={justJoined} />
-      </main>
+      <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md px-md pb-lg pt-md">
+        <AppHeader title="Mon espace" hidePoints />
+        <main className="flex flex-1 flex-col">
+          <PointsView language={language} justJoined={justJoined} />
+        </main>
+      </div>
     );
   }
 
@@ -198,141 +193,173 @@ export default function ChallengerPage() {
       }`
     : null;
   const problemNode = problemText && (
-    <p role="alert" className="text-center text-hint font-bold text-danger">
+    <p role="alert" className="text-hint font-bold text-error-text">
       {problemText}
     </p>
   );
   const textButtonClasses =
-    "flex min-h-touch items-center justify-center rounded-control px-md text-hint font-bold";
+    "flex min-h-touch items-center justify-center rounded-pill px-md text-hint font-semibold";
+  // Compact card centered on the page, never wider than the form size.
+  const pageClasses = "mx-auto flex w-full max-w-form flex-1 flex-col gap-md px-md pb-lg pt-md";
+  const cardClasses = "flex flex-col gap-md rounded-card border border-border bg-background p-md";
+  const fieldClasses =
+    "flex min-h-key items-center justify-center rounded-control border-2 border-border-strong bg-background text-title font-bold";
 
   if (step === "code") {
     const needsNewCode = problem?.action === "new-code";
     const stopped = problem?.action === "stop";
     return (
-      <main className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md p-md">
-        <header>{backLink}</header>
-        <p className="text-center text-hint">
-          Le code est parti vers <span className="font-bold">{sent?.targetMasked}</span>.
-        </p>
-        {sent?.devCode && (
-          <p className="text-center text-hint text-muted">Code de démonstration : {sent.devCode}</p>
-        )}
-        <output aria-label="Code tapé" className="grid grid-cols-6 gap-xs">
-          {Array.from({ length: codeLength }, (_, index) => (
-            <span
-              key={index}
-              className="flex h-action items-center justify-center rounded-control border border-border bg-surface text-title font-bold"
+      <div className={pageClasses}>
+        <AppHeader back={back} hidePoints />
+        <main className="flex flex-1 flex-col justify-center">
+          <div className={cardClasses}>
+            <h1 className="text-title font-bold">Votre code</h1>
+            <p className="text-hint">
+              Le code est parti vers <span className="font-bold">{sent?.targetMasked}</span>.
+            </p>
+            {sent?.devCode && (
+              <p className="text-hint text-muted">Code de démonstration : {sent.devCode}</p>
+            )}
+            <output aria-label="Code tapé" className="grid grid-cols-6 gap-xs">
+              {Array.from({ length: codeLength }, (_, index) => (
+                <span
+                  key={index}
+                  className={`flex h-key items-center justify-center rounded-control border-2 text-title font-bold ${
+                    index === code.length ? "border-primary" : "border-border-strong"
+                  }`}
+                >
+                  {code[index] ?? ""}
+                </span>
+              ))}
+            </output>
+            {problemNode}
+            {!needsNewCode && !stopped && (
+              <DigitKeypad
+                onDigit={(digit) => typeDigit(digit, codeLength, (update) => setCode(update))}
+                onErase={() => setCode((digits) => digits.slice(0, -1))}
+              />
+            )}
+            {needsNewCode || stopped ? (
+              !stopped && (
+                <BigButton
+                  tone="primary"
+                  shape="main"
+                  icon={<RetryIcon />}
+                  label="Nouveau code"
+                  disabled={busy || !target}
+                  onClick={() => target && void askCode(target)}
+                />
+              )
+            ) : (
+              <BigButton
+                tone="primary"
+                shape="main"
+                icon={<CheckIcon />}
+                label="Valider"
+                disabled={busy || code.length !== codeLength}
+                onClick={() => void validate()}
+              />
+            )}
+            {!needsNewCode && !stopped && (
+              <button
+                type="button"
+                disabled={busy || !target}
+                onClick={() => target && void askCode(target)}
+                className={textButtonClasses}
+              >
+                Renvoyer le code
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setProblem(null);
+                setStep("entry");
+              }}
+              className={`${textButtonClasses} text-muted`}
             >
-              {code[index] ?? ""}
-            </span>
-          ))}
-        </output>
-        {problemNode}
-        {!needsNewCode && !stopped && (
-          <DigitKeypad
-            onDigit={(digit) => typeDigit(digit, codeLength, (update) => setCode(update))}
-            onErase={() => setCode((digits) => digits.slice(0, -1))}
-          />
-        )}
-        {needsNewCode || stopped ? (
-          !stopped && (
-            <BigButton
-              tone="primary"
-              shape="wide"
-              icon={<RetryIcon />}
-              label="Nouveau code"
-              disabled={busy || !target}
-              onClick={() => target && void askCode(target)}
-            />
-          )
-        ) : (
-          <BigButton
-            tone="primary"
-            shape="wide"
-            icon={<CheckIcon />}
-            label="Valider"
-            disabled={busy || code.length !== codeLength}
-            onClick={() => void validate()}
-          />
-        )}
-        {!needsNewCode && !stopped && (
-          <button
-            type="button"
-            disabled={busy || !target}
-            onClick={() => target && void askCode(target)}
-            className={textButtonClasses}
-          >
-            Renvoyer le code
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            setProblem(null);
-            setStep("entry");
-          }}
-          className={`${textButtonClasses} text-muted`}
-        >
-          {channel === "phone" ? "Changer de numéro" : "Changer d'email"}
-        </button>
-      </main>
+              {channel === "phone" ? "Changer de numéro" : "Changer d'email"}
+            </button>
+          </div>
+        </main>
+      </div>
     );
   }
 
+  const tabClasses = (active: boolean) =>
+    `flex min-h-touch flex-1 items-center justify-center gap-sm whitespace-nowrap rounded-pill px-md text-hint font-semibold ${
+      active ? "bg-primary text-on-primary" : "text-text"
+    }`;
+
   return (
-    <main className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md p-md">
-      <header>{backLink}</header>
-      <PendingNote />
-      {channel === "phone" ? (
-        <>
-          <p className="text-center text-hint">Votre numéro de téléphone</p>
-          <output
-            aria-label="Numéro tapé"
-            className="flex min-h-action items-center justify-center rounded-control border border-border bg-surface text-title font-bold"
-          >
-            {formatPhone(phone)}
-          </output>
-        </>
-      ) : (
-        <label className="flex flex-col gap-xs">
-          <span className="text-hint font-bold">Votre email</span>
-          <input
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => {
-              setProblem(null);
-              setEmail(event.target.value);
-            }}
-            className="min-h-action rounded-control border border-border bg-surface px-md text-label text-text"
-          />
-        </label>
-      )}
-      {problemNode}
-      {channel === "phone" && (
-        <DigitKeypad
-          onDigit={(digit) => typeDigit(digit, phoneLength, (update) => setPhone(update))}
-          onErase={() => setPhone((digits) => digits.slice(0, -1))}
-        />
-      )}
-      {problem?.action !== "stop" && (
-        <BigButton
-          tone="primary"
-          shape="wide"
-          icon={<PhoneIcon />}
-          label="Recevoir mon code"
-          disabled={busy || !entryReady}
-          onClick={askFromEntry}
-        />
-      )}
-      <button
-        type="button"
-        onClick={() => chooseChannel(channel === "phone" ? "email" : "phone")}
-        className={`${textButtonClasses} text-muted`}
-      >
-        {channel === "phone" ? "Utiliser mon email" : "Utiliser mon numéro"}
-      </button>
-    </main>
+    <div className={pageClasses}>
+      <AppHeader back={back} hidePoints />
+      <main className="flex flex-1 flex-col justify-center">
+        <div className={cardClasses}>
+          <h1 className="text-title font-bold">Se connecter</h1>
+          <div role="group" aria-label="Comment recevoir le code" className="flex gap-xs rounded-pill bg-surface p-xs">
+            <button
+              type="button"
+              aria-pressed={channel === "phone"}
+              onClick={() => chooseChannel("phone")}
+              className={tabClasses(channel === "phone")}
+            >
+              <PhoneIcon />
+              Téléphone
+            </button>
+            <button
+              type="button"
+              aria-pressed={channel === "email"}
+              onClick={() => chooseChannel("email")}
+              className={tabClasses(channel === "email")}
+            >
+              <MailIcon />
+              Email
+            </button>
+          </div>
+          <PendingNote />
+          {channel === "phone" ? (
+            <>
+              <p className="text-hint">Votre numéro de téléphone</p>
+              <output aria-label="Numéro tapé" className={fieldClasses}>
+                {formatPhone(phone)}
+              </output>
+            </>
+          ) : (
+            <label className="flex flex-col gap-xs">
+              <span className="text-hint font-bold">Votre email</span>
+              <input
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => {
+                  setProblem(null);
+                  setEmail(event.target.value);
+                }}
+                className="min-h-key rounded-control border-2 border-border-strong bg-background px-md text-label text-text"
+              />
+            </label>
+          )}
+          {problemNode}
+          {channel === "phone" && (
+            <DigitKeypad
+              onDigit={(digit) => typeDigit(digit, phoneLength, (update) => setPhone(update))}
+              onErase={() => setPhone((digits) => digits.slice(0, -1))}
+            />
+          )}
+          {problem?.action !== "stop" && (
+            <BigButton
+              tone="primary"
+              shape="main"
+              icon={<PhoneIcon />}
+              label="Recevoir mon code"
+              disabled={busy || !entryReady}
+              onClick={askFromEntry}
+            />
+          )}
+        </div>
+      </main>
+    </div>
   );
 }

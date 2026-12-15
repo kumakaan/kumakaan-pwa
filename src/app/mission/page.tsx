@@ -5,18 +5,17 @@ import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import {
   CheckIcon,
-  EarIcon,
-  LanguageIcon,
   MicIcon,
   RetryIcon,
   SpeakerIcon,
   StopIcon,
 } from "@/components/ui/icons";
-import { ChallengerButton } from "@/features/challenger/challenger-button";
+import { AppHeader } from "@/features/challenger/app-header";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { useMissions, type Mission } from "@/features/missions/missions";
 import { MicrophoneError, startRecording, type Take } from "@/features/recording/recorder";
-import { SendStatus, useLastRecording } from "@/features/sync/send-status";
+import { SendStatus, useLastRecording, useRecordingsToday } from "@/features/sync/send-status";
+import { SoundBars } from "@/components/ui/waves";
 import { sendPending } from "@/features/sync/send-queue";
 import { voicePhrases } from "@/config/voice";
 import { db } from "@/lib/db/database";
@@ -42,55 +41,13 @@ async function sayMission(mission: Mission): Promise<void> {
   if (!played) await speakText(mission.instruction);
 }
 
-/** Small icon button that opens the language choice; the session is kept. */
-function ChangeLanguageButton() {
-  const router = useRouter();
-  return (
-    <button
-      type="button"
-      onClick={() => router.push("/langue")}
-      aria-label="Changer de langue"
-      className="flex min-h-touch min-w-touch items-center justify-center rounded-control text-muted"
-    >
-      <LanguageIcon />
-    </button>
-  );
-}
-
-/** Small button with a word that opens the listen and judge screen (SIM-09). */
-function ListenButton() {
-  const router = useRouter();
-  return (
-    <button
-      type="button"
-      onClick={() => router.push("/ecouter")}
-      className="flex min-h-touch items-center gap-xs rounded-control px-sm text-hint font-bold text-muted"
-    >
-      <EarIcon />
-      Écouter
-    </button>
-  );
-}
-
-/** Top row of the mission screen: the Challenger invitation, listening and the language choice. */
-function TopBar() {
-  return (
-    <header className="flex w-full items-center justify-between gap-sm">
-      <ChallengerButton />
-      <div className="flex items-center">
-        <ListenButton />
-        <ChangeLanguageButton />
-      </div>
-    </header>
-  );
-}
-
 /** Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry. */
 export default function MissionPage() {
   const router = useRouter();
   const language = useStoredLanguage();
   const { status, mission, next, reload } = useMissions(language);
   const lastRecording = useLastRecording();
+  const keptToday = useRecordingsToday();
   const [phase, setPhase] = useState<Phase>({ name: "ready" });
   const recorder = useRef<{ stop: () => void } | null>(null);
   const take = phase.name === "review" ? phase.take : null;
@@ -133,14 +90,14 @@ export default function MissionPage() {
 
   if (!mission) {
     return (
-      <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md p-md">
-        <TopBar />
+      <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-lg px-md pb-lg pt-md">
+        <AppHeader />
         <main className="flex flex-1 flex-col justify-center gap-md">
           <p role="status" className="text-center text-hint">
             {voicePhrases["no-mission"]}
           </p>
-          <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
         </main>
+        <BigButton tone="primary" shape="main" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
       </div>
     );
   }
@@ -201,60 +158,96 @@ export default function MissionPage() {
     setPhase({ name: "ready" });
   }
 
-  return (
-    <main className="mx-auto flex w-full max-w-content flex-1 flex-col items-center gap-md p-md">
-      <TopBar />
-      {mission.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- picture kept on the phone, no resizing needed
-        <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-square w-full rounded-action" />
-      )}
-      <p className="text-center text-hint">{mission.instruction}</p>
-      {lastRecording && <SendStatus status={lastRecording.uploadStatus} />}
+  const recording = phase.name === "recording";
 
-      {phase.name === "review" ? (
-        <div className="grid w-full grid-cols-2 gap-md">
-          <BigButton tone="success" shape="wide" icon={<CheckIcon />} label="Garder" onClick={keep} />
-          <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Refaire" onClick={retry} />
-        </div>
-      ) : lastRecording?.uploadStatus === "refused" ? (
-        <>
-          <p role="alert" className="text-center text-hint">
-            {voicePhrases["send-refused"]}
-          </p>
-          <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Refaire" onClick={redoRefused} />
-        </>
-      ) : phase.name === "error" ? (
-        <>
-          <p role="alert" className="text-center text-hint">
-            {phase.message}
-          </p>
-          <BigButton
-            tone="primary"
-            shape="wide"
-            icon={<RetryIcon />}
-            label="Réessayer"
-            onClick={startMicrophone}
-          />
-        </>
-      ) : (
-        <>
-          <BigButton
-            tone={phase.name === "recording" ? "danger" : "primary"}
-            shape="round"
-            icon={phase.name === "recording" ? <StopIcon /> : <MicIcon />}
-            label={phase.name === "recording" ? "Arrêter" : "Parler"}
-            onClick={phase.name === "recording" ? () => recorder.current?.stop() : startMicrophone}
-          />
-          <button
-            type="button"
-            onClick={() => void sayMission(mission)}
-            className="flex min-h-touch items-center gap-sm rounded-control px-md text-hint font-bold"
+  return (
+    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md px-md pb-lg pt-md">
+      <AppHeader />
+      <main className="flex flex-1 flex-col gap-md">
+        {keptToday > 0 && (
+          <p
+            role="status"
+            className="flex items-center gap-sm self-start rounded-pill bg-surface px-md py-xs text-hint font-semibold text-accent-text"
           >
-            <SpeakerIcon />
-            Réécouter la consigne
-          </button>
-        </>
-      )}
-    </main>
+            <MicIcon />
+            {keptToday} {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
+          </p>
+        )}
+        <section className="overflow-hidden rounded-card border border-border bg-background">
+          {mission.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- picture kept on the phone, no resizing needed
+            <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-4/3 w-full object-cover" />
+          )}
+          <div className="flex items-center gap-md p-md">
+            <p className="flex-1 text-label font-bold">{mission.instruction}</p>
+            <button
+              type="button"
+              onClick={() => void sayMission(mission)}
+              aria-label="Réécouter la consigne"
+              className="flex size-touch shrink-0 items-center justify-center rounded-control bg-primary text-on-primary"
+            >
+              <SpeakerIcon />
+            </button>
+          </div>
+        </section>
+        {lastRecording && <SendStatus status={lastRecording.uploadStatus} />}
+
+        <div className="mt-auto flex flex-col items-center gap-md">
+          {phase.name === "review" ? (
+            <>
+              <BigButton tone="success" shape="main" icon={<CheckIcon />} label="Garder" onClick={keep} />
+              <BigButton tone="light" shape="wide" icon={<RetryIcon />} label="Refaire" onClick={retry} />
+            </>
+          ) : lastRecording?.uploadStatus === "refused" ? (
+            <>
+              <p role="alert" className="text-center text-hint font-semibold text-error-text">
+                {voicePhrases["send-refused"]}
+              </p>
+              <BigButton tone="primary" shape="main" icon={<RetryIcon />} label="Refaire" onClick={redoRefused} />
+            </>
+          ) : phase.name === "error" ? (
+            <>
+              <p role="alert" className="text-center text-hint font-semibold text-error-text">
+                {phase.message}
+              </p>
+              <BigButton
+                tone="primary"
+                shape="main"
+                icon={<RetryIcon />}
+                label="Réessayer"
+                onClick={startMicrophone}
+              />
+            </>
+          ) : (
+            <>
+              {recording && (
+                <p role="status" className="flex items-center gap-sm text-hint font-semibold">
+                  <span aria-hidden="true" className="size-sm rounded-full bg-rec" />
+                  Enregistrement en cours
+                  <span className="text-active">
+                    <SoundBars />
+                  </span>
+                </p>
+              )}
+              <div className="relative flex items-center justify-center p-sm">
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute size-full rounded-full border-8 border-rec-ring ${
+                    recording ? "motion-safe:animate-pulse-ring" : ""
+                  }`}
+                />
+                <BigButton
+                  tone="rec"
+                  shape="round"
+                  icon={recording ? <StopIcon /> : <MicIcon />}
+                  label={recording ? "Arrêter" : "Parler"}
+                  onClick={recording ? () => recorder.current?.stop() : startMicrophone}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }

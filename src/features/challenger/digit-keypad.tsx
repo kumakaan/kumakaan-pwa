@@ -1,7 +1,7 @@
 import { BackspaceIcon } from "@/components/ui/icons";
 
 const keyClasses =
-  "flex h-action items-center justify-center rounded-control border border-border bg-surface text-title font-bold text-text";
+  "flex h-key items-center justify-center rounded-control bg-surface text-title font-bold text-text";
 
 const digitRows = [
   ["1", "2", "3"],

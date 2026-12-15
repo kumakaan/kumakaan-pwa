@@ -1,52 +1,92 @@
 # Thème
 
-Tout le visuel de l'app vient de ce dossier. Les composants n'utilisent que les classes Tailwind tirées de ces jetons (`bg-pular`, `h-language`, `text-label`, `gap-md`...) : jamais une couleur ou une taille écrite à la main.
+Tout le visuel de l'app vient de ce dossier. Les composants n'utilisent que les classes Tailwind tirées de ces jetons (`bg-pular`, `h-language`, `text-label`, `gap-md`, `rounded-card`...) : jamais une couleur ou une taille écrite à la main, jamais de valeur Tailwind arbitraire (`[...]`).
 
 | Fichier | Rôle |
 |---|---|
-| `colors.css` | Les couleurs, clair puis sombre |
-| `sizes.css` | Les tailles, une fois par classe d'écran |
+| `colors.css` | Les couleurs : clair par défaut, sombre seulement sur choix |
+| `sizes.css` | Les tailles et les rayons, une fois par classe d'écran |
+| `motion.css` | Les animations (ondes, pulsation du REC), utilisées seulement avec `motion-safe:` |
 | `tailwind.css` | Le lien entre ces jetons et les classes Tailwind (aucune valeur) |
 | `browser-colors.ts` | Les quelques couleurs lues hors CSS : manifest, barre d'état, icônes |
 
-## La règle des trois couleurs
+Police : Poppins (400 textes, 600 boutons, 700 titres), chargée par `next/font/google` dans `app/layout.tsx`, hébergée avec l'app donc disponible hors connexion.
 
-L'app n'a que **trois couleurs**, celles du drapeau guinéen, en aplats, jamais de dégradé, jamais d'ombre colorée ni de transparence qui fabrique une autre teinte :
+## Les couleurs de la charte (D49, D52)
 
-| Couleur | Valeur | Sens |
+La page est **blanche et claire par défaut, même quand le téléphone est en sombre**. Le mode sombre n'existe que sur choix explicite (interrupteur dans « Mon espace », `data-theme="dark"` sur `<html>`, `features/theme/theme.ts`). La charte est un **accent** : plus aucun grand aplat vert foncé.
+
+Valeurs brutes, identiques en clair et en sombre : vert clair `#1A9A64`, vert principal `#0C5A3B`, vert foncé `#052A1C`, rouge Guinée `#CE1126`, jaune `#E5A500`, vert `#009460` (ondes), doré clair `#F6D27A`, doré `#D9A441`, texte doré sur clair `#7A5414`, rouge REC `#E0142E`, crème `#F7F4EC`, blanc.
+
+Aplats uniquement : jamais de dégradé, **aucune ombre** (seul `shadow-none` existe). Les surfaces se distinguent par une bordure fine (`border`, `#E4EDE7`) ou un aplat léger (`surface`, crème), jamais les deux. Rayons : 8 px pour les boutons et champs (`rounded-control`, `rounded-action`), 12 px pour les cartes (`rounded-card`) ; le cercle est réservé au bouton d'enregistrement et aux pastilles (`rounded-pill`, `rounded-full`).
+
+Rôles des jetons :
+- `background` : le fond de page (blanc). `surface` : panneaux légers (crème). `border` : bordure fine décorative. `border-strong` : bord des champs et des boutons contour (3:1 minimum).
+- `primary` (vert principal, texte blanc) : action principale et « oui » (`success`). `active` : contours et icônes, jamais de texte blanc dessus sauf grand texte gras.
+- `accent` (doré, texte vert foncé, jamais de blanc dessus) : pastille de points, bouton « Gagner des points », progression. `accent-text` : texte doré, `#7A5414` en clair, doré clair en sombre.
+- `danger` : « non », refus. `error-text`, `success-text` : textes d'erreur et de succès.
+- `rec` : **uniquement** le bouton d'enregistrement et son point rouge (D50), entouré d'un anneau doré clair qui pulse en taille.
+- `wave-red`, `wave-yellow`, `wave-green` : les trois couleurs du motif d'ondes (`components/ui/waves.tsx`).
+
+### Couleurs de langue (D43, D49)
+
+Les boutons de langue prennent trois couleurs **à tour de rôle selon leur position** (`languageColorAt`) : 1re vert principal (texte blanc), 2e doré (texte vert foncé), 3e rouge Guinée (texte blanc), puis on recommence. Les jetons `pular`, `soussou`, `malinke` sont des noms de couleurs, pas des langues. En sombre, le vert et le rouge s'éclaircissent (`#2FB47D`, `#FF7B89`) avec du vert foncé dessus.
+
+### Contrastes calculés (WCAG AA : 4,5:1 le texte, 3:1 le non textuel et le grand texte)
+
+Clair (fond blanc) :
+
+| Paire | Ratio | Usage |
 |---|---|---|
-| Vert | `#0a7a46` | accepter, garder, action principale, bouton Pular |
-| Jaune | `#fcd116` | mise en avant, bouton Soussou (texte toujours sombre dessus) |
-| Rouge | `#ce1126` | refuser, erreur, bouton Malinké |
+| Texte `#052A1C` sur blanc | 15,50 | texte courant |
+| Atténué `#4A5D54` sur blanc / sur crème | 7,04 / 6,40 | texte secondaire |
+| Blanc sur `#0C5A3B` | 8,26 | boutons verts, onglet actif (vert sur blanc 8,26) |
+| `#052A1C` sur doré `#D9A441` | 6,89 | pastille de points |
+| `#7A5414` sur blanc / sur crème | 6,76 / 6,15 | chiffres de points |
+| Blanc sur rouge `#CE1126` | 5,63 | « non », langue rouge |
+| Rouge `#CE1126` sur blanc / sur crème | 5,63 / 5,12 | texte d'erreur |
+| Blanc sur REC `#E0142E` | 4,87 | bouton d'enregistrement |
+| `#6B7D73` sur blanc | 4,37 | bord des champs (3:1 requis) |
+| `#E4EDE7` sur blanc | 1,18 | bordure décorative seule, jamais porteuse de sens |
 
-Les boutons de langue prennent ces trois couleurs **à tour de rôle selon leur position** dans la liste de l'api : 1re verte, 2e jaune, 3e rouge, 4e verte, et ainsi de suite (`languageColorAt` dans `src/config/languages.ts`). La couleur `color` envoyée par l'api n'est jamais utilisée, pour garder la règle des trois couleurs. Les jetons `pular`, `soussou` et `malinke` ne sont que les noms des trois couleurs de langue, pas des langues : une langue ajoutée dans le back-office reçoit celle de sa position, avec le bon texte dessus (sombre sur le jaune).
+Sombre (choisi par la personne) :
 
-Les **neutres** ne comptent pas comme couleurs : fond, surface, texte, texte atténué, bordure (et le blanc ou le presque noir des textes sur les fonds colorés).
+| Paire | Ratio | Usage |
+|---|---|---|
+| Texte `#F2F6F3` sur `#0F1713` / sur `#17231D` | 16,71 / 14,87 | texte courant |
+| Atténué `#A9BDB2` sur `#0F1713` / sur `#17231D` | 9,21 / 8,19 | texte secondaire |
+| Vert foncé `#052A1C` sur `#2FB47D` | 5,87 | boutons verts, langue verte |
+| `#2FB47D` sur `#0F1713` | 6,90 | onglet actif, contours |
+| `#052A1C` sur `#FF7B89` | 6,24 | « non », langue rouge |
+| Doré clair `#F6D27A` sur `#0F1713` / sur `#17231D` | 12,51 / 11,14 | texte doré |
+| `#FF9AA6` sur `#0F1713` | 9,05 | texte d'erreur |
+| `#7FD9AE` sur `#0F1713` | 10,79 | texte de succès |
+| `#6F8A7B` sur `#0F1713` / sur `#17231D` | 4,86 / 4,32 | bord des champs |
+| `#052A1C` sur doré `#D9A441` | 6,89 | pastille de points |
 
-Pour ne pas casser la règle :
-- Une nouvelle couleur de l'interface n'existe pas : choisir le vert, le jaune ou le rouge selon le sens ci-dessus, ou un neutre.
+Pour ne pas casser les règles :
+- Une nouvelle couleur de l'interface n'existe pas : choisir un jeton existant selon son rôle.
 - Les valeurs n'existent qu'à deux endroits : `colors.css` et `browser-colors.ts`. Aucune couleur écrite à la main ailleurs dans `src/`.
-- Un jeton (`--kk-primary`, `--kk-danger`...) pointe vers `--kk-green`, `--kk-yellow` ou `--kk-red`, jamais vers une valeur nouvelle.
 - Les photos de `public/missions/` sont des contenus, pas des éléments d'interface : elles ne suivent pas la palette.
 - Pas de dégradé : chercher le mot anglais pour « dégradé » (`grad` + `ient`) dans `src/` et `public/` doit ne rien trouver.
 
-Contrastes vérifiés (WCAG AA : 4,5:1 pour le texte, 3:1 pour les éléments non textuels) : texte blanc sur vert 5,41, texte blanc sur rouge 5,63, texte sombre sur jaune 11,69. Fond sombre contre vert 3,41, jaune 12,52, rouge 3,27 ; fond clair contre vert 4,88, rouge 5,08. Point d'attention : le jaune sur le fond clair ne fait que 1,33:1, le bouton jaune est donc reconnu par son texte, pas par son contour.
-
 ## Changer une couleur
 
-Changer une des trois couleurs : modifier `--kk-green`, `--kk-yellow` ou `--kk-red` dans `colors.css` (un seul endroit, light et dark suivent), puis la valeur dans `browser-colors.ts` si c'est le vert, et `npm run icons`. Chaque couleur de fond `--kk-x` a sa couleur de texte `--kk-on-x` : revérifier les contrastes ci-dessus.
+1. Modifier la valeur brute (`--kk-green-main`, `--kk-gold`...) dans `colors.css` : les jetons de rôle suivent, en clair comme en sombre. Pour un neutre, modifier le bloc clair et le bloc `:root[data-theme="dark"]`.
+2. Si c'est le fond ou le vert principal, reporter la valeur dans `browser-colors.ts`, puis lancer `npm run icons`.
+3. Revérifier les contrastes de la table ci-dessus pour chaque paire fond et `on-*` touchée.
 
 ## Changer une taille
 
-Modifier la ligne de la classe d'écran voulue dans `sizes.css`, par exemple `--kk-size-language` du bloc « Phone ». Rien d'autre à toucher : tous les boutons de langue suivent.
+Modifier la ligne de la classe d'écran voulue dans `sizes.css`, par exemple `--kk-size-language` du bloc « Phone ». Rien d'autre à toucher : tous les boutons de langue suivent. Les rayons sont par rôle (`control`, `action`, `card`, `pill`).
 
-Classes d'écran : petit téléphone (moins de 360 px, bloc par défaut), téléphone (à partir de 360 px), tablette (à partir de 600 px), grand écran (à partir de 1024 px). La cible tactile `--kk-touch-min` ne descend jamais sous 3rem (48 px).
+Classes d'écran : petit téléphone (moins de 360 px, bloc par défaut), téléphone (à partir de 360 px), tablette (à partir de 600 px), grand écran (à partir de 1024 px). Toute cible tactile fait au moins 3,5 rem (56 px, `touch`) ; l'action principale d'un écran est bien plus grande (`main`, `choice`, `mic`). La barre d'onglets du bas (`features/navigation/tab-bar.tsx`) n'apparaît qu'après le premier parcours.
 
 ## Ajouter un jeton
 
 1. Déclarer la valeur dans `colors.css` ou dans chaque bloc de `sizes.css`.
-2. L'exposer dans `tailwind.css` (`--color-x`, `--spacing-x`, `--text-x` ou `--radius-x`).
-3. Utiliser la classe générée (`bg-x`, `h-x`, `text-x`, `rounded-x`).
+2. L'exposer dans `tailwind.css` (`--color-x`, `--spacing-x`, `--text-x`, `--radius-x` ou `--shadow-x`).
+3. Utiliser la classe générée (`bg-x`, `h-x`, `text-x`, `rounded-x`, `shadow-x`).
 
 ## Ajouter une classe d'écran
 

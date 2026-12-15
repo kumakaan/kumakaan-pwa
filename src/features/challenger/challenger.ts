@@ -3,6 +3,7 @@
  * email, confirms it, and reads the points. Every failure is turned into a
  * problem the screen can say in plain words, never a raw code.
  */
+import { liveQuery } from "dexie";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { VoiceKey } from "@/config/voice";
 import { pointsStorageKey, registerContributor } from "@/features/contributor/contributor";
@@ -215,4 +216,27 @@ export function attemptsSentence(remainingAttempts: number): string {
   return remainingAttempts > 0
     ? `Il vous reste ${plural(remainingAttempts, "essai")}.`
     : "Vous n'avez plus d'essai.";
+}
+
+export type ChallengerProfile = {
+  /** "loading" until the phone has answered (a few milliseconds). */
+  mode: "loading" | "simple" | "challenger";
+  /** Contact kept on the phone, already hidden in part (620 ** ** 12). */
+  contact: string | null;
+};
+
+/** Mode and masked contact of the person, kept up to date as they change. */
+export function useChallengerProfile(): ChallengerProfile {
+  const [profile, setProfile] = useState<ChallengerProfile>({ mode: "loading", contact: null });
+  useEffect(() => {
+    const subscription = liveQuery(() => db.contributor.toCollection().first()).subscribe({
+      next: (row) =>
+        setProfile({
+          mode: row?.mode ?? "simple",
+          contact: row?.phoneMasked ?? row?.emailMasked ?? null,
+        }),
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  return profile;
 }

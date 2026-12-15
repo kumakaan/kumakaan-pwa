@@ -14,15 +14,28 @@
   --color-text: var(--kk-text);
   --color-muted: var(--kk-text-muted);
   --color-border: var(--kk-border);
+  --color-border-strong: var(--kk-border-strong);
+  --color-track: var(--kk-track);
   --color-focus: var(--kk-focus);
+  --color-error-text: var(--kk-error-text);
+  --color-success-text: var(--kk-success-text);
   --color-primary: var(--kk-primary);
   --color-on-primary: var(--kk-on-primary);
+  --color-active: var(--kk-active);
   --color-success: var(--kk-success);
   --color-on-success: var(--kk-on-success);
   --color-danger: var(--kk-danger);
   --color-on-danger: var(--kk-on-danger);
-  --color-highlight: var(--kk-highlight);
-  --color-on-highlight: var(--kk-on-highlight);
+  --color-accent: var(--kk-accent);
+  --color-on-accent: var(--kk-on-accent);
+  --color-accent-soft: var(--kk-accent-soft);
+  --color-accent-text: var(--kk-accent-text);
+  --color-rec: var(--kk-rec);
+  --color-on-rec: var(--kk-on-rec);
+  --color-rec-ring: var(--kk-rec-ring);
+  --color-wave-red: var(--kk-wave-red);
+  --color-wave-yellow: var(--kk-wave-yellow);
+  --color-wave-green: var(--kk-wave-green);
   --color-pular: var(--kk-pular);
   --color-on-pular: var(--kk-on-pular);
   --color-soussou: var(--kk-soussou);
@@ -31,11 +44,16 @@
   --color-on-malinke: var(--kk-on-malinke);
 
   /* Sizes and spacing: h-*, w-*, size-*, min-h-*, max-w-*, p-*, gap-*... */
-  --spacing-touch: var(--kk-touch-min);
-  --spacing-action: var(--kk-size-action);
+  --spacing-none: 0;
+  --spacing-touch: var(--kk-size-touch);
+  --spacing-key: var(--kk-size-key);
+  --spacing-form: var(--kk-size-form);
+  --spacing-main: var(--kk-size-main);
+  --spacing-choice: var(--kk-size-choice);
   --spacing-mic: var(--kk-size-mic);
   --spacing-language: var(--kk-size-language);
   --spacing-icon: var(--kk-size-icon);
+  --spacing-icon-lg: var(--kk-size-icon-lg);
   --spacing-content: var(--kk-size-content);
   --spacing-xs: var(--kk-space-xs);
   --spacing-sm: var(--kk-space-sm);
@@ -49,12 +67,28 @@
   --text-label--line-height: 1.2;
   --text-title: var(--kk-text-title);
   --text-title--line-height: 1.2;
+  --text-caption: var(--kk-text-caption);
+  --text-caption--line-height: 1.2;
+  --text-display: var(--kk-text-display);
+  --text-display--line-height: 1.1;
 
   /* One radius per component role. */
   --radius-control: var(--kk-radius-control);
   --radius-action: var(--kk-radius-action);
+  --radius-card: var(--kk-radius-card);
+  --radius-pill: var(--kk-radius-pill);
 
-  --font-sans: var(--font-readable);
+  /* No shadows: only shadow-none exists. */
+  --shadow-none: var(--kk-shadow-none);
+
+  /* Poppins: 700 titles, 600 buttons, 400 text. */
+  --font-sans: var(--font-brand);
   --font-weight-normal: 400;
+  --font-weight-semibold: 600;
   --font-weight-bold: 700;
+
+  /* Animations, defined in motion.css (switched off for reduced motion). */
+  --animate-wave: kk-wave 1s ease-in-out infinite;
+  --animate-pulse-ring: kk-pulse-ring 1.2s ease-in-out infinite;
+  --animate-pop: kk-pop 0.5s ease-out;
 }

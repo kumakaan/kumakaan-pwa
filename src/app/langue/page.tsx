@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 import { languageColorAt, type LanguageColor } from "@/config/languages";
 import { voicePhrases } from "@/config/voice";
-import { ChallengerButton } from "@/features/challenger/challenger-button";
+import { SpeakerIcon } from "@/components/ui/icons";
+import { SoundBars } from "@/components/ui/waves";
+import { AppHeader } from "@/features/challenger/app-header";
 import {
   changeLanguage,
   readSession,
@@ -77,10 +79,8 @@ export default function Home() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-lg p-md">
-      <header className="flex justify-end">
-        <ChallengerButton />
-      </header>
+    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-lg px-md pb-lg pt-md">
+      <AppHeader />
 
       <main className="flex flex-1 flex-col justify-center gap-md">
         {languageGone ? (
@@ -88,18 +88,19 @@ export default function Home() {
             {voicePhrases["language-gone"]}
           </p>
         ) : null}
-        <h1 className="text-center text-hint text-muted">Choisissez votre langue</h1>
+        <h1 className="text-title font-bold">Choisissez votre langue</h1>
         <ul className="flex flex-col gap-md">
           {languages.map((language, index) => (
             <li key={language.id}>
               <button
                 type="button"
                 onClick={() => void choose(index)}
-                className={`flex h-language w-full items-center justify-center rounded-action text-label font-bold ${languageClasses[languageColorAt(index)]} ${
-                  index === litIndex ? "outline-solid outline-8 outline-focus" : "opacity-60"
+                className={`flex h-language w-full items-center justify-between gap-md rounded-action px-md text-title font-bold ${languageClasses[languageColorAt(index)]} ${
+                  index === litIndex ? "outline-solid outline-4 outline-offset-2 outline-focus" : ""
                 }`}
               >
                 {language.label}
+                {index === litIndex ? <SoundBars /> : <SpeakerIcon />}
               </button>
             </li>
           ))}

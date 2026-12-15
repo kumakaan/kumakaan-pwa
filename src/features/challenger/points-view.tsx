@@ -1,12 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, type ReactNode } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import { FlameIcon, MicIcon, RetryIcon, SpeakerIcon } from "@/components/ui/icons";
+import {
+  ClockIcon,
+  FlameIcon,
+  LanguageIcon,
+  LargeIcon,
+  MicIcon,
+  RetryIcon,
+  SpeakerIcon,
+  StarIcon,
+  UserIcon,
+} from "@/components/ui/icons";
 import type { Language } from "@/config/languages";
 import { voicePhrases } from "@/config/voice";
-import { pointsSentence, usePoints, type Points } from "@/features/challenger/challenger";
+import {
+  pointsSentence,
+  useChallengerProfile,
+  usePoints,
+  type Points,
+} from "@/features/challenger/challenger";
+import { SignOutPanel } from "@/features/challenger/sign-out-panel";
+import { ThemeSwitch } from "@/features/theme/theme-switch";
 import { speak, speakText, stopSpeaking } from "@/lib/voice/speak";
 
 type PointsViewProps = {
@@ -23,9 +41,36 @@ function pointsLabel(count: number): string {
   return count > 1 ? "points" : "point";
 }
 
-/** Points step: total, points waiting, streak and its bonus (kept apart, never added to the total). */
+/** One line of the profile list: icon, small label, value. */
+function ProfileRow({
+  icon,
+  label,
+  action,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  /** Optional link on the right, such as "Changer". */
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <li className="flex min-h-key items-center gap-sm px-md py-sm">
+      {icon}
+      <span className="flex flex-1 flex-col">
+        <span className="text-hint text-muted">{label}</span>
+        <span className="text-hint font-semibold">{children}</span>
+      </span>
+      {action}
+    </li>
+  );
+}
+
+/** Personal space (D52): points, points waiting, streak and its bonus (kept apart, never added to the total), contact, language, dark mode. */
 export function PointsView({ language, justJoined }: PointsViewProps) {
+  const router = useRouter();
   const { points, status, reload } = usePoints();
+  const { contact } = useChallengerProfile();
   const hasPoints = points !== null && !isEmpty(points);
 
   // Say the welcome once, then the points as soon as they are known.
@@ -60,18 +105,18 @@ export function PointsView({ language, justJoined }: PointsViewProps) {
     if (status === "loading") return null;
     return (
       <div className="flex flex-1 flex-col justify-center gap-md">
-        <p role="alert" className="text-center text-hint">
+        <p role="alert" className="text-center text-hint font-semibold text-error-text">
           {voicePhrases["judge-offline"]}
         </p>
-        <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
+        <BigButton tone="primary" shape="main" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-md">
+    <div className="flex flex-1 flex-col gap-md">
       {justJoined && (
-        <p role="status" className="text-center text-hint font-bold">
+        <p role="status" className="text-center text-hint font-bold text-success-text">
           {voicePhrases["challenger-welcome"]}
           {joined && ` ${voicePhrases["challenger-linked"]}`}
         </p>
@@ -81,55 +126,96 @@ export function PointsView({ language, justJoined }: PointsViewProps) {
           En attente de mise à jour : voici vos derniers points connus.
         </p>
       )}
-      {hasPoints ? (
-        <>
-          <section aria-label="Mes points" className="flex flex-col items-center gap-xs">
-            <p className="text-title font-bold">
-              {points.confirmedPoints}{" "}
-              <span className="text-label">{pointsLabel(points.confirmedPoints)}</span>
-            </p>
-            {points.pendingPoints > 0 && (
-              <p className="text-hint text-muted">
-                {points.pendingPoints} {pointsLabel(points.pendingPoints)} en attente
-              </p>
-            )}
-          </section>
-          {points.streakDays > 0 && (
-            <section aria-label="Ma série" className="flex flex-col items-center gap-xs">
-              <p className="flex items-center gap-sm text-label font-bold">
-                <FlameIcon />
-                {points.streakDays} {points.streakDays > 1 ? "jours" : "jour"} de suite
-              </p>
-              {points.streakBonusPoints > 0 && (
-                <p className="text-hint text-muted">
-                  En plus : {points.streakBonusPoints} {pointsLabel(points.streakBonusPoints)} de bonus
-                </p>
-              )}
-            </section>
-          )}
-          <button
-            type="button"
-            onClick={() => void speakText(pointsSentence(points))}
-            className="flex min-h-touch items-center justify-center gap-sm self-center rounded-control px-md text-hint font-bold"
-          >
-            <SpeakerIcon />
-            Réécouter mes points
-          </button>
-        </>
-      ) : (
-        <>
-          <p role="status" className="text-center text-hint">
+
+      <section
+        aria-label="Mes points"
+        className="flex flex-col items-center gap-sm rounded-card border border-border bg-background p-lg text-center"
+      >
+        <span className="flex size-key items-center justify-center rounded-full bg-accent text-on-accent motion-safe:animate-pop">
+          <LargeIcon>
+            <StarIcon />
+          </LargeIcon>
+        </span>
+        <p className="text-display font-bold text-accent-text">{points.confirmedPoints}</p>
+        <p className="text-hint font-semibold">
+          {pointsLabel(points.confirmedPoints)} {points.confirmedPoints > 1 ? "confirmés" : "confirmé"}
+        </p>
+        {hasPoints ? (
+          points.streakDays > 1 && (
+            <p className="text-hint text-muted">Bravo, {points.streakDays} jours de suite !</p>
+          )
+        ) : (
+          <p role="status" className="text-hint text-muted">
             {voicePhrases["challenger-no-points"]}
           </p>
-          <Link
-            href="/mission"
-            className="flex h-mic w-full flex-col items-center justify-center gap-xs rounded-action bg-primary text-label font-bold text-on-primary"
-          >
-            <MicIcon />
-            Enregistrer une voix
-          </Link>
-        </>
+        )}
+      </section>
+
+      <div className="grid grid-cols-2 gap-md">
+        <section aria-label="Points en attente" className="flex flex-col gap-xs rounded-card border border-border bg-background p-md">
+          <span className="text-muted">
+            <ClockIcon />
+          </span>
+          <p className="text-title font-bold">{points.pendingPoints}</p>
+          <p className="text-hint text-muted">{pointsLabel(points.pendingPoints)} en attente</p>
+        </section>
+        <section aria-label="Ma série" className="flex flex-col gap-xs rounded-card border border-border bg-background p-md">
+          <span className="text-accent-text">
+            <FlameIcon />
+          </span>
+          <p className="text-title font-bold">{points.streakDays}</p>
+          <p className="text-hint text-muted">{points.streakDays > 1 ? "jours" : "jour"} de suite</p>
+        </section>
+      </div>
+      {points.streakBonusPoints > 0 && (
+        <p className="text-center text-hint text-muted">
+          + {points.streakBonusPoints} {pointsLabel(points.streakBonusPoints)} de bonus pour votre série, en plus
+          du total
+        </p>
       )}
+
+      <ul className="divide-y divide-border rounded-card border border-border">
+        {contact && (
+          <ProfileRow icon={<UserIcon />} label="Contact">
+            {contact}
+          </ProfileRow>
+        )}
+        <ProfileRow
+          icon={<LanguageIcon />}
+          label="Langue"
+          action={
+            <Link href="/langue" className="flex min-h-touch items-center text-hint font-semibold text-primary underline">
+              Changer
+            </Link>
+          }
+        >
+          {language.label}
+        </ProfileRow>
+        <li className="flex min-h-key items-center px-md">
+          <ThemeSwitch />
+        </li>
+      </ul>
+
+      <SignOutPanel />
+
+      <div className="mt-auto flex flex-col gap-md pt-md">
+        {hasPoints && (
+          <BigButton
+            tone="light"
+            shape="wide"
+            icon={<SpeakerIcon />}
+            label="Réécouter mes points"
+            onClick={() => void speakText(pointsSentence(points))}
+          />
+        )}
+        <BigButton
+          tone="primary"
+          shape="main"
+          icon={<MicIcon />}
+          label="Enregistrer une voix"
+          onClick={() => router.push("/mission")}
+        />
+      </div>
     </div>
   );
 }
