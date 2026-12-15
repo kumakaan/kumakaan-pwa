@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { StarIcon } from "@/components/ui/icons";
 import { languages, type LanguageColor } from "@/config/languages";
+import { ChallengerButton } from "@/features/challenger/challenger-button";
 import { changeLanguage, readSession, storeLanguage } from "@/features/contributor/contributor";
 import { speak, stopSpeaking } from "@/lib/voice/speak";
 
@@ -52,14 +52,7 @@ export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-lg p-md">
       <header className="flex justify-end">
-        {/* TODO(CHA-01): explain the Challenger mode out loud and open it. */}
-        <button
-          type="button"
-          className="flex min-h-touch items-center gap-sm rounded-control bg-highlight px-md text-hint font-bold text-on-highlight"
-        >
-          <StarIcon />
-          Gagner des points
-        </button>
+        <ChallengerButton />
       </header>
 
       <main className="flex flex-1 flex-col justify-center gap-md">

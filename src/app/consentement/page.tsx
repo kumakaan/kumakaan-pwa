@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CheckIcon, CrossIcon } from "@/components/ui/icons";
+import { ChallengerButton } from "@/features/challenger/challenger-button";
 import { acceptConsent, useStoredLanguage } from "@/features/contributor/contributor";
 import { voicePhrases } from "@/config/voice";
 import { speak, stopSpeaking } from "@/lib/voice/speak";
@@ -66,7 +67,11 @@ export default function ConsentPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-content flex-1 flex-col justify-center gap-md p-md">
+    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md p-md">
+      <header className="flex justify-end">
+        <ChallengerButton />
+      </header>
+      <main className="flex flex-1 flex-col justify-center gap-md">
       <h1 className="text-center text-hint text-muted">
         Maintenez le bouton vert pour réécouter
       </h1>
@@ -88,6 +93,7 @@ export default function ConsentPage() {
           {problem} Appuyez sur le bouton vert pour réessayer.
         </p>
       )}
-    </main>
+      </main>
+    </div>
   );
 }

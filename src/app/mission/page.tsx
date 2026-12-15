@@ -11,6 +11,7 @@ import {
   SpeakerIcon,
   StopIcon,
 } from "@/components/ui/icons";
+import { ChallengerButton } from "@/features/challenger/challenger-button";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { useMissions, type Mission } from "@/features/missions/missions";
 import { MicrophoneError, startRecording, type Take } from "@/features/recording/recorder";
@@ -48,10 +49,20 @@ function ChangeLanguageButton() {
       type="button"
       onClick={() => router.push("/langue")}
       aria-label="Changer de langue"
-      className="flex min-h-touch min-w-touch items-center justify-center self-end rounded-control text-muted"
+      className="flex min-h-touch min-w-touch items-center justify-center rounded-control text-muted"
     >
       <LanguageIcon />
     </button>
+  );
+}
+
+/** Top row of the mission screen: the Challenger invitation and the language choice. */
+function TopBar() {
+  return (
+    <header className="flex w-full items-center justify-between gap-sm">
+      <ChallengerButton />
+      <ChangeLanguageButton />
+    </header>
   );
 }
 
@@ -103,13 +114,15 @@ export default function MissionPage() {
 
   if (!mission) {
     return (
-      <main className="mx-auto flex w-full max-w-content flex-1 flex-col justify-center gap-md p-md">
-        <ChangeLanguageButton />
-        <p role="status" className="text-center text-hint">
-          {voicePhrases["no-mission"]}
-        </p>
-        <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
-      </main>
+      <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md p-md">
+        <TopBar />
+        <main className="flex flex-1 flex-col justify-center gap-md">
+          <p role="status" className="text-center text-hint">
+            {voicePhrases["no-mission"]}
+          </p>
+          <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
+        </main>
+      </div>
     );
   }
 
@@ -171,7 +184,7 @@ export default function MissionPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-content flex-1 flex-col items-center gap-md p-md">
-      <ChangeLanguageButton />
+      <TopBar />
       {mission.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- picture kept on the phone, no resizing needed
         <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-square w-full rounded-action" />
