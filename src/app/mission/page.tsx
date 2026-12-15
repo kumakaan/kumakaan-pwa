@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import {
   CheckIcon,
+  LanguageIcon,
   MicIcon,
   RetryIcon,
   SpeakerIcon,
@@ -39,6 +40,21 @@ async function sayMission(mission: Mission): Promise<void> {
   if (!played) await speakText(mission.instruction);
 }
 
+/** Small icon button that opens the language choice; the session is kept. */
+function ChangeLanguageButton() {
+  const router = useRouter();
+  return (
+    <button
+      type="button"
+      onClick={() => router.push("/langue")}
+      aria-label="Changer de langue"
+      className="flex min-h-touch min-w-touch items-center justify-center self-end rounded-control text-muted"
+    >
+      <LanguageIcon />
+    </button>
+  );
+}
+
 /** Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry. */
 export default function MissionPage() {
   const router = useRouter();
@@ -50,7 +66,8 @@ export default function MissionPage() {
   const take = phase.name === "review" ? phase.take : null;
 
   useEffect(() => {
-    if (!language) router.replace("/langue");
+    // undefined means not known yet (hydration): only a real "none" leads back to the language.
+    if (language === null) router.replace("/langue");
   }, [language, router]);
 
   // Say the instruction when a mission appears.
@@ -87,6 +104,7 @@ export default function MissionPage() {
   if (!mission) {
     return (
       <main className="mx-auto flex w-full max-w-content flex-1 flex-col justify-center gap-md p-md">
+        <ChangeLanguageButton />
         <p role="status" className="text-center text-hint">
           {voicePhrases["no-mission"]}
         </p>
@@ -121,6 +139,7 @@ export default function MissionPage() {
     await db.recording.add({
       id: crypto.randomUUID(),
       promptId: mission.fromApi ? mission.id : undefined,
+      demoTheme: mission.fromApi ? undefined : mission.demoTheme,
       language: language.id,
       audio: take.blob,
       mimeType: take.mimeType,
@@ -152,6 +171,7 @@ export default function MissionPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-content flex-1 flex-col items-center gap-md p-md">
+      <ChangeLanguageButton />
       {mission.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- picture kept on the phone, no resizing needed
         <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-square w-full rounded-action" />

@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
+import { verifySession } from "@/features/contributor/contributor";
 import { sendPending } from "./send-queue";
 
-/** Sends the waiting voices at start and when the connection returns (MOB-03). */
+/**
+ * At start and when the connection returns: checks the session with the API,
+ * then sends the waiting voices (MOB-03). The check comes first so a phone
+ * the API no longer knows is not registered again behind the person's back.
+ */
 export function SendOnReconnect() {
   useEffect(() => {
-    const catchUp = () => void sendPending();
+    const catchUp = () => void verifySession().then(sendPending);
     catchUp();
     window.addEventListener("online", catchUp);
     return () => window.removeEventListener("online", catchUp);

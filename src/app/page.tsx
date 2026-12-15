@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { PlayIcon, RetryIcon } from "@/components/ui/icons";
-import { hasLanguageAndConsent, useStoredLanguage } from "@/features/contributor/contributor";
+import { nextRoute, useStoredLanguage } from "@/features/contributor/contributor";
 import { MicrophoneError, requestMicrophoneAccess } from "@/features/recording/recorder";
 import { voicePhrases } from "@/config/voice";
 import { speak, speakText, stopSpeaking, unlockSound } from "@/lib/voice/speak";
@@ -17,8 +17,8 @@ const micMessages = {
 
 /**
  * Start screen: one big button. The tap unlocks the sound, asks the
- * microphone permission when needed, then opens the language choice (or the
- * mission when the language and consent are already saved).
+ * microphone permission when needed, then opens the mission when a session
+ * exists (even after a refresh), or the language choice otherwise.
  */
 export default function StartPage() {
   const router = useRouter();
@@ -46,7 +46,7 @@ export default function StartPage() {
       return;
     }
     stopSpeaking();
-    router.push((await hasLanguageAndConsent()) ? "/mission" : "/langue");
+    router.push(await nextRoute());
   }
 
   return (

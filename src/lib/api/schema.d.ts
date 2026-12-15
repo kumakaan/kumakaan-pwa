@@ -277,6 +277,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/challenger/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Challenger Code
+         * @description Demande un code de confirmation pour un numéro de téléphone ou une adresse email.
+         *
+         *     Par email, le message part vraiment (Mailpit en développement). Par SMS, l'envoi est simulé : le code est
+         *     journalisé, et renvoyé dans `devCode` seulement quand le serveur tourne avec ENVIRONMENT=development.
+         */
+        post: operations["request_challenger_code_api_v1_me_challenger_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/challenger/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Challenger
+         * @description Confirme le code : le téléphone passe en mode Challenger.
+         *
+         *     Si ce numéro ou cette email appartient déjà à un compte Challenger, le téléphone rejoint ce compte et
+         *     `joinedExistingAccount` vaut true : les contributions des deux téléphones sont gardées. Un code faux répond
+         *     `code_invalide`, un code périmé `code_expire`, trop d'essais `trop_d_essais`.
+         */
+        post: operations["confirm_challenger_api_v1_me_challenger_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Points
+         * @description Points confirmés ou en attente, série de jours et bonus (à annoncer à voix haute).
+         */
+        get: operations["get_my_points_api_v1_me_points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks": {
         parameters: {
             query?: never;
@@ -456,7 +523,9 @@ export interface paths {
         put?: never;
         /**
          * Create Language
-         * @description Ajoute une langue (code ISO 639-3, ex. « kpe » pour le kpelle).
+         * @description Ajoute une langue (code ISO 639-3, ex. « kpe » pour le kpelle), en brouillon par défaut.
+         *
+         *     L'ouvrir (`isActive: true`) demande l'audio de son nom : 422 avec `details.missing` sinon.
          */
         post: operations["create_language_api_v1_admin_languages_post"];
         delete?: never;
@@ -480,9 +549,33 @@ export interface paths {
         head?: never;
         /**
          * Update Language
-         * @description Modifie une langue ; `isActive: false` ferme la collecte sans rien supprimer.
+         * @description Modifie une langue ; `isActive: false` ferme la collecte sans rien supprimer ; `isActive: true` exige l'audio du nom.
          */
         patch: operations["update_language_api_v1_admin_languages__code__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/languages/{code}/name-audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Name Audio
+         * @description Téléverse ou remplace l'audio du nom de la langue (obligatoire pour ouvrir la langue).
+         */
+        put: operations["put_name_audio_api_v1_admin_languages__code__name_audio_put"];
+        post?: never;
+        /**
+         * Delete Name Audio
+         * @description Retire l'audio du nom (refusé tant que la langue est ouverte).
+         */
+        delete: operations["delete_name_audio_api_v1_admin_languages__code__name_audio_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/languages/{code}/voice-guides": {
@@ -946,6 +1039,14 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** Body_put_name_audio_api_v1_admin_languages__code__name_audio_put */
+        Body_put_name_audio_api_v1_admin_languages__code__name_audio_put: {
+            /**
+             * File
+             * @description Le nom de la langue, dit dans la langue par un locuteur natif.
+             */
+            file: string;
+        };
         /** Body_put_voice_guide_api_v1_admin_languages__code__voice_guides__key__put */
         Body_put_voice_guide_api_v1_admin_languages__code__voice_guides__key__put: {
             /**
@@ -991,15 +1092,87 @@ export interface components {
              * @description Heure du téléphone (ISO 8601).
              */
             recordedAt: string;
-            /** Promptid */
-            promptId?: string | null;
-            /** Languagecode */
-            languageCode?: string | null;
+            /**
+             * Promptid
+             * @description Consigne sur laquelle la voix est faite (obligatoire, donne la langue).
+             */
+            promptId: string;
             /**
              * Checksumsha256
              * @description Empreinte calculée par le téléphone (contrôle d'intégrité).
              */
             checksumSha256?: string | null;
+        };
+        /**
+         * ChallengerConfirmIn
+         * @description Cible (la même que pour la demande) et code reçu.
+         */
+        ChallengerConfirmIn: {
+            /**
+             * Phone
+             * @description Numéro guinéen (9 chiffres) ou international (+224...).
+             * @example 620 00 00 00
+             */
+            phone?: string | null;
+            /**
+             * Email
+             * @example amadou@kumakaan.gn
+             */
+            email?: string | null;
+            /**
+             * Code
+             * @description Les 6 chiffres reçus.
+             * @example 123456
+             */
+            code: string;
+        };
+        /**
+         * ChallengerOut
+         * @description Résultat de la confirmation : le profil, désormais en mode Challenger.
+         */
+        ChallengerOut: {
+            contributor: components["schemas"]["ContributorOut"];
+            /**
+             * Joinedexistingaccount
+             * @description Vrai si ce téléphone a rejoint un compte qui existait déjà (ses points s'ajoutent à ceux du compte).
+             */
+            joinedExistingAccount: boolean;
+        };
+        /**
+         * ChallengerTargetIn
+         * @description Numéro de téléphone ou adresse email du compte : l'un ou l'autre, jamais les deux.
+         */
+        ChallengerTargetIn: {
+            /**
+             * Phone
+             * @description Numéro guinéen (9 chiffres) ou international (+224...).
+             * @example 620 00 00 00
+             */
+            phone?: string | null;
+            /**
+             * Email
+             * @example amadou@kumakaan.gn
+             */
+            email?: string | null;
+        };
+        /**
+         * CodeRequestOut
+         * @description Réponse à la demande de code.
+         */
+        CodeRequestOut: {
+            channel: components["schemas"]["VerificationChannel"];
+            /**
+             * Targetmasked
+             * @description Cible masquée, à répéter à la personne (+224*******12, j***@kumakaan.gn).
+             */
+            targetMasked: string;
+            /** Expiresinseconds */
+            expiresInSeconds: number;
+            /**
+             * Devcode
+             * @description Code en clair, uniquement pour un SMS avec ENVIRONMENT=development (tests).
+             */
+            devCode?: string | null;
         };
         /**
          * ConsentIn
@@ -1057,6 +1230,18 @@ export interface components {
              * @default false
              */
             hasConsentAudio: boolean;
+            /** @default simple */
+            mode: components["schemas"]["ContributorMode"];
+            /**
+             * Phonemasked
+             * @description Numéro du compte Challenger, masqué.
+             */
+            phoneMasked?: string | null;
+            /**
+             * Emailmasked
+             * @description Email du compte Challenger, masquée.
+             */
+            emailMasked?: string | null;
             /**
              * Createdat
              * Format: date-time
@@ -1076,6 +1261,12 @@ export interface components {
              */
             recordingsCount: number;
         };
+        /**
+         * ContributorMode
+         * @description Parcours d'un contributeur : sans compte (simple) ou avec un compte rattaché à un téléphone ou un email.
+         * @enum {string}
+         */
+        ContributorMode: "simple" | "challenger";
         /**
          * ContributorOut
          * @description Profil pseudonyme du contributeur.
@@ -1103,6 +1294,18 @@ export interface components {
              * @default false
              */
             hasConsentAudio: boolean;
+            /** @default simple */
+            mode: components["schemas"]["ContributorMode"];
+            /**
+             * Phonemasked
+             * @description Numéro du compte Challenger, masqué.
+             */
+            phoneMasked?: string | null;
+            /**
+             * Emailmasked
+             * @description Email du compte Challenger, masquée.
+             */
+            emailMasked?: string | null;
             /**
              * Createdat
              * Format: date-time
@@ -1244,7 +1447,7 @@ export interface components {
         Gender: "femme" | "homme" | "non_precise";
         /**
          * LanguageAdminOut
-         * @description Langue vue par le back-office.
+         * @description Langue vue par le back-office (`nameAudioUrl` est vide tant que l'audio n'est pas envoyé).
          */
         LanguageAdminOut: {
             /**
@@ -1267,6 +1470,11 @@ export interface components {
              * @example #2E7D32
              */
             color: string;
+            /**
+             * Nameaudiourl
+             * @description Audio du nom de la langue, ou null s'il manque.
+             */
+            nameAudioUrl?: string | null;
             /** Isactive */
             isActive: boolean;
             /** Sortorder */
@@ -1293,7 +1501,8 @@ export interface components {
             color: string;
             /**
              * Isactive
-             * @default true
+             * @description Une langue naît en brouillon : l'activer demande l'audio de son nom.
+             * @default false
              */
             isActive: boolean;
             /**
@@ -1327,6 +1536,12 @@ export interface components {
              * @example #2E7D32
              */
             color: string;
+            /**
+             * Nameaudiourl
+             * @description Audio du nom de la langue, dit dans la langue (écran « Choisissez votre langue »).
+             * @example /media/languages/fuf/name-3fa9c1.mp3
+             */
+            nameAudioUrl: string;
         };
         /**
          * LanguagePackOut
@@ -1602,6 +1817,34 @@ export interface components {
             reserved: boolean;
         };
         /**
+         * PointsOut
+         * @description Points et série de jours, à annoncer à voix haute.
+         */
+        PointsOut: {
+            /**
+             * Confirmedpoints
+             * @description Points validés d'un Challenger (tous les téléphones de son compte).
+             */
+            confirmedPoints: number;
+            /**
+             * Pendingpoints
+             * @description Points d'un téléphone sans compte : confirmés dès qu'il passe Challenger.
+             */
+            pendingPoints: number;
+            /**
+             * Streakdays
+             * @description Jours consécutifs avec au moins une contribution (voix envoyée ou avis).
+             */
+            streakDays: number;
+            /**
+             * Streakbonuspoints
+             * @description Bonus de la série, à afficher à part : il n'est pas dans le total.
+             */
+            streakBonusPoints: number;
+            /** Contributedtoday */
+            contributedToday: boolean;
+        };
+        /**
          * ProfileOptionsOut
          * @description Toutes les listes de choix de l'application : rien n'est à saisir au clavier.
          */
@@ -1646,6 +1889,16 @@ export interface components {
             /** Textfr */
             textFr?: string | null;
             /**
+             * Wordfr
+             * @description Mot français (obligatoire pour publier une image).
+             */
+            wordFr?: string | null;
+            /**
+             * Sentencefr
+             * @description Phrase française (idem).
+             */
+            sentenceFr?: string | null;
+            /**
              * Targetrecordings
              * @default 50
              */
@@ -1676,6 +1929,16 @@ export interface components {
             audioUrl: string | null;
             /** Imageurl */
             imageUrl?: string | null;
+            /**
+             * Wordfr
+             * @description Mot français caché derrière l'image (consignes image).
+             */
+            wordFr?: string | null;
+            /**
+             * Sentencefr
+             * @description Phrase française qui décrit l'image.
+             */
+            sentenceFr?: string | null;
             /** Textnative */
             textNative: string | null;
             /** Textfr */
@@ -1708,6 +1971,10 @@ export interface components {
             textNative?: string | null;
             /** Textfr */
             textFr?: string | null;
+            /** Wordfr */
+            wordFr?: string | null;
+            /** Sentencefr */
+            sentenceFr?: string | null;
             /** Targetrecordings */
             targetRecordings?: number | null;
         };
@@ -1983,6 +2250,16 @@ export interface components {
             audioUrl: string | null;
             /** Imageurl */
             imageUrl?: string | null;
+            /**
+             * Wordfr
+             * @description Mot français caché derrière l'image (consignes image).
+             */
+            wordFr?: string | null;
+            /**
+             * Sentencefr
+             * @description Phrase française qui décrit l'image.
+             */
+            sentenceFr?: string | null;
         };
         /**
          * TokenResponse
@@ -2093,6 +2370,12 @@ export interface components {
             audioUrl: string;
             prompt: components["schemas"]["TaskOut"] | null;
         };
+        /**
+         * VerificationChannel
+         * @description Canal d'envoi du code de confirmation Challenger.
+         * @enum {string}
+         */
+        VerificationChannel: "sms" | "email";
         /**
          * VoiceGuideOut
          * @description Guide vocal d'une langue.
@@ -2974,6 +3257,200 @@ export interface operations {
             };
         };
     };
+    request_challenger_code_api_v1_me_challenger_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengerTargetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeRequestOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service externe indisponible (envoi d'email). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_challenger_api_v1_me_challenger_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengerConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChallengerOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_my_points_api_v1_me_points_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointsOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_tasks_api_v1_tasks_get: {
         parameters: {
             query?: {
@@ -3666,6 +4143,162 @@ export interface operations {
                 "application/json": components["schemas"]["LanguageUpdate"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageAdminOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_name_audio_api_v1_admin_languages__code__name_audio_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_put_name_audio_api_v1_admin_languages__code__name_audio_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageAdminOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_name_audio_api_v1_admin_languages__code__name_audio_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

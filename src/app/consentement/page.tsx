@@ -20,10 +20,11 @@ export default function ConsentPage() {
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!language) {
+    if (language === null) {
       router.replace("/langue");
       return;
     }
+    if (!language) return;
     void speak("consent", language);
     return stopSpeaking;
   }, [language, router]);

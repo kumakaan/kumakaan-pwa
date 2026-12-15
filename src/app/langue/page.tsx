@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StarIcon } from "@/components/ui/icons";
 import { languages, type LanguageColor } from "@/config/languages";
-import { storeLanguage } from "@/features/contributor/contributor";
+import { changeLanguage, readSession, storeLanguage } from "@/features/contributor/contributor";
 import { speak, stopSpeaking } from "@/lib/voice/speak";
 
 // Full class names, so Tailwind finds them in the source.
@@ -36,10 +36,16 @@ export default function Home() {
 
   useEffect(() => stopSpeaking, []);
 
-  function choose(index: number) {
+  async function choose(index: number) {
     const language = languages[index];
-    storeLanguage(language.id);
     stopSpeaking();
+    // A person who already has a session keeps it: only the language changes.
+    if (readSession()) {
+      await changeLanguage(language.id);
+      router.push("/mission");
+      return;
+    }
+    storeLanguage(language.id);
     router.push("/consentement");
   }
 
@@ -63,7 +69,7 @@ export default function Home() {
             <li key={language.id}>
               <button
                 type="button"
-                onClick={() => choose(index)}
+                onClick={() => void choose(index)}
                 className={`flex h-language w-full items-center justify-center rounded-action text-label font-bold ${languageClasses[language.color]} ${
                   index === litIndex ? "outline-solid outline-8 outline-focus" : "opacity-60"
                 }`}

@@ -7,13 +7,16 @@ import { useCallback, useEffect, useState } from "react";
 import { appConfig } from "@/config/app";
 import type { Language, LanguageId } from "@/config/languages";
 import { api, apiFileUrl } from "@/lib/api/client";
-import { db } from "@/lib/db/database";
+import { db, type PromptRow } from "@/lib/db/database";
+import { sendPending } from "@/features/sync/send-queue";
 import { demoMissions } from "./demo-missions";
 
 export type Mission = {
   id: string;
   /** False for a demo mission: the API does not know it. */
   fromApi: boolean;
+  /** Demo mission only: its subject, to match the real mission later. */
+  demoTheme?: string;
   imageUrl?: string;
   /** What the picture shows, for screen readers. */
   imageAlt: string;
@@ -34,7 +37,9 @@ export type MissionsState = {
 };
 
 const batchDownloadedKey = "kumakaan.batch-downloaded";
-const genericInstruction = "Regardez l'image et parlez.";
+const describeInstruction = "Regardez l'image et parlez.";
+const repeatInstruction = "Écoutez, puis répétez.";
+const genericInstruction = "Écoutez la consigne et parlez.";
 const genericImageAlt = "Image de la mission";
 
 async function fetchBlob(path: string): Promise<Blob> {
@@ -58,14 +63,26 @@ async function downloadBatch(language: LanguageId): Promise<void> {
       await db.prompt.put({
         id: task.id,
         language,
+        kind: task.kind,
+        theme: task.theme,
+        wordFr: task.wordFr,
+        sentenceFr: task.sentenceFr,
         audio: task.audioUrl ? await fetchBlob(task.audioUrl) : undefined,
         image: task.imageUrl ? await fetchBlob(task.imageUrl) : undefined,
       });
       localStorage.setItem(batchDownloadedKey, "yes");
     }
+    // Voices made on demo missions can now go with their real mission.
+    void sendPending();
   } catch {
     // No connection: the missions already on the phone are used.
   }
+}
+
+function instructionOf(kind: PromptRow["kind"]): string {
+  if (kind === "decrire_image") return describeInstruction;
+  if (kind === "ecouter_repeter") return repeatInstruction;
+  return genericInstruction;
 }
 
 /** Missions on the phone not recorded yet. Object urls created are added to `urls` so the caller can release them. */
@@ -84,12 +101,12 @@ async function loadLocalMissions(language: LanguageId, urls: string[]): Promise<
       imageUrl,
       imageAlt: genericImageAlt,
       audioUrl,
-      instruction: genericInstruction,
+      instruction: instructionOf(row.kind),
     };
   });
 }
 
-export function useMissions(language: Language | null): MissionsState {
+export function useMissions(language: Language | null | undefined): MissionsState {
   const [missions, setMissions] = useState<Mission[] | null>(null);
   const [index, setIndex] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);

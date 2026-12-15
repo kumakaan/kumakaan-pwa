@@ -41,14 +41,23 @@ async function markSent(row: RecordingRow): Promise<void> {
   if (row.promptId) await db.prompt.delete(row.promptId);
 }
 
+/** Fields named by a 422: the API gives them as details.field or as details.errors[].field. */
+function failedFields(error: unknown): string[] {
+  const details = (error as { error?: { details?: { field?: unknown; errors?: unknown } } })?.error?.details;
+  const fields: unknown[] = [details?.field];
+  if (Array.isArray(details?.errors)) fields.push(...details.errors.map((item: { field?: unknown }) => item?.field));
+  return fields.filter((field): field is string => typeof field === "string");
+}
+
 async function sendRow(row: RecordingRow): Promise<RowResult> {
   if (!row.audio) return "sent";
+  // A voice without its mission never leaves (the API requires promptId).
+  if (!row.promptId) return "retry";
   const fields = {
     id: row.id,
     durationMs: row.durationMs,
     recordedAt: row.recordedAt,
     promptId: row.promptId,
-    languageCode: row.language,
     checksumSha256: await sha256Hex(row.audio),
     // The contract types a file as a string: the real Blob goes in the form below.
     file: row.audio as unknown as string,
@@ -85,7 +94,8 @@ async function sendRow(row: RecordingRow): Promise<RowResult> {
     await db.recording.add({ ...row, id: crypto.randomUUID(), uploadStatus: "pending", attempts: row.attempts + 1 });
     return "retry";
   }
-  if (status === 422 && result.error.error.details?.field !== "checksumSha256") {
+  // Includes a missing or unknown promptId: the API will never accept this voice.
+  if (status === 422 && !failedFields(result.error).includes("checksumSha256")) {
     await markAttempt(row, "refused");
     return "refused";
   }
@@ -110,6 +120,24 @@ async function dropAlreadyReceived(rows: RecordingRow[]): Promise<RecordingRow[]
   }
 }
 
+/**
+ * A voice made on a demo mission has no mission id and is never sent as it
+ * is. Once a real batch of the same language has the same subject, the voice
+ * takes that mission and can leave.
+ */
+async function attachDemoRecordings(): Promise<void> {
+  const waiting = (await db.recording.where("uploadStatus").anyOf("local", "pending").toArray()).filter(
+    (row) => !row.promptId && row.demoTheme,
+  );
+  for (const row of waiting) {
+    const recorded = new Set((await db.recording.toArray()).map((item) => item.promptId));
+    const prompt = (await db.prompt.where("language").equals(row.language).toArray()).find(
+      (item) => item.theme === row.demoTheme && !recorded.has(item.id),
+    );
+    if (prompt) await db.recording.update(row.id, { promptId: prompt.id, demoTheme: undefined });
+  }
+}
+
 async function run(canRegisterAgain: boolean): Promise<SendOutcome> {
   const outcome: SendOutcome = { sent: 0, refused: 0, offline: false };
   if ((await registerContributor()) !== "registered") {
@@ -117,7 +145,10 @@ async function run(canRegisterAgain: boolean): Promise<SendOutcome> {
     return outcome;
   }
 
-  const waiting = await db.recording.where("uploadStatus").anyOf("local", "pending").sortBy("recordedAt");
+  await attachDemoRecordings();
+  const waiting = (
+    await db.recording.where("uploadStatus").anyOf("local", "pending").sortBy("recordedAt")
+  ).filter((row) => row.promptId);
   for (const row of await dropAlreadyReceived(waiting)) {
     const result = await sendRow(row);
     if (result === "sent") outcome.sent += 1;

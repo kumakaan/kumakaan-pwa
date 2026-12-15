@@ -1,6 +1,8 @@
 /**
- * The person on this phone: chosen language (kept in localStorage) and
- * anonymous contributor row (kept in Dexie, SIM-04).
+ * The person on this phone. The session (API token, language, consent
+ * version and date) lives in Dexie, the source of truth, and is copied to
+ * localStorage so it can be read synchronously at start: no language screen
+ * flashes while Dexie opens (SIM-04).
  */
 import { useSyncExternalStore } from "react";
 import { appConfig } from "@/config/app";
@@ -9,31 +11,163 @@ import { api } from "@/lib/api/client";
 import { db } from "@/lib/db/database";
 
 const languageStorageKey = "kumakaan.language";
+const sessionStorageKey = "kumakaan.session";
+/** Fired in the same tab, where the browser sends no storage event. */
+const sessionChangedEvent = "kumakaan:session-changed";
+
+export type Session = {
+  /** Missing while the first registration waits for a connection. */
+  deviceToken?: string;
+  language: LanguageId;
+  consentVersion: string;
+  consentedAt: string;
+};
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
+  window.addEventListener(sessionChangedEvent, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(sessionChangedEvent, onChange);
+  };
 }
 
-/** Chosen language, or null before the choice (and during server render). */
-export function useStoredLanguage(): Language | null {
+function notifySessionChanged(): void {
+  window.dispatchEvent(new Event(sessionChangedEvent));
+}
+
+/**
+ * Chosen language. undefined while the page is rendered on the server and
+ * during hydration (not known yet: never redirect on it), null when the
+ * person has not chosen one.
+ */
+export function useStoredLanguage(): Language | null | undefined {
   const id = useSyncExternalStore(
     subscribe,
     () => localStorage.getItem(languageStorageKey),
-    () => null,
+    () => undefined,
   );
+  if (id === undefined) return undefined;
   return languages.find((language) => language.id === id) ?? null;
 }
 
 export function storeLanguage(id: LanguageId): void {
   localStorage.setItem(languageStorageKey, id);
+  notifySessionChanged();
 }
 
-/** True when the person already chose a language and gave the current consent on this phone. */
-export async function hasLanguageAndConsent(): Promise<boolean> {
-  if (!localStorage.getItem(languageStorageKey)) return false;
+/** The session copied to localStorage, read synchronously; null when there is none. */
+export function readSession(): Session | null {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(sessionStorageKey) ?? "null");
+    if (typeof value !== "object" || value === null) return null;
+    const { deviceToken, language, consentVersion, consentedAt } = value as Record<string, unknown>;
+    if (
+      typeof consentVersion !== "string" ||
+      typeof consentedAt !== "string" ||
+      !languages.some((item) => item.id === language)
+    ) {
+      return null;
+    }
+    return {
+      deviceToken: typeof deviceToken === "string" ? deviceToken : undefined,
+      language: language as LanguageId,
+      consentVersion,
+      consentedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Copies the session of Dexie to localStorage (or removes the copy when there is no consent). */
+async function mirrorSession(): Promise<void> {
   const contributor = await db.contributor.toCollection().first();
-  return contributor?.consentVersion === appConfig.consentVersion;
+  if (contributor?.consentVersion && contributor.consentedAt) {
+    const session: Session = {
+      deviceToken: contributor.deviceToken,
+      language: contributor.language,
+      consentVersion: contributor.consentVersion,
+      consentedAt: contributor.consentedAt,
+    };
+    localStorage.setItem(sessionStorageKey, JSON.stringify(session));
+    localStorage.setItem(languageStorageKey, contributor.language);
+  } else {
+    localStorage.removeItem(sessionStorageKey);
+  }
+  notifySessionChanged();
+}
+
+/** Forgets the session on this phone: the person starts again from the language choice. */
+export async function clearSession(): Promise<void> {
+  await db.contributor.clear();
+  localStorage.removeItem(sessionStorageKey);
+  localStorage.removeItem(languageStorageKey);
+  notifySessionChanged();
+}
+
+/**
+ * Where "Commencer" leads: the mission when a session exists (even after a
+ * refresh), the consent when its text changed since, the language choice
+ * only when the phone has no session.
+ */
+export async function nextRoute(): Promise<"/mission" | "/consentement" | "/langue"> {
+  let session = readSession();
+  if (!session) {
+    // The copy is gone (browser cleaned it) but Dexie still has the session.
+    await mirrorSession();
+    session = readSession();
+  }
+  if (!session) return "/langue";
+  return session.consentVersion === appConfig.consentVersion ? "/mission" : "/consentement";
+}
+
+/**
+ * Switches the language without losing the session. The API is told right
+ * away; without a connection it is told at the next start or return of the
+ * connection.
+ */
+export async function changeLanguage(id: LanguageId): Promise<void> {
+  const contributor = await db.contributor.toCollection().first();
+  if (!contributor) {
+    storeLanguage(id);
+    return;
+  }
+  await db.contributor.update(contributor.id, { language: id, languageSynced: false });
+  await mirrorSession();
+  await syncLanguage();
+}
+
+async function syncLanguage(): Promise<void> {
+  const contributor = await db.contributor.toCollection().first();
+  if (!contributor?.deviceToken || contributor.languageSynced !== false) return;
+  try {
+    const { data } = await api.PATCH("/api/v1/me", { body: { languageCode: contributor.language } });
+    if (data) await db.contributor.update(contributor.id, { languageSynced: true });
+  } catch {
+    // No connection: tried again later.
+  }
+}
+
+/**
+ * Asks the API whether it still knows this phone. Refused (token revoked or
+ * unknown): the session is forgotten. No connection or any other problem:
+ * the session is kept and the person goes on.
+ */
+export async function verifySession(): Promise<void> {
+  const contributor = await db.contributor.toCollection().first();
+  if (!contributor?.deviceToken) return;
+  let result;
+  try {
+    result = await api.GET("/api/v1/me");
+  } catch {
+    return;
+  }
+  if (result.response.status === 401) {
+    await clearSession();
+    return;
+  }
+  if (result.data) await syncLanguage();
 }
 
 /**
@@ -62,6 +196,7 @@ export async function acceptConsent(language: LanguageId): Promise<RegistrationO
       consentedAt,
     });
   }
+  await mirrorSession();
   return registerContributor();
 }
 
@@ -88,6 +223,7 @@ export async function registerContributor(): Promise<RegistrationOutcome> {
   }
   if (result.data) {
     await db.contributor.update(contributor.id, { deviceToken: result.data.deviceToken });
+    await mirrorSession();
     return "registered";
   }
   const status = result.response.status;

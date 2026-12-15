@@ -27,12 +27,20 @@ export type ContributorRow = {
   consentAudio?: Blob;
   /** Given once by the API at registration; missing while the registration waits for a connection. */
   deviceToken?: string;
+  /** False while a language change has not reached the API yet (no connection). */
+  languageSynced?: boolean;
 };
 
 /** A mission of the downloaded batch, with its files kept for offline use (MOB-01). */
 export type PromptRow = {
   id: string;
   language: LanguageId;
+  kind?: Schemas["PromptKind"];
+  /** Subject of the mission (chaise, riz...), used to match a voice made on a demo mission. */
+  theme?: string;
+  /** French word and sentence of the mission, kept for later use. */
+  wordFr?: string | null;
+  sentenceFr?: string | null;
   /** Spoken instruction in the chosen language (SIM-05). */
   audio?: Blob;
   image?: Blob;
@@ -55,8 +63,10 @@ export type UploadStatus = "local" | "pending" | "sent" | "refused";
 export type RecordingRow = {
   /** UUID created on the phone, so a resent recording is not doubled (MOB-05). */
   id: string;
-  /** Missing for a demo mission, which the API does not know. */
+  /** Missing for a demo mission, which the API does not know: the voice then waits for a real batch. */
   promptId?: string;
+  /** Subject of the demo mission, to give the voice its real mission once a batch is downloaded. */
+  demoTheme?: string;
   language: LanguageId;
   /** Removed once the API has received it. */
   audio?: Blob;
