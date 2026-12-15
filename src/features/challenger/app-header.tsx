@@ -16,10 +16,25 @@ type AppHeaderProps = {
   hidePoints?: boolean;
   /** Hides the logo on the left (the start screen already shows it large). */
   hideBrand?: boolean;
+  /** Hides the whole header on the web: the screen then carries its own back button (BackButton). */
+  hideOnWeb?: boolean;
 };
 
 const backClasses =
   "flex size-touch shrink-0 items-center justify-center rounded-control bg-surface text-text";
+
+/** The round back button, as a link or an action. */
+export function BackButton({ back }: { back: { href: string } | { onClick: () => void } }) {
+  return "href" in back ? (
+    <Link href={back.href} aria-label="Retour" className={backClasses}>
+      <BackIcon />
+    </Link>
+  ) : (
+    <button type="button" onClick={back.onClick} aria-label="Retour" className={backClasses}>
+      <BackIcon />
+    </button>
+  );
+}
 
 /**
  * Same header on every screen of the phone: the logo or a back button on the left,
@@ -27,23 +42,15 @@ const backClasses =
  * On the web the navbar carries the logo and the points: only the back button
  * and the title stay.
  */
-export function AppHeader({ back, title, hidePoints, hideBrand }: AppHeaderProps) {
+export function AppHeader({ back, title, hidePoints, hideBrand, hideOnWeb }: AppHeaderProps) {
   const { mode } = useChallengerProfile();
   return (
     <header
-      className={`flex min-h-touch w-full items-center justify-between gap-sm ${back || title ? "" : "web:hidden"}`}
+      className={`flex min-h-touch w-full items-center justify-between gap-sm ${back || title ? "" : "web:hidden"} ${hideOnWeb ? "web:hidden" : ""}`}
     >
       <div className="flex min-w-0 items-center gap-sm">
         {back ? (
-          "href" in back ? (
-            <Link href={back.href} aria-label="Retour" className={backClasses}>
-              <BackIcon />
-            </Link>
-          ) : (
-            <button type="button" onClick={back.onClick} aria-label="Retour" className={backClasses}>
-              <BackIcon />
-            </button>
-          )
+          <BackButton back={back} />
         ) : title || hideBrand ? null : (
           <span className="web:hidden">
             <BrandLogo variant="wordmark" />

@@ -6,6 +6,8 @@
  */
 export const appConfig = {
   name: "Koumakaan",
+  /** Contact shown in the terms of use. TODO: confirm the real address with the team before production. */
+  contactEmail: "contact@kumakaan.gn",
   /**
    * Version of the consent text the person hears (SIM-02). Change it with
    * the consent audio, so the new version and date are stored again.

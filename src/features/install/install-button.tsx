@@ -29,9 +29,10 @@ function Step({ number, icon, children }: { number: number; icon: ReactNode; chi
 /**
  * "Installer l'application". Opens the real install window where the browser
  * allows it, a guide in pictures on iOS Safari and Firefox on Android, and
- * shows nothing when the app is already installed or cannot be.
+ * shows nothing when the app is already installed or cannot be. `quiet`
+ * makes it a small text action, for a screen where another action leads.
  */
-export function InstallButton() {
+export function InstallButton({ quiet = false }: { quiet?: boolean }) {
   const state = useInstallState();
   const language = useStoredLanguage();
   const [guideOpen, setGuideOpen] = useState(false);
@@ -61,13 +62,24 @@ export function InstallButton() {
 
   return (
     <div className="flex flex-col gap-md">
-      <BigButton
-        tone="light"
-        shape="wide"
-        icon={<DownloadIcon />}
-        label="Installer l'application"
-        onClick={open}
-      />
+      {quiet ? (
+        <button
+          type="button"
+          onClick={open}
+          className="flex min-h-touch items-center justify-center gap-sm px-md text-hint font-semibold text-primary underline"
+        >
+          <DownloadIcon />
+          Installer l&apos;application
+        </button>
+      ) : (
+        <BigButton
+          tone="light"
+          shape="wide"
+          icon={<DownloadIcon />}
+          label="Installer l'application"
+          onClick={open}
+        />
+      )}
       {guideOpen && (
         <div
           ref={guide}

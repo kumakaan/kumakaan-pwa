@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { PageShell } from "@/components/ui/page-shell";
 import { CheckIcon, MailIcon, PhoneIcon, RetryIcon } from "@/components/ui/icons";
-import { AppHeader } from "@/features/challenger/app-header";
+import { AppHeader, BackButton } from "@/features/challenger/app-header";
 import { voicePhrases } from "@/config/voice";
 import {
   attemptsSentence,
@@ -18,6 +18,7 @@ import {
   type Target,
 } from "@/features/challenger/challenger";
 import { DigitKeypad } from "@/features/challenger/digit-keypad";
+import { useTypedInput } from "@/features/challenger/use-typed-input";
 import { RegionStep } from "@/features/challenger/region-step";
 import { PointsView } from "@/features/challenger/points-view";
 import { useStoredLanguage } from "@/features/contributor/contributor";
@@ -36,6 +37,17 @@ function formatPhone(digits: string): string {
     .join(" ");
 }
 
+/** Digits only, as typed or pasted. */
+function digitsOf(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
+/** A pasted number with the country code (224) keeps its nine digits. */
+function phoneDigitsOf(value: string): string {
+  const digits = digitsOf(value);
+  return (digits.length > phoneLength && digits.startsWith("224") ? digits.slice(3) : digits).slice(0, phoneLength);
+}
+
 /** Points waiting on a phone without an account, with the invitation to keep them. */
 function PendingNote() {
   const { points } = usePoints();
@@ -52,6 +64,7 @@ function PendingNote() {
 export default function ChallengerPage() {
   const router = useRouter();
   const language = useStoredLanguage();
+  const typed = useTypedInput();
   const [mode, setMode] = useState<"loading" | "simple" | "challenger">("loading");
   const [step, setStep] = useState<Step>("entry");
   const [channel, setChannel] = useState<Channel>("phone");
@@ -202,6 +215,15 @@ export default function ChallengerPage() {
   const textButtonClasses =
     "flex min-h-touch items-center justify-center rounded-pill px-md text-hint font-semibold";
   const cardClasses = "flex flex-col gap-md rounded-card border border-border bg-background p-md";
+  /** Title of a card; on the web the back button sits in front of it instead of floating above the card. */
+  const cardTitle = (title: string) => (
+    <div className="flex items-center gap-sm">
+      <span className="hidden web:block">
+        <BackButton back={back} />
+      </span>
+      <h1 className="text-title font-bold">{title}</h1>
+    </div>
+  );
   const fieldClasses =
     "flex min-h-key items-center justify-center rounded-control border-2 border-border-strong bg-background text-title font-bold";
 
@@ -221,16 +243,36 @@ export default function ChallengerPage() {
     const stopped = problem?.action === "stop";
     return (
       <PageShell width="form">
-        <AppHeader back={back} hidePoints />
+        <AppHeader back={back} hidePoints hideOnWeb />
         <main className="flex flex-1 flex-col justify-center">
           <div className={cardClasses}>
-            <h1 className="text-title font-bold">Votre code</h1>
+            {cardTitle("Votre code")}
             <p className="text-hint">
               Le code est parti vers <span className="font-bold">{sent?.targetMasked}</span>.
             </p>
             {sent?.devCode && (
               <p className="text-hint text-muted">Code de démonstration : {sent.devCode}</p>
             )}
+            {typed && !needsNewCode && !stopped ? (
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                aria-label="Code reçu"
+                maxLength={codeLength}
+                autoFocus
+                value={code}
+                onChange={(event) => {
+                  spoken.current = null;
+                  setProblem(null);
+                  setCode(digitsOf(event.target.value).slice(0, codeLength));
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && code.length === codeLength) void validate();
+                }}
+                className={`${fieldClasses} w-full tracking-widest`}
+              />
+            ) : (
             <output aria-label="Code tapé" className="grid grid-cols-6 gap-xs">
               {Array.from({ length: codeLength }, (_, index) => (
                 <span
@@ -243,8 +285,9 @@ export default function ChallengerPage() {
                 </span>
               ))}
             </output>
+            )}
             {problemNode}
-            {!needsNewCode && !stopped && (
+            {!typed && !needsNewCode && !stopped && (
               <DigitKeypad
                 onDigit={(digit) => typeDigit(digit, codeLength, (update) => setCode(update))}
                 onErase={() => setCode((digits) => digits.slice(0, -1))}
@@ -304,10 +347,10 @@ export default function ChallengerPage() {
 
   return (
     <PageShell width="form">
-      <AppHeader back={back} hidePoints />
+      <AppHeader back={back} hidePoints hideOnWeb />
       <main className="flex flex-1 flex-col justify-center">
         <div className={cardClasses}>
-          <h1 className="text-title font-bold">Se connecter</h1>
+          {cardTitle("Se connecter")}
           <div role="group" aria-label="Comment recevoir le code" className="flex gap-xs rounded-control bg-surface p-xs">
             <button
               type="button"
@@ -332,9 +375,32 @@ export default function ChallengerPage() {
           {channel === "phone" ? (
             <>
               <p className="text-hint">Votre numéro de téléphone</p>
-              <output aria-label="Numéro tapé" className={fieldClasses}>
-                {formatPhone(phone)}
-              </output>
+              {typed ? (
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  aria-label="Numéro de téléphone"
+                  autoFocus
+                  value={formatPhone(phone)}
+                  onChange={(event) => {
+                    spoken.current = null;
+                    setProblem(null);
+                    const digits = phoneDigitsOf(event.target.value);
+                    // Erasing a space only removes the digit before it, so the field never gets stuck.
+                    const erasedSpace = digits === phone && event.target.value.length < formatPhone(phone).length;
+                    setPhone(erasedSpace ? phone.slice(0, -1) : digits);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && entryReady) askFromEntry();
+                  }}
+                  className={`${fieldClasses} w-full`}
+                />
+              ) : (
+                <output aria-label="Numéro tapé" className={fieldClasses}>
+                  {formatPhone(phone)}
+                </output>
+              )}
             </>
           ) : (
             <label className="flex flex-col gap-xs">
@@ -343,7 +409,11 @@ export default function ChallengerPage() {
                 type="email"
                 inputMode="email"
                 autoComplete="email"
+                autoFocus={typed}
                 value={email}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && entryReady) askFromEntry();
+                }}
                 onChange={(event) => {
                   setProblem(null);
                   setEmail(event.target.value);
@@ -353,7 +423,7 @@ export default function ChallengerPage() {
             </label>
           )}
           {problemNode}
-          {channel === "phone" && (
+          {channel === "phone" && !typed && (
             <DigitKeypad
               onDigit={(digit) => typeDigit(digit, phoneLength, (update) => setPhone(update))}
               onErase={() => setPhone((digits) => digits.slice(0, -1))}

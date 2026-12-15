@@ -15,6 +15,8 @@ const languageStorageKey = "kumakaan.language";
 const sessionStorageKey = "kumakaan.session";
 /** Last points received from the API, shown while there is no connection (CHA-05). */
 export const pointsStorageKey = "kumakaan.points";
+/** Last statistics received from the API, shown while there is no connection. */
+export const statsStorageKey = "kumakaan.stats";
 /** Fired in the same tab, where the browser sends no storage event. */
 const sessionChangedEvent = "kumakaan:session-changed";
 
@@ -123,6 +125,7 @@ export async function clearSession(): Promise<void> {
   localStorage.removeItem(sessionStorageKey);
   localStorage.removeItem(languageStorageKey);
   localStorage.removeItem(pointsStorageKey);
+  localStorage.removeItem(statsStorageKey);
   notifySessionChanged();
 }
 
@@ -229,6 +232,44 @@ export async function acceptConsent(language: LanguageId): Promise<RegistrationO
 }
 
 /**
+ * Sends the spoken "yes" kept on the phone as proof of consent
+ * (POST /me/consent-audio). Nothing to do without a recording or before the
+ * phone is registered; without a connection it stays on the phone and is
+ * sent at the next start or return of the connection. Never blocks the journey.
+ */
+let consentAudioSending = false;
+
+export async function sendConsentAudio(): Promise<void> {
+  if (consentAudioSending) return;
+  consentAudioSending = true;
+  try {
+    await sendConsentAudioOnce();
+  } finally {
+    consentAudioSending = false;
+  }
+}
+
+async function sendConsentAudioOnce(): Promise<void> {
+  const contributor = await db.contributor.toCollection().first();
+  const audio = contributor?.consentAudio;
+  if (!contributor || !contributor.deviceToken || !audio) return;
+  try {
+    const fields = { file: audio as unknown as string };
+    const { data } = await api.POST("/api/v1/me/consent-audio", {
+      body: fields,
+      bodySerializer: () => {
+        const form = new FormData();
+        form.append("file", audio, audio.type.startsWith("audio/webm") ? "consent.webm" : "consent.m4a");
+        return form;
+      },
+    });
+    if (data) await db.contributor.update(contributor.id, { consentAudio: undefined });
+  } catch {
+    // No connection: tried again later.
+  }
+}
+
+/**
  * Registers the phone with the API once consent is given, and keeps the
  * token it returns. Does nothing when the phone already has its token, so
  * it is safe to call at every start and every return of the connection.
@@ -236,7 +277,10 @@ export async function acceptConsent(language: LanguageId): Promise<RegistrationO
 export async function registerContributor(): Promise<RegistrationOutcome> {
   const contributor = await db.contributor.toCollection().first();
   if (!contributor?.consentVersion) return "later";
-  if (contributor.deviceToken) return "registered";
+  if (contributor.deviceToken) {
+    void sendConsentAudio();
+    return "registered";
+  }
 
   let result;
   try {
@@ -252,6 +296,7 @@ export async function registerContributor(): Promise<RegistrationOutcome> {
   if (result.data) {
     await db.contributor.update(contributor.id, { deviceToken: result.data.deviceToken });
     await mirrorSession();
+    void sendConsentAudio();
     return "registered";
   }
   const status = result.response.status;

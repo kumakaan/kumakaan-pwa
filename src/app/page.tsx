@@ -62,48 +62,38 @@ export default function StartPage() {
       <AppHeader hideBrand />
       <main className="flex flex-1 flex-col items-center justify-center gap-lg text-center web:mt-auto web:flex-none">
         <BrandLogo variant="full" />
-        <h1 className="text-display font-bold">Prêtez votre voix</h1>
-        <p className="max-w-form text-balance text-label font-semibold text-primary">
+        <h1 className="max-w-form text-balance text-title font-bold text-primary">
           La voix de nos langues, la mémoire de notre peuple.
-        </p>
-        <p className="text-hint text-muted">{joinLanguageLabels(languages)}</p>
-        {language && (
-          <Link
-            href="/langue"
-            className="flex min-h-touch items-center gap-sm rounded-control border-2 border-border-strong px-md text-hint font-semibold"
-          >
-            <LanguageIcon />
-            Langue : {language.label}. Changer
-          </Link>
-        )}
-      </main>
-      <div className="flex w-full flex-col gap-md web:mx-auto web:mb-auto web:max-w-form">
-        {problem ? (
-          <>
+        </h1>
+        {languages.length > 0 && <p className="text-hint text-muted">{joinLanguageLabels(languages)}</p>}
+        <div className="flex w-full flex-col gap-md web:max-w-form">
+          {problem && (
             <p role="alert" className="text-center text-hint font-semibold text-error-text">
               {problem}
             </p>
-            <BigButton
-              tone="primary"
-              shape="main"
-              icon={<RetryIcon />}
-              label="Réessayer"
-              onClick={start}
-              disabled={busy}
-            />
-          </>
-        ) : (
+          )}
           <BigButton
             tone="primary"
             shape="main"
-            icon={<PlayIcon />}
-            label="Commencer"
+            icon={problem ? <RetryIcon /> : <PlayIcon />}
+            label={problem ? "Réessayer" : "Commencer"}
             onClick={start}
             disabled={busy}
           />
-        )}
-        <InstallButton />
-      </div>
+        </div>
+        <div className="flex flex-col items-center gap-xs">
+          {language && (
+            <Link
+              href="/langue"
+              className="flex min-h-touch items-center gap-sm px-md text-hint font-semibold text-primary underline"
+            >
+              <LanguageIcon />
+              Langue : {language.label}. Changer
+            </Link>
+          )}
+          <InstallButton quiet />
+        </div>
+      </main>
     </PageShell>
   );
 }

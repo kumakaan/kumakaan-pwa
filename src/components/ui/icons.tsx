@@ -162,6 +162,24 @@ export function ClockIcon() {
   );
 }
 
+export function TimerIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="13.5" r="7.5" />
+      <path d="M12 9.5v4l2.5 1.5M9.5 3h5" />
+    </Icon>
+  );
+}
+
+export function TrashIcon() {
+  return (
+    <Icon>
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+      <path d="M10 11v5M14 11v5" />
+    </Icon>
+  );
+}
+
 export function MoonIcon() {
   return (
     <Icon>

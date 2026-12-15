@@ -37,6 +37,8 @@ export const voicePhrases = {
   "allow-microphone": "Appuyez sur « Autoriser » pour que le téléphone entende votre voix.",
   /** Install on the home screen (MOB-07). */
   install: "Ajoutez Koumakaan à l'écran d'accueil de votre téléphone.",
+  /** First opening without a connection: no language list has ever been received. */
+  "languages-offline": "Pas de connexion. Connectez-vous à internet pour choisir votre langue.",
   /** The language kept on the phone is no longer offered by the API. */
   "language-gone": "Cette langue n'est plus proposée. Choisissez une autre langue.",
   "challenger-invite": "Gagnez des points avec votre voix : créez votre compte.",
@@ -67,11 +69,38 @@ export type VoiceKey = keyof typeof voicePhrases;
 export const voiceKeys = Object.keys(voicePhrases) as VoiceKey[];
 
 /**
+ * Phrases of the catalogue that the API also has as a voice guide, recorded
+ * in the language (key of VOICE_GUIDE_KEYS of the API). The others use the
+ * local audio folder or the browser voice.
+ */
+const guideKeyOf: Partial<Record<VoiceKey, string>> = {
+  welcome: "bienvenue",
+  "tap-to-speak": "appuyer_pour_parler",
+  "listen-to-your-voice": "reecouter",
+  "keep-or-retry": "valider_ou_recommencer",
+  "no-connection": "garde_hors_connexion",
+  "judge-voice": "ecouter_et_juger",
+  "judge-thanks": "merci",
+};
+
+// Voice guides of the language packs kept on the phone, by language code.
+const packGuides = new Map<string, Record<string, string>>();
+
+/** Sets the voice guides (key of the API -> audio url) of a language pack. */
+export function setPackGuides(languageId: string, guides: Record<string, string>): void {
+  packGuides.set(languageId, guides);
+}
+
+/**
  * URL of the audio file of a phrase in a language. The name of the language
- * always has its own audio; the other phrases exist only for a language with
- * a local folder, otherwise null (the browser voice reads the text).
+ * always has its own audio; the other phrases come from the voice guides of
+ * the language pack, then from the local audio folder, otherwise null (the
+ * browser voice reads the text).
  */
 export function voiceUrl(key: VoiceKey, language: Language): string | null {
   if (key === "language-name") return language.nameAudioUrl;
+  const guideKey = guideKeyOf[key];
+  const guide = guideKey ? packGuides.get(language.id)?.[guideKey] : undefined;
+  if (guide) return guide;
   return language.audioFolder ? `/audio/${language.audioFolder}/${key}.mp3` : null;
 }

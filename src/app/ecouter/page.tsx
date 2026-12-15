@@ -158,7 +158,7 @@ export default function ListenPage() {
             style={{ width: `${((index + 1) / voices.length) * 100}%` }}
           />
         </div>
-        <main className="flex flex-1 flex-col gap-md">
+        <main className="flex flex-1 flex-col gap-md web:mx-auto web:w-full web:max-w-form web:justify-center">
           <section className="flex flex-col items-center gap-md rounded-card border border-border bg-background p-lg">
             <button
               type="button"
@@ -176,7 +176,7 @@ export default function ListenPage() {
             </span>
           </section>
           <h1 className="text-center text-title font-bold">{voicePhrases["judge-voice"]}</h1>
-          <div className="mt-auto grid w-full grid-cols-2 gap-md">
+          <div className="grid w-full grid-cols-2 gap-md max-web:mt-auto">
             <BigButton
               tone="danger"
               shape="choice"
@@ -209,7 +209,8 @@ export default function ListenPage() {
   return (
     <PageShell>
       <AppHeader />
-      <main className="flex flex-1 flex-col items-center justify-center gap-md text-center">
+      <div className="flex flex-1 flex-col gap-lg web:my-auto web:flex-none">
+      <main className="flex flex-1 flex-col items-center justify-center gap-md text-center web:flex-none">
         {phase === "done" && (
           <>
             <span className="flex size-mic items-center justify-center rounded-card bg-success text-on-success motion-safe:animate-pop">
@@ -252,6 +253,7 @@ export default function ListenPage() {
             onClick={() => router.push("/mission")}
           />
         )}
+      </div>
       </div>
     </PageShell>
   );

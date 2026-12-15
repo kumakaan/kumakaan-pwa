@@ -2,11 +2,11 @@
  * The languages offered to the person. They come from the API, in its order,
  * so a language added in the back-office appears without changing the app.
  * The last list received is kept in Dexie for use without a connection; a
- * phone that never received one shows the three languages of
- * src/config/languages.ts.
+ * phone that never received one has no list at all and the screen says so
+ * (nothing is invented).
  */
 import { useEffect, useSyncExternalStore } from "react";
-import { fallbackLanguages, audioFolderOf, type Language } from "@/config/languages";
+import { audioFolderOf, type Language } from "@/config/languages";
 import { api, apiFileUrl } from "@/lib/api/client";
 import { db, type LanguageRow } from "@/lib/db/database";
 
@@ -14,9 +14,11 @@ type LanguagesState = {
   list: readonly Language[];
   /** True once the API answered during this visit: the list is then the truth. */
   fresh: boolean;
+  /** True once the phone and the API were both asked: an empty list is then a real "none". */
+  settled: boolean;
 };
 
-const initialState: LanguagesState = { list: fallbackLanguages, fresh: false };
+const initialState: LanguagesState = { list: [], fresh: false, settled: false };
 let state = initialState;
 const listeners = new Set<() => void>();
 let loading: Promise<void> | null = null;
@@ -44,12 +46,15 @@ function fromRow(row: LanguageRow): Language {
 async function load(): Promise<void> {
   if (!state.fresh) {
     const rows = await db.language.orderBy("position").toArray();
-    if (rows.length > 0) setState({ list: rows.map(fromRow), fresh: false });
+    if (rows.length > 0) setState({ ...state, list: rows.map(fromRow) });
   }
   try {
     const { data } = await api.GET("/api/v1/languages");
     // An empty answer would leave the person with nothing to choose: keep what is shown.
-    if (!data || data.length === 0) return;
+    if (!data || data.length === 0) {
+      setState({ ...state, settled: true });
+      return;
+    }
     const rows: LanguageRow[] = data.map((item, position) => ({
       code: item.code,
       name: item.name,
@@ -61,9 +66,10 @@ async function load(): Promise<void> {
       await db.language.clear();
       await db.language.bulkPut(rows);
     });
-    setState({ list: rows.map(fromRow), fresh: true });
+    setState({ list: rows.map(fromRow), fresh: true, settled: true });
   } catch {
     // No connection: the list on the phone stays.
+    setState({ ...state, settled: true });
   }
 }
 

@@ -39,8 +39,6 @@ export type PromptRow = {
   id: string;
   language: LanguageId;
   kind?: Schemas["PromptKind"];
-  /** Subject of the mission (chaise, riz...), used to match a voice made on a demo mission. */
-  theme?: string;
   /** French word and sentence of the mission, kept for later use. */
   wordFr?: string | null;
   sentenceFr?: string | null;
@@ -66,10 +64,7 @@ export type UploadStatus = "local" | "pending" | "sent" | "refused";
 export type RecordingRow = {
   /** UUID created on the phone, so a resent recording is not doubled (MOB-05). */
   id: string;
-  /** Missing for a demo mission, which the API does not know: the voice then waits for a real batch. */
-  promptId?: string;
-  /** Subject of the demo mission, to give the voice its real mission once a batch is downloaded. */
-  demoTheme?: string;
+  promptId: string;
   language: LanguageId;
   /** Removed once the API has received it. */
   audio?: Blob;
@@ -114,8 +109,20 @@ export type LanguageRow = {
   position: number;
 };
 
+/** Offline pack of a language, from GET /languages/{code}/pack: what the phone keeps to work without a connection. */
+export type LanguagePackRow = {
+  /** Language code of the API. */
+  code: string;
+  /** Voice guide key of the API -> absolute url of its audio. Guides not recorded yet are absent. */
+  voiceGuides: Record<string, string>;
+  /** Regions of the profile options, for the Challenger account without a connection. */
+  regions: { code: string; label: string }[];
+  savedAt: string;
+};
+
 class KumakaanDatabase extends Dexie {
   language!: EntityTable<LanguageRow, "code">;
+  languagePack!: EntityTable<LanguagePackRow, "code">;
   contributor!: EntityTable<ContributorRow, "id">;
   prompt!: EntityTable<PromptRow, "id">;
   assignment!: EntityTable<AssignmentRow, "id">;
@@ -149,6 +156,21 @@ class KumakaanDatabase extends Dexie {
       .upgrade(async (tx) => {
         // Rows of an older shape were never sent by the app: nothing waits for them.
         await tx.table("validation").clear();
+      });
+    // Offline pack of the languages. The demo missions are gone: a voice made on one has no
+    // mission the API knows, so it could never be sent and is dropped here.
+    this.version(5)
+      .stores({ languagePack: "code" })
+      .upgrade(async (tx) => {
+        await tx
+          .table("recording")
+          .filter((row) => !row.promptId)
+          .delete();
+        try {
+          localStorage.removeItem("kumakaan.batch-downloaded");
+        } catch {
+          // No local storage here: nothing to clean.
+        }
       });
   }
 }

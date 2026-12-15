@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import "@/features/install/install";
 import { hasTabs, TabBar } from "@/features/navigation/tab-bar";
+import { SiteFooter } from "@/features/navigation/site-footer";
 import { WebNavbar } from "@/features/navigation/web-navbar";
 
 /**
@@ -22,6 +23,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       >
         <WebNavbar />
         {children}
+        <SiteFooter />
       </div>
       <TabBar />
     </div>

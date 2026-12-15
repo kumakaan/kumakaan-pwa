@@ -1,14 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CrossIcon, LogoutIcon } from "@/components/ui/icons";
+import { IconButton } from "@/components/ui/icon-button";
 import { signOut, signOutQuestion, waitingSentence } from "@/features/challenger/sign-out";
 import { speakText, stopSpeaking } from "@/lib/voice/speak";
 
-/** "Se déconnecter" with a confirmation first; the question is said out loud and shown. */
-export function SignOutPanel() {
+/**
+ * "Se déconnecter" with a confirmation first; the question is said out loud and shown.
+ * Returns the icon button to put in a row, and the message or question to show under it.
+ */
+export function useSignOut(): { trigger: ReactNode; panel: ReactNode } {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,31 +44,34 @@ export function SignOutPanel() {
     void speakText(sentence);
   }
 
+  const trigger = <IconButton icon={<LogoutIcon />} label="Se déconnecter" onClick={ask} />;
+
   if (!asking) {
-    return (
-      <div className="flex flex-col gap-sm">
-        {notice && (
-          <p role="alert" className="text-hint font-semibold text-error-text">
-            {notice}
-          </p>
-        )}
-        <BigButton tone="light" shape="wide" icon={<LogoutIcon />} label="Se déconnecter" onClick={ask} />
-      </div>
-    );
+    return {
+      trigger,
+      panel: notice && (
+        <p role="alert" className="text-hint font-semibold text-error-text">
+          {notice}
+        </p>
+      ),
+    };
   }
 
-  return (
-    <div role="alertdialog" aria-label="Se déconnecter" className="flex flex-col gap-md rounded-card border border-border p-md">
-      <p className="text-hint font-semibold">{signOutQuestion}</p>
-      <BigButton
-        tone="danger"
-        shape="wide"
-        icon={<LogoutIcon />}
-        label="Oui, me déconnecter"
-        disabled={busy}
-        onClick={() => void confirm()}
-      />
-      <BigButton tone="light" shape="wide" icon={<CrossIcon />} label="Annuler" disabled={busy} onClick={cancel} />
-    </div>
-  );
+  return {
+    trigger,
+    panel: (
+      <div role="alertdialog" aria-label="Se déconnecter" className="flex flex-col gap-md rounded-card border border-border p-md">
+        <p className="text-hint font-semibold">{signOutQuestion}</p>
+        <BigButton
+          tone="danger"
+          shape="wide"
+          icon={<LogoutIcon />}
+          label="Oui, me déconnecter"
+          disabled={busy}
+          onClick={() => void confirm()}
+        />
+        <BigButton tone="light" shape="wide" icon={<CrossIcon />} label="Annuler" disabled={busy} onClick={cancel} />
+      </div>
+    ),
+  };
 }

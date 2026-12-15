@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { BigButton } from "@/components/ui/big-button";
+import { IconButton } from "@/components/ui/icon-button";
 import {
+  CheckIcon,
   ClockIcon,
+  EarIcon,
   FlameIcon,
   LanguageIcon,
   LargeIcon,
@@ -13,6 +16,7 @@ import {
   RetryIcon,
   SpeakerIcon,
   StarIcon,
+  TimerIcon,
   UserIcon,
 } from "@/components/ui/icons";
 import type { Language } from "@/config/languages";
@@ -23,8 +27,9 @@ import {
   usePoints,
   type Points,
 } from "@/features/challenger/challenger";
-import { InstallButton } from "@/features/install/install-button";
-import { SignOutPanel } from "@/features/challenger/sign-out-panel";
+import { spokenTimeLabel, statsSentence, useStats, type Stats } from "@/features/challenger/stats";
+import { useDeleteAccount } from "@/features/challenger/delete-account-panel";
+import { useSignOut } from "@/features/challenger/sign-out-panel";
 import { ThemeSwitch } from "@/features/theme/theme-switch";
 import { speak, speakText, stopSpeaking } from "@/lib/voice/speak";
 
@@ -67,11 +72,49 @@ function ProfileRow({
   );
 }
 
+/** One figure of the contribution: icon, big number, short label. */
+function StatTile({ icon, value, label, note }: { icon: ReactNode; value: string; label: string; note?: string }) {
+  return (
+    <li className="flex flex-col gap-xs rounded-card border border-border bg-background p-md">
+      <span className="text-active">{icon}</span>
+      <p className="text-title font-bold">{value}</p>
+      <p className="text-hint text-muted">{label}</p>
+      {note && <p className="text-hint font-semibold text-accent-text">{note}</p>}
+    </li>
+  );
+}
+
+/** What the person gave so far (GET /me/stats): voices sent and validated, time spoken, voices listened to. */
+function StatsSection({ stats }: { stats: Stats }) {
+  const sent = stats.recordings;
+  const validated = stats.recordingsValidated;
+  const listened = stats.validationsGiven;
+  return (
+    <section aria-label="Ma contribution" className="flex flex-col gap-sm">
+      <h2 className="text-label font-bold">Ma contribution</h2>
+      <ul className="grid grid-cols-2 gap-md">
+        <StatTile icon={<MicIcon />} value={String(sent)} label={sent > 1 ? "voix envoyées" : "voix envoyée"} />
+        <StatTile
+          icon={<CheckIcon />}
+          value={String(validated)}
+          label={validated > 1 ? "voix validées" : "voix validée"}
+          note={stats.recordingsPending > 0 ? `${stats.recordingsPending} en attente` : undefined}
+        />
+        <StatTile icon={<EarIcon />} value={String(listened)} label={listened > 1 ? "voix écoutées" : "voix écoutée"} />
+        <StatTile icon={<TimerIcon />} value={spokenTimeLabel(stats.minutesRecorded)} label="de voix donnée" />
+      </ul>
+    </section>
+  );
+}
+
 /** Personal space (D52): points, points waiting, streak and its bonus (kept apart, never added to the total), contact, language, dark mode. */
 export function PointsView({ language, justJoined }: PointsViewProps) {
   const router = useRouter();
   const { points, status, reload } = usePoints();
   const { contact } = useChallengerProfile();
+  const stats = useStats();
+  const signOut = useSignOut();
+  const deleteAccount = useDeleteAccount();
   const hasPoints = points !== null && !isEmpty(points);
 
   // Say the welcome once, then the points as soon as they are known.
@@ -182,6 +225,7 @@ export function PointsView({ language, justJoined }: PointsViewProps) {
               en plus du total
             </p>
           )}
+          {stats && <StatsSection stats={stats} />}
         </div>
 
         <div className="flex flex-col gap-md">
@@ -210,28 +254,32 @@ export function PointsView({ language, justJoined }: PointsViewProps) {
             </li>
           </ul>
 
-          <InstallButton />
-
-          <SignOutPanel />
-
-          <div className="mt-auto flex flex-col gap-md pt-md web:mt-0">
-            {hasPoints && (
-              <BigButton
-                tone="light"
-                shape="wide"
-                icon={<SpeakerIcon />}
-                label="Réécouter mes points"
-                onClick={() => void speakText(pointsSentence(points))}
-              />
-            )}
-            <BigButton
-              tone="primary"
-              shape="main"
-              icon={<MicIcon />}
-              label="Enregistrer une voix"
+          {/* Phone: the main action above, the three icons under it. Web: one row, main on the left. */}
+          <div className="flex flex-col gap-md web:flex-row web:items-center">
+            <button
+              type="button"
               onClick={() => router.push("/mission")}
-            />
+              className="flex min-h-main w-full items-center justify-center gap-sm whitespace-nowrap rounded-action bg-primary px-md text-label font-bold text-on-primary web:min-h-touch web:flex-1"
+            >
+              <MicIcon />
+              Enregistrer une voix
+            </button>
+            <div className="flex justify-center gap-md">
+              {hasPoints && (
+                <IconButton
+                  icon={<SpeakerIcon />}
+                  label="Réécouter mes chiffres"
+                  onClick={() =>
+                    void speakText([pointsSentence(points), stats ? statsSentence(stats) : ""].join(" ").trim())
+                  }
+                />
+              )}
+              {signOut.trigger}
+              {deleteAccount.trigger}
+            </div>
           </div>
+          {signOut.panel}
+          {deleteAccount.panel}
         </div>
       </div>
     </div>

@@ -1,29 +1,25 @@
 /**
  * Missions of the person: a batch downloaded from the API and kept in
- * Dexie so the app works without a connection (MOB-01). The demo missions
- * only stand in until a first batch has been downloaded.
+ * Dexie so the app works without a connection (MOB-01). Without any mission
+ * from the API the person gets an empty screen with a way forward.
  */
 import { useCallback, useEffect, useState } from "react";
 import { appConfig } from "@/config/app";
 import type { Language, LanguageId } from "@/config/languages";
 import { api, apiFileUrl } from "@/lib/api/client";
 import { db, type PromptRow } from "@/lib/db/database";
-import { sendPending } from "@/features/sync/send-queue";
-import { demoMissions } from "./demo-missions";
 
 export type Mission = {
   id: string;
-  /** False for a demo mission: the API does not know it. */
-  fromApi: boolean;
-  /** Demo mission only: its subject, to match the real mission later. */
-  demoTheme?: string;
   imageUrl?: string;
   /** What the picture shows, for screen readers. */
   imageAlt: string;
-  /** Spoken instruction in the chosen language; missing for a demo mission. */
+  /** Spoken instruction in the chosen language, when the API has one. */
   audioUrl?: string;
   /** French instruction, read aloud when there is no audio. */
   instruction: string;
+  /** Text to read or repeat, shown large; missing when the mission is a picture or only a spoken instruction. */
+  text?: string;
 };
 
 export type MissionsState = {
@@ -36,10 +32,11 @@ export type MissionsState = {
   reload: () => void;
 };
 
-const batchDownloadedKey = "kumakaan.batch-downloaded";
 const describeInstruction = "Regardez l'image et parlez.";
 const repeatInstruction = "Écoutez, puis répétez.";
 const genericInstruction = "Écoutez la consigne et parlez.";
+const answerInstruction = "Écoutez la question et répondez.";
+const freeSpeechInstruction = "Parlez librement.";
 const genericImageAlt = "Image de la mission";
 
 async function fetchBlob(path: string): Promise<Blob> {
@@ -64,16 +61,12 @@ async function downloadBatch(language: LanguageId): Promise<void> {
         id: task.id,
         language,
         kind: task.kind,
-        theme: task.theme,
         wordFr: task.wordFr,
         sentenceFr: task.sentenceFr,
         audio: task.audioUrl ? await fetchBlob(task.audioUrl) : undefined,
         image: task.imageUrl ? await fetchBlob(task.imageUrl) : undefined,
       });
-      localStorage.setItem(batchDownloadedKey, "yes");
     }
-    // Voices made on demo missions can now go with their real mission.
-    void sendPending();
   } catch {
     // No connection: the missions already on the phone are used.
   }
@@ -82,7 +75,18 @@ async function downloadBatch(language: LanguageId): Promise<void> {
 function instructionOf(kind: PromptRow["kind"]): string {
   if (kind === "decrire_image") return describeInstruction;
   if (kind === "ecouter_repeter") return repeatInstruction;
+  if (kind === "repondre_question") return answerInstruction;
+  if (kind === "parole_libre") return freeSpeechInstruction;
   return genericInstruction;
+}
+
+/**
+ * Text of a mission. For a picture to describe, the French word and sentence
+ * are the hidden answer: they are never shown.
+ */
+function textOf(row: PromptRow): string | undefined {
+  if (row.kind !== "ecouter_repeter" && row.kind !== "repondre_question" && row.kind !== "parole_libre") return undefined;
+  return row.sentenceFr ?? row.wordFr ?? undefined;
 }
 
 /** Missions on the phone not recorded yet. Object urls created are added to `urls` so the caller can release them. */
@@ -97,11 +101,11 @@ async function loadLocalMissions(language: LanguageId, urls: string[]): Promise<
     urls.push(...[imageUrl, audioUrl].filter((url) => url !== undefined));
     return {
       id: row.id,
-      fromApi: true,
       imageUrl,
       imageAlt: genericImageAlt,
       audioUrl,
       instruction: instructionOf(row.kind),
+      text: textOf(row),
     };
   });
 }
@@ -124,9 +128,6 @@ export function useMissions(language: Language | null | undefined): MissionsStat
       } else if (local.length < appConfig.missionBatchSize / 2) {
         // The next reload picks the new missions up.
         void downloadBatch(languageId);
-      }
-      if (local.length === 0 && !localStorage.getItem(batchDownloadedKey)) {
-        local = demoMissions.map((demo) => ({ ...demo, fromApi: false }));
       }
       if (!cancelled) setMissions(local);
     })();

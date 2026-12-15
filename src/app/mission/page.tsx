@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CheckIcon, LanguageIcon, MicIcon, RetryIcon, SpeakerIcon, StopIcon } from "@/components/ui/icons";
 import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
+import { useTypedInput } from "@/features/challenger/use-typed-input";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { useMissions, type Mission } from "@/features/missions/missions";
 import { MicrophoneError, startRecording, type Take } from "@/features/recording/recorder";
@@ -29,10 +30,10 @@ const micMessages = {
   unavailable: "Le micro ne marche pas sur ce téléphone. Essayez avec un autre téléphone.",
 } as const;
 
-/** Says the instruction of a mission: its audio, or the French text when there is none. */
+/** Says the instruction of a mission: its audio, or the French instruction and text when there is none. */
 async function sayMission(mission: Mission): Promise<void> {
   const played = mission.audioUrl ? await playAudioUrl(mission.audioUrl) : false;
-  if (!played) await speakText(mission.instruction);
+  if (!played) await speakText([mission.instruction, mission.text].filter(Boolean).join(" "));
 }
 
 /** Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry. */
@@ -40,6 +41,7 @@ export default function MissionPage() {
   const router = useRouter();
   const language = useStoredLanguage();
   const { status, mission, next, reload } = useMissions(language);
+  const typed = useTypedInput();
   const lastRecording = useLastRecording();
   const keptToday = useRecordingsToday();
   const [phase, setPhase] = useState<Phase>({ name: "ready" });
@@ -80,27 +82,49 @@ export default function MissionPage() {
     };
   }, [take, language]);
 
+  // Computer keyboard: Space or Enter starts and stops the recording (not while a button has the focus).
+  const toggleWithKey = useEffectEvent((event: KeyboardEvent) => {
+    if ((event.key !== " " && event.key !== "Enter") || event.repeat) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("button, a, input, textarea, select")) return;
+    if (!mission) return;
+    if (phase.name === "recording") recorder.current?.stop();
+    else if (phase.name === "ready") void startMicrophone();
+    else return;
+    event.preventDefault();
+  });
+  useEffect(() => {
+    if (!typed) return;
+    const listener = (event: KeyboardEvent) => toggleWithKey(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, [typed]);
+
   if (!language || status === "loading") return null;
 
   if (!mission) {
     return (
       <PageShell>
         <AppHeader />
-        <main className="flex flex-1 flex-col justify-center gap-md web:mt-auto web:flex-none">
-          <p role="status" className="text-center text-hint">
-            Il n&apos;y a pas de mission en {language.label} pour le moment. Changez de langue ou revenez plus
-            tard.
-          </p>
-        </main>
-        <div className="flex flex-col gap-md web:mb-auto">
-          <BigButton tone="primary" shape="main" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
-          <BigButton
-            tone="light"
-            shape="wide"
-            icon={<LanguageIcon />}
-            label="Changer de langue"
-            onClick={() => router.push("/langue")}
-          />
+        {/* On a phone the message sits in the middle and the buttons under the thumb; on the web they stay together in the middle. */}
+        <div className="flex flex-1 flex-col gap-lg web:my-auto web:flex-none">
+          <main className="flex flex-1 flex-col justify-center web:flex-none">
+            <p role="status" className="text-center text-hint">
+              {navigator.onLine
+                ? `Il n'y a pas de mission en ${language.label} pour le moment. Changez de langue ou revenez plus tard.`
+                : "Pas de connexion, donc pas de mission à enregistrer. Connectez-vous à internet puis réessayez."}
+            </p>
+          </main>
+          <div className="flex flex-col gap-md">
+            <BigButton tone="primary" shape="main" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
+            <BigButton
+              tone="light"
+              shape="wide"
+              icon={<LanguageIcon />}
+              label="Changer de langue"
+              onClick={() => router.push("/langue")}
+            />
+          </div>
         </div>
       </PageShell>
     );
@@ -129,8 +153,7 @@ export default function MissionPage() {
     stopSpeaking();
     await db.recording.add({
       id: crypto.randomUUID(),
-      promptId: mission.fromApi ? mission.id : undefined,
-      demoTheme: mission.fromApi ? undefined : mission.demoTheme,
+      promptId: mission.id,
       language: language.id,
       audio: take.blob,
       mimeType: take.mimeType,
@@ -165,11 +188,11 @@ export default function MissionPage() {
   return (
     <PageShell width="wide">
       <AppHeader />
-      <main className="flex flex-1 flex-col gap-md web:grid web:grid-cols-2 web:content-start web:items-start web:gap-lg">
+      <main className="flex flex-1 flex-col gap-md web:grid web:grid-cols-2 web:content-center web:items-center web:gap-lg">
         {keptToday > 0 && (
           <p
             role="status"
-            className="flex items-center gap-sm self-start rounded-pill web:col-span-2 bg-surface px-md py-xs text-hint font-semibold text-accent-text"
+            className="flex items-center justify-center gap-sm rounded-control bg-surface px-md py-xs text-hint text-accent-text web:col-span-2"
           >
             <MicIcon />
             {keptToday} {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
@@ -180,19 +203,35 @@ export default function MissionPage() {
             // eslint-disable-next-line @next/next/no-img-element -- picture kept on the phone, no resizing needed
             <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-4/3 w-full object-cover" />
           )}
-          <div className="flex items-center gap-md p-md">
-            <p className="flex-1 text-label font-bold">{mission.instruction}</p>
-            <button
-              type="button"
-              onClick={() => void sayMission(mission)}
-              aria-label="Réécouter la consigne"
-              className="flex size-touch shrink-0 items-center justify-center rounded-control bg-primary text-on-primary"
-            >
-              <SpeakerIcon />
-            </button>
+          <div className={`flex flex-col gap-md ${mission.imageUrl ? "p-md" : "items-center p-lg text-center"}`}>
+            {mission.text && <p className="text-title font-bold">{mission.text}</p>}
+            {mission.imageUrl ? (
+              <div className="flex items-center gap-md">
+                <p className="flex-1 text-label font-bold">{mission.instruction}</p>
+                <button
+                  type="button"
+                  onClick={() => void sayMission(mission)}
+                  aria-label="Réécouter la consigne"
+                  className="flex size-touch shrink-0 items-center justify-center rounded-control bg-primary text-on-primary"
+                >
+                  <SpeakerIcon />
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="text-label font-bold">{mission.instruction}</p>
+                <BigButton
+                  tone="primary"
+                  shape="wide"
+                  icon={<SpeakerIcon />}
+                  label="Écouter"
+                  onClick={() => void sayMission(mission)}
+                />
+              </>
+            )}
           </div>
         </section>
-        <div className="mt-auto flex flex-col gap-md web:mt-0 web:self-center">
+        <div className="flex flex-col gap-md max-web:mt-auto">
           {lastRecording && <SendStatus status={lastRecording.uploadStatus} />}
           <div className="flex flex-col items-center gap-md">
             {phase.name === "review" ? (
@@ -252,6 +291,7 @@ export default function MissionPage() {
                     onClick={recording ? () => recorder.current?.stop() : startMicrophone}
                   />
                 </div>
+                {typed && <p className="text-hint text-muted">Ou appuyez sur Espace ou Entrée</p>}
               </>
             )}
           </div>
