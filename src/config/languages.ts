@@ -10,11 +10,11 @@
 /** Language code of the API (ISO 639-3), for example fuf, sus, emk. */
 export type LanguageId = string;
 
-/** Names of the three language colors of the theme (src/theme/colors.css). */
-export const languageColors = ["pular", "soussou", "malinke"] as const;
+/** Names of the four language colors of the theme (src/theme/colors.css): colors, not languages. */
+export const languageColors = ["green", "yellow", "orange", "leaf"] as const;
 export type LanguageColor = (typeof languageColors)[number];
 
-/** Color of the button at a position of the list: green, yellow, red, then again. */
+/** Color of the button at a position of the list: green, yellow, orange, light green, then again. */
 export function languageColorAt(position: number): LanguageColor {
   return languageColors[position % languageColors.length];
 }
@@ -48,4 +48,13 @@ export const fallbackLanguages: readonly Language[] = fallbackEntries.map((entry
 /** Local audio folder of a language code, undefined when the app does not ship one. */
 export function audioFolderOf(id: LanguageId): string | undefined {
   return fallbackEntries.find((entry) => entry.id === id)?.audioFolder;
+}
+
+/** Names in a sentence, as given by the API: "Pular, soussou, malinké, kpelé". */
+export function joinLanguageLabels(languages: readonly Language[]): string {
+  return languages
+    .map((language, position) =>
+      position === 0 ? language.label : language.label.charAt(0).toLocaleLowerCase("fr") + language.label.slice(1),
+    )
+    .join(", ");
 }

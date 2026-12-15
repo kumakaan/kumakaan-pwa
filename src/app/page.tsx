@@ -1,13 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import { PlayIcon, RetryIcon } from "@/components/ui/icons";
-import { HeroWaves } from "@/components/ui/waves";
+import { LanguageIcon, PlayIcon, RetryIcon } from "@/components/ui/icons";
+import { BrandLogo } from "@/components/ui/brand-logo";
+import { PageShell } from "@/components/ui/page-shell";
+import { InstallButton } from "@/features/install/install-button";
 import { AppHeader } from "@/features/challenger/app-header";
 import { nextRoute, useStoredLanguage } from "@/features/contributor/contributor";
 import { MicrophoneError, requestMicrophoneAccess } from "@/features/recording/recorder";
+import { joinLanguageLabels } from "@/config/languages";
+import { useLanguages } from "@/features/languages/languages";
 import { voicePhrases } from "@/config/voice";
 import { speak, speakText, stopSpeaking, unlockSound } from "@/lib/voice/speak";
 
@@ -25,6 +30,7 @@ const micMessages = {
 export default function StartPage() {
   const router = useRouter();
   const language = useStoredLanguage();
+  const { list: languages } = useLanguages();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -52,17 +58,26 @@ export default function StartPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-lg px-md pb-lg pt-md">
-      <AppHeader />
-      <main className="flex flex-1 flex-col items-center justify-center gap-lg text-center">
-        <HeroWaves />
+    <PageShell>
+      <AppHeader hideBrand />
+      <main className="flex flex-1 flex-col items-center justify-center gap-lg text-center web:mt-auto web:flex-none">
+        <BrandLogo variant="full" />
         <h1 className="text-display font-bold">Prêtez votre voix</h1>
-        <p className="flex flex-col gap-xs text-hint text-muted">
-          <span className="font-bold text-text">Koumakaan</span>
-          Pular, soussou, malinké
+        <p className="max-w-form text-balance text-label font-semibold text-primary">
+          La voix de nos langues, la mémoire de notre peuple.
         </p>
+        <p className="text-hint text-muted">{joinLanguageLabels(languages)}</p>
+        {language && (
+          <Link
+            href="/langue"
+            className="flex min-h-touch items-center gap-sm rounded-control border-2 border-border-strong px-md text-hint font-semibold"
+          >
+            <LanguageIcon />
+            Langue : {language.label}. Changer
+          </Link>
+        )}
       </main>
-      <div className="flex flex-col gap-md">
+      <div className="flex w-full flex-col gap-md web:mx-auto web:mb-auto web:max-w-form">
         {problem ? (
           <>
             <p role="alert" className="text-center text-hint font-semibold text-error-text">
@@ -87,7 +102,8 @@ export default function StartPage() {
             disabled={busy}
           />
         )}
+        <InstallButton />
       </div>
-    </div>
+    </PageShell>
   );
 }

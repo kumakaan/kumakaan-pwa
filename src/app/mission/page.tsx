@@ -3,13 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import {
-  CheckIcon,
-  MicIcon,
-  RetryIcon,
-  SpeakerIcon,
-  StopIcon,
-} from "@/components/ui/icons";
+import { CheckIcon, LanguageIcon, MicIcon, RetryIcon, SpeakerIcon, StopIcon } from "@/components/ui/icons";
+import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { useMissions, type Mission } from "@/features/missions/missions";
@@ -30,8 +25,7 @@ type Phase =
 const micAnnouncedKey = "kumakaan.mic-announced";
 
 const micMessages = {
-  denied:
-    "Le téléphone n'entend pas votre voix. Autorisez le micro dans les réglages, puis réessayez.",
+  denied: "Le téléphone n'entend pas votre voix. Autorisez le micro dans les réglages, puis réessayez.",
   unavailable: "Le micro ne marche pas sur ce téléphone. Essayez avec un autre téléphone.",
 } as const;
 
@@ -90,15 +84,25 @@ export default function MissionPage() {
 
   if (!mission) {
     return (
-      <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-lg px-md pb-lg pt-md">
+      <PageShell>
         <AppHeader />
-        <main className="flex flex-1 flex-col justify-center gap-md">
+        <main className="flex flex-1 flex-col justify-center gap-md web:mt-auto web:flex-none">
           <p role="status" className="text-center text-hint">
-            {voicePhrases["no-mission"]}
+            Il n&apos;y a pas de mission en {language.label} pour le moment. Changez de langue ou revenez plus
+            tard.
           </p>
         </main>
-        <BigButton tone="primary" shape="main" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
-      </div>
+        <div className="flex flex-col gap-md web:mb-auto">
+          <BigButton tone="primary" shape="main" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
+          <BigButton
+            tone="light"
+            shape="wide"
+            icon={<LanguageIcon />}
+            label="Changer de langue"
+            onClick={() => router.push("/langue")}
+          />
+        </div>
+      </PageShell>
     );
   }
 
@@ -110,9 +114,7 @@ export default function MissionPage() {
       await speak("allow-microphone", language);
     }
     try {
-      recorder.current = await startRecording((finished) =>
-        setPhase({ name: "review", take: finished }),
-      );
+      recorder.current = await startRecording((finished) => setPhase({ name: "review", take: finished }));
       setPhase({ name: "recording" });
     } catch (error) {
       const reason = error instanceof MicrophoneError ? error.reason : "unavailable";
@@ -161,13 +163,13 @@ export default function MissionPage() {
   const recording = phase.name === "recording";
 
   return (
-    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md px-md pb-lg pt-md">
+    <PageShell width="wide">
       <AppHeader />
-      <main className="flex flex-1 flex-col gap-md">
+      <main className="flex flex-1 flex-col gap-md web:grid web:grid-cols-2 web:content-start web:items-start web:gap-lg">
         {keptToday > 0 && (
           <p
             role="status"
-            className="flex items-center gap-sm self-start rounded-pill bg-surface px-md py-xs text-hint font-semibold text-accent-text"
+            className="flex items-center gap-sm self-start rounded-pill web:col-span-2 bg-surface px-md py-xs text-hint font-semibold text-accent-text"
           >
             <MicIcon />
             {keptToday} {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
@@ -190,64 +192,71 @@ export default function MissionPage() {
             </button>
           </div>
         </section>
-        {lastRecording && <SendStatus status={lastRecording.uploadStatus} />}
-
-        <div className="mt-auto flex flex-col items-center gap-md">
-          {phase.name === "review" ? (
-            <>
-              <BigButton tone="success" shape="main" icon={<CheckIcon />} label="Garder" onClick={keep} />
-              <BigButton tone="light" shape="wide" icon={<RetryIcon />} label="Refaire" onClick={retry} />
-            </>
-          ) : lastRecording?.uploadStatus === "refused" ? (
-            <>
-              <p role="alert" className="text-center text-hint font-semibold text-error-text">
-                {voicePhrases["send-refused"]}
-              </p>
-              <BigButton tone="primary" shape="main" icon={<RetryIcon />} label="Refaire" onClick={redoRefused} />
-            </>
-          ) : phase.name === "error" ? (
-            <>
-              <p role="alert" className="text-center text-hint font-semibold text-error-text">
-                {phase.message}
-              </p>
-              <BigButton
-                tone="primary"
-                shape="main"
-                icon={<RetryIcon />}
-                label="Réessayer"
-                onClick={startMicrophone}
-              />
-            </>
-          ) : (
-            <>
-              {recording && (
-                <p role="status" className="flex items-center gap-sm text-hint font-semibold">
-                  <span aria-hidden="true" className="size-sm rounded-full bg-rec" />
-                  Enregistrement en cours
-                  <span className="text-active">
-                    <SoundBars />
-                  </span>
+        <div className="mt-auto flex flex-col gap-md web:mt-0 web:self-center">
+          {lastRecording && <SendStatus status={lastRecording.uploadStatus} />}
+          <div className="flex flex-col items-center gap-md">
+            {phase.name === "review" ? (
+              <>
+                <BigButton tone="success" shape="main" icon={<CheckIcon />} label="Garder" onClick={keep} />
+                <BigButton tone="light" shape="wide" icon={<RetryIcon />} label="Refaire" onClick={retry} />
+              </>
+            ) : lastRecording?.uploadStatus === "refused" ? (
+              <>
+                <p role="alert" className="text-center text-hint font-semibold text-error-text">
+                  {voicePhrases["send-refused"]}
                 </p>
-              )}
-              <div className="relative flex items-center justify-center p-sm">
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute size-full rounded-full border-8 border-rec-ring ${
-                    recording ? "motion-safe:animate-pulse-ring" : ""
-                  }`}
-                />
                 <BigButton
-                  tone="rec"
-                  shape="round"
-                  icon={recording ? <StopIcon /> : <MicIcon />}
-                  label={recording ? "Arrêter" : "Parler"}
-                  onClick={recording ? () => recorder.current?.stop() : startMicrophone}
+                  tone="primary"
+                  shape="main"
+                  icon={<RetryIcon />}
+                  label="Refaire"
+                  onClick={redoRefused}
                 />
-              </div>
-            </>
-          )}
+              </>
+            ) : phase.name === "error" ? (
+              <>
+                <p role="alert" className="text-center text-hint font-semibold text-error-text">
+                  {phase.message}
+                </p>
+                <BigButton
+                  tone="primary"
+                  shape="main"
+                  icon={<RetryIcon />}
+                  label="Réessayer"
+                  onClick={startMicrophone}
+                />
+              </>
+            ) : (
+              <>
+                {recording && (
+                  <p role="status" className="flex items-center gap-sm text-hint font-semibold">
+                    <span aria-hidden="true" className="size-sm rounded-full bg-rec" />
+                    Enregistrement en cours
+                    <span className="text-active">
+                      <SoundBars />
+                    </span>
+                  </p>
+                )}
+                <div className="relative flex items-center justify-center p-sm">
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute size-full rounded-full border-8 border-rec-ring ${
+                      recording ? "motion-safe:animate-pulse-ring" : ""
+                    }`}
+                  />
+                  <BigButton
+                    tone="rec"
+                    shape="round"
+                    icon={recording ? <StopIcon /> : <MicIcon />}
+                    label={recording ? "Arrêter" : "Parler"}
+                    onClick={recording ? () => recorder.current?.stop() : startMicrophone}
+                  />
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </main>
-    </div>
+    </PageShell>
   );
 }

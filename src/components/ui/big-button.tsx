@@ -12,10 +12,10 @@ const toneClasses = {
 } as const;
 
 const shapeClasses = {
-  // The one main action of a screen: very tall, full width, icon beside the word.
-  main: "min-h-main w-full flex-row rounded-action px-md text-label font-bold",
-  // Secondary action: full width, still easy to hit.
-  wide: "min-h-key w-full flex-row rounded-action px-md text-hint font-semibold",
+  // The one main action of a screen: very tall, full width on mobile, a normal centered button on the web.
+  main: "min-h-main w-full flex-row rounded-action px-md text-label font-bold web:w-auto web:min-w-button web:self-center web:px-lg",
+  // Secondary action: full width on mobile, a normal centered button on the web.
+  wide: "min-h-key w-full flex-row rounded-action px-md text-hint font-semibold web:w-auto web:min-w-button web:self-center web:px-lg",
   // Big choices side by side (yes / no): icon above the word.
   choice: "h-choice w-full flex-col rounded-card text-label font-bold",
   // The record button.

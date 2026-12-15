@@ -21,7 +21,7 @@ L'app répond sur http://localhost:4102 (l'API est sur le port 4100, la platefor
 | `npm run typecheck` | Vérification des types |
 | `npm run lint` | ESLint |
 | `npm run api:types` | Régénère `src/lib/api/schema.d.ts` depuis `../api/openapi.json` |
-| `npm run icons` | Redessine les icônes de `public/icons/` |
+| `npm run icons` | Redessine les icônes et les images du logo depuis `public/brand/koumakaan-logo.png` |
 
 Le service worker n'est enregistré qu'en production : pour tester le fonctionnement sans connexion, passer par `npm run build` puis `npm run start`.
 
@@ -47,6 +47,7 @@ src/
 public/
   sw.js           service worker
   icons/          icônes générées par scripts/generate-icons.mjs
+  brand/          logo officiel et ses recadrages
   audio/          phrases d'interface, voir public/audio/README.md
 scripts/          scripts de développement
 ```

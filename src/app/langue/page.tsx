@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 import { languageColorAt, type LanguageColor } from "@/config/languages";
 import { voicePhrases } from "@/config/voice";
+import { PageShell } from "@/components/ui/page-shell";
 import { SpeakerIcon } from "@/components/ui/icons";
 import { SoundBars } from "@/components/ui/waves";
 import { AppHeader } from "@/features/challenger/app-header";
@@ -18,9 +19,10 @@ import { speak, speakText, stopSpeaking } from "@/lib/voice/speak";
 
 // Full class names, so Tailwind finds them in the source.
 const languageClasses: Record<LanguageColor, string> = {
-  pular: "bg-pular text-on-pular",
-  soussou: "bg-soussou text-on-soussou",
-  malinke: "bg-malinke text-on-malinke",
+  green: "bg-lang-green text-on-lang-green",
+  yellow: "bg-lang-yellow text-on-lang-yellow",
+  orange: "bg-lang-orange text-on-lang-orange",
+  leaf: "bg-lang-leaf text-on-lang-leaf",
 };
 
 /** How long each button stays lit while it says its name. */
@@ -79,17 +81,17 @@ export default function Home() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-lg px-md pb-lg pt-md">
+    <PageShell width="wide">
       <AppHeader />
 
-      <main className="flex flex-1 flex-col justify-center gap-md">
+      <main className="flex flex-1 flex-col justify-center gap-md web:justify-start web:pt-lg">
         {languageGone ? (
           <p role="status" className="text-center text-hint">
             {voicePhrases["language-gone"]}
           </p>
         ) : null}
         <h1 className="text-title font-bold">Choisissez votre langue</h1>
-        <ul className="flex flex-col gap-md">
+        <ul className="grid grid-cols-1 gap-md web:grid-cols-2">
           {languages.map((language, index) => (
             <li key={language.id}>
               <button
@@ -106,6 +108,6 @@ export default function Home() {
           ))}
         </ul>
       </main>
-    </div>
+    </PageShell>
   );
 }

@@ -1,10 +1,12 @@
 /*
- * Colors of Koumakaan. The page is white and light by default, even when the
- * phone is in dark mode: the dark mode only exists when the person turns it
- * on (data-theme="dark" on <html>, see features/theme/theme.ts). The charter
- * colors are accents: green for the main action, gold for points and
- * progress, red for recording only. Solid fills only, no color blends.
- * Each "on-*" color is the text or icon drawn on top of the matching fill.
+ * Colors of Koumakaan (official charter, D54). The page is white and light by
+ * default, even when the phone is in dark mode: the dark mode only exists
+ * when the person turns it on (data-theme="dark" on <html>, see
+ * features/theme/theme.ts). Dark green is the main action, yellow and orange
+ * are for points, progress and waves, red is only for the record button and
+ * for errors. Solid fills only, no color blends.
+ * Each "on-*" color is the text or icon drawn on top of the matching fill:
+ * dark text on yellow and orange, never white.
  * Contrast ratios are checked against WCAG AA (see README.md in this folder).
  */
 
@@ -12,14 +14,13 @@
   color-scheme: light;
 
   /* Raw charter values, identical in light and dark. */
-  --kk-green-active: #1a9a64;
-  --kk-green-main: #0c5a3b;
-  --kk-green-deep: #052a1c;
+  --kk-green-dark: #0b6b12;
+  --kk-green-light: #229c17;
+  --kk-green-highlight: #29ad20;
+  --kk-yellow: #fecf06;
+  --kk-orange: #fda604;
+  --kk-ink: #052e0a;
   --kk-flag-red: #ce1126;
-  --kk-flag-yellow: #e5a500;
-  --kk-flag-green: #009460;
-  --kk-gold-light: #f6d27a;
-  --kk-gold: #d9a441;
   --kk-gold-text-on-light: #7a5414;
   --kk-rec-red: #e0142e;
   --kk-white: #ffffff;
@@ -28,50 +29,48 @@
   /* Neutrals, light. The page is white; panels are light cream. */
   --kk-background: var(--kk-white);
   --kk-surface: var(--kk-cream);
-  --kk-text: var(--kk-green-deep);
+  --kk-text: var(--kk-ink);
   --kk-text-muted: #4a5d54;
   --kk-border: #e4ede7;
   /* Edge of fields and outlined buttons (3:1 against the page). */
   --kk-border-strong: #6b7d73;
   --kk-track: #e4dcc5;
-  --kk-focus: var(--kk-green-deep);
+  --kk-focus: var(--kk-ink);
   --kk-error-text: var(--kk-flag-red);
-  --kk-success-text: var(--kk-green-main);
+  --kk-success-text: var(--kk-green-dark);
 
   /* Main action and active elements. */
-  --kk-primary: var(--kk-green-main);
+  --kk-primary: var(--kk-green-dark);
   --kk-on-primary: var(--kk-white);
-  --kk-active: var(--kk-green-active);
+  /* Outlines, icons and the bar of the active tab (3:1 on white, never text). */
+  --kk-active: var(--kk-green-light);
   /* "Keep" and "yes" actions. */
-  --kk-success: var(--kk-green-main);
+  --kk-success: var(--kk-green-dark);
   --kk-on-success: var(--kk-white);
-  /* "Refuse" and "no" actions. */
+  /* "Refuse" and "no" actions: an error color, so red. */
   --kk-danger: var(--kk-flag-red);
   --kk-on-danger: var(--kk-white);
 
-  /* Gold: points, badges, progress. Never white on gold. */
-  --kk-accent: var(--kk-gold);
-  --kk-on-accent: var(--kk-green-deep);
-  --kk-accent-soft: var(--kk-gold-light);
+  /* Yellow: points, badges, progress. Never white on yellow. */
+  --kk-accent: var(--kk-yellow);
+  --kk-on-accent: var(--kk-ink);
+  --kk-accent-soft: var(--kk-yellow);
   --kk-accent-text: var(--kk-gold-text-on-light);
 
   /* Recording: the red dot of the record button only, and its ring. */
   --kk-rec: var(--kk-rec-red);
   --kk-on-rec: var(--kk-white);
-  --kk-rec-ring: var(--kk-gold-light);
-
-  /* Brand waves: the three colors of Guinea. */
-  --kk-wave-red: var(--kk-flag-red);
-  --kk-wave-yellow: var(--kk-flag-yellow);
-  --kk-wave-green: var(--kk-flag-green);
+  --kk-rec-ring: var(--kk-yellow);
 
   /* Language buttons, by position (names of colors, not of languages). */
-  --kk-pular: var(--kk-green-main);
-  --kk-on-pular: var(--kk-white);
-  --kk-soussou: var(--kk-gold);
-  --kk-on-soussou: var(--kk-green-deep);
-  --kk-malinke: var(--kk-flag-red);
-  --kk-on-malinke: var(--kk-white);
+  --kk-lang-green: var(--kk-green-dark);
+  --kk-on-lang-green: var(--kk-white);
+  --kk-lang-yellow: var(--kk-yellow);
+  --kk-on-lang-yellow: var(--kk-ink);
+  --kk-lang-orange: var(--kk-orange);
+  --kk-on-lang-orange: var(--kk-ink);
+  --kk-lang-leaf: var(--kk-green-highlight);
+  --kk-on-lang-leaf: var(--kk-ink);
 
   /* No shadows: surfaces are told apart by thin borders and flat fills. */
   --kk-shadow-none: none;
@@ -92,18 +91,16 @@
   --kk-error-text: #ff9aa6;
   --kk-success-text: #7fd9ae;
 
-  /* Brighter greens and red so shapes stay visible on the dark page. */
-  --kk-primary: #2fb47d;
-  --kk-on-primary: var(--kk-green-deep);
-  --kk-active: #2fb47d;
-  --kk-success: #2fb47d;
-  --kk-on-success: var(--kk-green-deep);
+  /* A brighter green so shapes stay visible on the dark page. */
+  --kk-primary: #3fbf4a;
+  --kk-on-primary: var(--kk-ink);
+  --kk-active: #3fbf4a;
+  --kk-success: #3fbf4a;
+  --kk-on-success: var(--kk-ink);
   --kk-danger: #ff7b89;
-  --kk-on-danger: var(--kk-green-deep);
-  --kk-accent-text: var(--kk-gold-light);
+  --kk-on-danger: var(--kk-ink);
+  --kk-accent-text: var(--kk-yellow);
 
-  --kk-pular: #2fb47d;
-  --kk-on-pular: var(--kk-green-deep);
-  --kk-malinke: #ff7b89;
-  --kk-on-malinke: var(--kk-green-deep);
+  --kk-lang-green: #3fbf4a;
+  --kk-on-lang-green: var(--kk-ink);
 }

@@ -3,41 +3,56 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { EarIcon, MicIcon, StarIcon } from "@/components/ui/icons";
+import { EarIcon, LanguageIcon, MicIcon, StarIcon } from "@/components/ui/icons";
+import { useStoredLanguage } from "@/features/contributor/contributor";
 
-const tabs: { href: string; label: string; icon: ReactNode }[] = [
+const screens: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/mission", label: "Parler", icon: <MicIcon /> },
   { href: "/ecouter", label: "Écouter", icon: <EarIcon /> },
   { href: "/challenger", label: "Mes points", icon: <StarIcon /> },
 ];
 
+/** The screens of the menu, shared by the tabs of the phone and the navbar of the web. */
+export const menuScreens = screens;
+
+/** True on the screens that have the tabs: the first journey (start, language, consent) has none. */
+export function hasTabs(pathname: string): boolean {
+  return screens.some((screen) => screen.href === pathname);
+}
+
 /**
- * Bottom navigation of the app screens. The first journey (start, language,
- * consent) has none. The active tab differs by color, by a bar above it and
- * by a bolder word, never by color alone.
+ * Bottom navigation of the phone (below 768px; the web has the navbar at the
+ * top). The last tab shows the language in use and leads to the language
+ * choice. The active tab differs by color, by a bar above it and by a bolder
+ * word, never by color alone.
  */
 export function TabBar() {
   const pathname = usePathname();
-  if (!tabs.some((tab) => tab.href === pathname)) return null;
+  const language = useStoredLanguage();
+  if (!hasTabs(pathname)) return null;
+  const tabs = [...screens, { href: "/langue", label: language?.label ?? "Langue", icon: <LanguageIcon /> }];
   return (
     <nav
       aria-label="Menu"
-      className="kk-safe-bottom sticky bottom-none z-10 w-full border-t border-border bg-background"
+      className="kk-safe-bottom z-10 w-full shrink-0 border-t border-border bg-background web:hidden"
     >
       <ul className="mx-auto flex w-full max-w-content">
         {tabs.map((tab) => {
           const active = tab.href === pathname;
           return (
-            <li key={tab.href} className="flex-1">
+            <li key={tab.href} className="min-w-0 flex-1">
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-key flex-col items-center justify-center gap-xs border-t-4 text-caption ${
-                  active ? "border-primary font-bold text-primary" : "border-transparent font-semibold text-muted"
+                aria-label={tab.href === "/langue" ? `Langue : ${tab.label}. Changer de langue` : undefined}
+                className={`flex min-h-key flex-col items-center justify-center gap-xs truncate border-t-4 px-xs text-caption ${
+                  active
+                    ? "border-primary font-bold text-primary"
+                    : "border-transparent font-semibold text-muted"
                 }`}
               >
                 {tab.icon}
-                {tab.label}
+                <span className="max-w-full truncate">{tab.label}</span>
               </Link>
             </li>
           );

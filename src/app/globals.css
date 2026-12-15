@@ -27,3 +27,9 @@
 .kk-safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* A screen without tab bar keeps its own room under the home indicator. */
+.kk-screen:not([data-tabs]) {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+

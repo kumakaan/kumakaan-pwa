@@ -4,14 +4,23 @@
  * redefines every size for a wider screen class. Components never set a
  * size themselves: they use the utilities mapped in tailwind.css.
  *
- * Every tappable target is at least 3.5rem (56px) high. The main action of
- * a screen is much larger (main, choice, mic).
+ * Mobile (below 768px): big, warm, voice first. Every tappable target is at
+ * least 3.5rem (56px) high and the main action of a screen is much larger
+ * (main, choice, mic).
+ * Web (from 768px, tablet and desktop): compact layout made for a mouse and a
+ * pointer: smaller buttons and texts (targets stay at 2.75rem, 44px), the
+ * tabs give way to a floating navbar at the top, buttons keep a normal width,
+ * grids use several columns.
  *
  * Screen classes (viewport width):
  *   small phone  below 360px
  *   phone        from 360px
- *   tablet       from 600px
- *   large screen from 1024px
+ *   web          from 768px
+ *   wide         from 1024px
+ *
+ * content: reading column of a screen, wide: screens with a grid, form: login
+ * card, rail: side menu, logo and wordmark: brand images. The header and the
+ * body of a screen always share the same width.
  */
 
 /* Same on every screen: the keyboard focus ring (global rule in globals.css). */
@@ -24,13 +33,12 @@
   --kk-radius-action: 0.5rem;
   --kk-radius-card: 0.75rem;
   --kk-text-caption: 0.875rem;
-  --kk-size-touch: 3.5rem;
-  --kk-size-key: 4rem;
-  --kk-size-form: 24rem;
 }
 
 /* Small phone. */
 :root {
+  --kk-size-touch: 3.5rem;
+  --kk-size-key: 4rem;
   --kk-size-main: 4.5rem;
   --kk-size-choice: 7rem;
   --kk-size-mic: 7.5rem;
@@ -38,6 +46,11 @@
   --kk-size-icon: 1.5rem;
   --kk-size-icon-lg: 3rem;
   --kk-size-content: 28rem;
+  --kk-size-wide: 28rem;
+  --kk-size-form: 26rem;
+  --kk-size-button: 0rem;
+  --kk-size-logo: 16rem;
+  --kk-size-wordmark: 9rem;
 
   --kk-text-hint: 1rem;
   --kk-text-label: 1.25rem;
@@ -48,7 +61,6 @@
   --kk-space-sm: 0.5rem;
   --kk-space-md: 1rem;
   --kk-space-lg: 1.5rem;
-
 }
 
 /* Phone. */
@@ -60,62 +72,59 @@
     --kk-size-language: 5rem;
     --kk-size-icon: 1.75rem;
     --kk-size-icon-lg: 3.5rem;
-    --kk-size-content: 28rem;
+    --kk-size-logo: 18rem;
+    --kk-size-wordmark: 10rem;
 
     --kk-text-hint: 1.0625rem;
     --kk-text-label: 1.375rem;
     --kk-text-title: 1.75rem;
     --kk-text-display: 3rem;
 
-    --kk-space-xs: 0.25rem;
     --kk-space-sm: 0.75rem;
     --kk-space-md: 1.25rem;
     --kk-space-lg: 2rem;
   }
 }
 
-/* Tablet. */
-@media (min-width: 600px) {
+/* Web: tablet and desktop, compact. */
+@media (min-width: 768px) {
   :root {
-    --kk-size-main: 5.5rem;
-    --kk-size-choice: 9rem;
-    --kk-size-mic: 9.5rem;
-    --kk-size-language: 5.5rem;
-    --kk-size-icon: 2rem;
-    --kk-size-icon-lg: 4rem;
-    --kk-size-content: 32rem;
+    --kk-size-touch: 2.75rem;
+    --kk-size-key: 3.25rem;
+    --kk-size-main: 3.5rem;
+    --kk-size-choice: 6rem;
+    --kk-size-mic: 7rem;
+    --kk-size-language: 4rem;
+    --kk-size-icon: 1.375rem;
+    --kk-size-icon-lg: 2.5rem;
+    --kk-size-content: 44rem;
+    --kk-size-wide: 60rem;
+    --kk-size-form: 28rem;
+    --kk-size-button: 14rem;
+    --kk-size-logo: 22rem;
+    --kk-size-wordmark: 9rem;
 
-    --kk-text-hint: 1.125rem;
-    --kk-text-label: 1.5rem;
-    --kk-text-title: 2rem;
-    --kk-text-display: 3.5rem;
+    --kk-text-hint: 1rem;
+    --kk-text-label: 1.125rem;
+    --kk-text-title: 1.5rem;
+    --kk-text-display: 3rem;
 
-    --kk-space-xs: 0.5rem;
-    --kk-space-sm: 0.75rem;
-    --kk-space-md: 1.5rem;
-    --kk-space-lg: 2.5rem;
+    --kk-space-xs: 0.25rem;
+    --kk-space-sm: 0.5rem;
+    --kk-space-md: 1rem;
+    --kk-space-lg: 1.5rem;
   }
 }
 
-/* Large screen. */
+/* Wide desktop. */
 @media (min-width: 1024px) {
   :root {
-    --kk-size-main: 5.5rem;
-    --kk-size-choice: 9rem;
-    --kk-size-mic: 10rem;
-    --kk-size-language: 5.5rem;
-    --kk-size-icon: 2rem;
-    --kk-size-icon-lg: 4rem;
-    --kk-size-content: 34rem;
+    --kk-size-content: 48rem;
+    --kk-size-wide: 64rem;
+    --kk-size-logo: 26rem;
+    --kk-size-wordmark: 10rem;
 
-    --kk-text-hint: 1.125rem;
-    --kk-text-label: 1.5rem;
-    --kk-text-title: 2.25rem;
-    --kk-text-display: 4rem;
-
-    --kk-space-xs: 0.5rem;
-    --kk-space-sm: 0.75rem;
-    --kk-space-md: 1.5rem;
-    --kk-space-lg: 2.5rem;
+    --kk-text-title: 1.625rem;
+    --kk-text-display: 3.5rem;
   }
 }

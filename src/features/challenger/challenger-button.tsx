@@ -26,7 +26,7 @@ export function ChallengerButton() {
       className="flex min-h-touch shrink-0 items-center gap-sm whitespace-nowrap rounded-pill bg-accent px-md text-hint font-semibold text-on-accent"
     >
       <StarIcon />
-      Gagner des points
+      <span className="web:max-wide:sr-only">Gagner des points</span>
     </button>
   );
 }

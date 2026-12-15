@@ -3,7 +3,7 @@ import { Poppins } from "next/font/google";
 import { appConfig } from "@/config/app";
 import { browserColors } from "@/theme/browser-colors";
 import { themeInitScript } from "@/features/theme/theme";
-import { TabBar } from "@/features/navigation/tab-bar";
+import { AppFrame } from "@/features/navigation/app-frame";
 import { SendOnReconnect } from "@/features/sync/send-on-reconnect";
 import { ServiceWorkerRegistration } from "./service-worker-registration";
 import "./globals.css";
@@ -19,12 +19,15 @@ const brandFont = Poppins({
 
 export const metadata: Metadata = {
   title: appConfig.name,
-  description: "Prêtez votre voix au pular, au soussou et au malinké.",
+  description: "Prêtez votre voix à nos langues.",
   applicationName: appConfig.name,
   appleWebApp: { capable: true, title: appConfig.name, statusBarStyle: "default" },
   icons: {
-    icon: "/icons/icon.svg",
-    apple: "/icons/icon-192.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
   },
 };
 
@@ -41,9 +44,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="flex min-h-full flex-col font-sans">
-        {children}
-        <TabBar />
+      <body className="font-sans">
+        <AppFrame>{children}</AppFrame>
         <ServiceWorkerRegistration />
         <SendOnReconnect />
       </body>

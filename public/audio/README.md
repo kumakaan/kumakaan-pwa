@@ -16,7 +16,7 @@ Le service worker garde tous ces fichiers sur le téléphone dès la première v
 
 ## Fichiers attendus
 
-Les mêmes 33 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke/`, soit 99 fichiers.
+Les mêmes 34 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke/`, soit 102 fichiers.
 
 | Fichier | Phrase |
 |---|---|
@@ -50,6 +50,7 @@ Les mêmes 33 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke
 | `challenger-already-linked.mp3` | Ce numéro ou cet email est déjà lié à un autre compte. Vous ne pouvez pas l'utiliser ici. |
 | `challenger-send-failed.mp3` | Le code n'a pas pu partir. Essayez avec l'autre moyen, ou réessayez plus tard. |
 | `challenger-failed.mp3` | Un problème est survenu. Réessayez dans un moment. |
+| `challenger-region.mp3` | D'où venez-vous ? Touchez le nom de votre région. |
 | `challenger-welcome.mp3` | Bravo, votre compte est créé. |
 | `challenger-linked.mp3` | Vos points sont réunis avec votre compte. |
 | `challenger-no-points.mp3` | Pas encore de points : enregistrez ou écoutez une voix. |

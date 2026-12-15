@@ -8,6 +8,10 @@
 @theme inline {
   --*: initial;
 
+  /* Screen classes of sizes.css: web (768px, tablet and desktop: top navbar, columns) and wide (1024px). */
+  --breakpoint-web: 48rem;
+  --breakpoint-wide: 64rem;
+
   /* Colors: bg-*, text-*, border-*, outline-*... */
   --color-background: var(--kk-background);
   --color-surface: var(--kk-surface);
@@ -33,15 +37,14 @@
   --color-rec: var(--kk-rec);
   --color-on-rec: var(--kk-on-rec);
   --color-rec-ring: var(--kk-rec-ring);
-  --color-wave-red: var(--kk-wave-red);
-  --color-wave-yellow: var(--kk-wave-yellow);
-  --color-wave-green: var(--kk-wave-green);
-  --color-pular: var(--kk-pular);
-  --color-on-pular: var(--kk-on-pular);
-  --color-soussou: var(--kk-soussou);
-  --color-on-soussou: var(--kk-on-soussou);
-  --color-malinke: var(--kk-malinke);
-  --color-on-malinke: var(--kk-on-malinke);
+  --color-lang-green: var(--kk-lang-green);
+  --color-on-lang-green: var(--kk-on-lang-green);
+  --color-lang-yellow: var(--kk-lang-yellow);
+  --color-on-lang-yellow: var(--kk-on-lang-yellow);
+  --color-lang-orange: var(--kk-lang-orange);
+  --color-on-lang-orange: var(--kk-on-lang-orange);
+  --color-lang-leaf: var(--kk-lang-leaf);
+  --color-on-lang-leaf: var(--kk-on-lang-leaf);
 
   /* Sizes and spacing: h-*, w-*, size-*, min-h-*, max-w-*, p-*, gap-*... */
   --spacing-none: 0;
@@ -55,6 +58,10 @@
   --spacing-icon: var(--kk-size-icon);
   --spacing-icon-lg: var(--kk-size-icon-lg);
   --spacing-content: var(--kk-size-content);
+  --spacing-wide: var(--kk-size-wide);
+  --spacing-button: var(--kk-size-button);
+  --spacing-logo: var(--kk-size-logo);
+  --spacing-wordmark: var(--kk-size-wordmark);
   --spacing-xs: var(--kk-space-xs);
   --spacing-sm: var(--kk-space-sm);
   --spacing-md: var(--kk-space-md);

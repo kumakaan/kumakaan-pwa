@@ -12,7 +12,8 @@ import {
   ThumbDownIcon,
   ThumbUpIcon,
 } from "@/components/ui/icons";
-import { SoundBars, WavePattern } from "@/components/ui/waves";
+import { SoundBars } from "@/components/ui/waves";
+import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import {
@@ -140,11 +141,9 @@ export default function ListenPage() {
 
   if (!language || phase === "loading") return null;
 
-  const shell = "mx-auto flex w-full max-w-content flex-1 flex-col gap-md px-md pb-lg pt-md";
-
   if (phase === "judging") {
     return (
-      <div className={shell}>
+      <PageShell>
         <AppHeader />
         <div
           role="progressbar"
@@ -196,7 +195,7 @@ export default function ListenPage() {
             />
           </div>
         </main>
-      </div>
+      </PageShell>
     );
   }
 
@@ -208,7 +207,7 @@ export default function ListenPage() {
         : voicePhrases["judge-none"];
 
   return (
-    <div className={shell}>
+    <PageShell>
       <AppHeader />
       <main className="flex flex-1 flex-col items-center justify-center gap-md text-center">
         {phase === "done" && (
@@ -218,7 +217,6 @@ export default function ListenPage() {
                 <CheckIcon />
               </LargeIcon>
             </span>
-            <WavePattern />
             <h1 className="text-display font-bold">Merci !</h1>
           </>
         )}
@@ -255,6 +253,6 @@ export default function ListenPage() {
           />
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }

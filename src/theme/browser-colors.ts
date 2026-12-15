@@ -1,7 +1,6 @@
 /**
  * Colors read by the browser and the phone outside CSS: the install
- * manifest, the status bar color and the generated icons
- * (scripts/generate-icons.mjs). They copy values of colors.css: change
+ * manifest and the status bar color. They copy values of colors.css: change
  * both together.
  */
 export const browserColors = {
@@ -9,7 +8,6 @@ export const browserColors = {
   backgroundLight: "#ffffff",
   /** --kk-background, dark (only when the person chooses it). */
   backgroundDark: "#0f1713",
-  /** --kk-primary (the main green) and --kk-on-primary, used by the icons. */
-  primary: "#0c5a3b",
-  onPrimary: "#ffffff",
+  /** --kk-primary (dark green of the charter), the theme color of the installed app. */
+  primary: "#0b6b12",
 } as const;

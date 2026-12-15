@@ -1,0 +1,29 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import "@/features/install/install";
+import { hasTabs, TabBar } from "@/features/navigation/tab-bar";
+import { WebNavbar } from "@/features/navigation/web-navbar";
+
+/**
+ * Frame of every screen. The screen scrolls by itself and the tabs never
+ * scroll with it, so nothing (keypad, buttons) can end up behind them.
+ * Phone (below 768px): screen above, tabs below. Web: floating navbar on top
+ * of the screen, no tabs.
+ */
+export function AppFrame({ children }: { children: ReactNode }) {
+  const tabs = hasTabs(usePathname());
+  return (
+    <div className="flex h-dvh flex-col">
+      <div
+        data-tabs={tabs ? "" : undefined}
+        className="kk-screen flex min-w-0 flex-1 flex-col overflow-y-auto"
+      >
+        <WebNavbar />
+        {children}
+      </div>
+      <TabBar />
+    </div>
+  );
+}

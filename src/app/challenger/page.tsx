@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
+import { PageShell } from "@/components/ui/page-shell";
 import { CheckIcon, MailIcon, PhoneIcon, RetryIcon } from "@/components/ui/icons";
 import { AppHeader } from "@/features/challenger/app-header";
 import { voicePhrases } from "@/config/voice";
@@ -17,11 +18,12 @@ import {
   type Target,
 } from "@/features/challenger/challenger";
 import { DigitKeypad } from "@/features/challenger/digit-keypad";
+import { RegionStep } from "@/features/challenger/region-step";
 import { PointsView } from "@/features/challenger/points-view";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { speak, speakText, stopSpeaking } from "@/lib/voice/speak";
 
-type Step = "entry" | "code" | "points";
+type Step = "entry" | "code" | "region" | "points";
 type Channel = "phone" | "email";
 
 const phoneLength = 9;
@@ -171,19 +173,19 @@ export default function ChallengerPage() {
     }
     setJustJoined({ joinedExistingAccount: outcome.joinedExistingAccount });
     setMode("challenger");
-    setStep("points");
+    setStep("region");
   }
 
   const back = { onClick: leave };
 
   if (step === "points") {
     return (
-      <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-md px-md pb-lg pt-md">
+      <PageShell width="wide">
         <AppHeader title="Mon espace" hidePoints />
         <main className="flex flex-1 flex-col">
           <PointsView language={language} justJoined={justJoined} />
         </main>
-      </div>
+      </PageShell>
     );
   }
 
@@ -199,17 +201,26 @@ export default function ChallengerPage() {
   );
   const textButtonClasses =
     "flex min-h-touch items-center justify-center rounded-pill px-md text-hint font-semibold";
-  // Compact card centered on the page, never wider than the form size.
-  const pageClasses = "mx-auto flex w-full max-w-form flex-1 flex-col gap-md px-md pb-lg pt-md";
   const cardClasses = "flex flex-col gap-md rounded-card border border-border bg-background p-md";
   const fieldClasses =
     "flex min-h-key items-center justify-center rounded-control border-2 border-border-strong bg-background text-title font-bold";
+
+  if (step === "region") {
+    return (
+      <PageShell width="form">
+        <AppHeader hidePoints />
+        <main className="flex flex-1 flex-col justify-center">
+          <RegionStep language={spokenIn} onDone={() => setStep("points")} />
+        </main>
+      </PageShell>
+    );
+  }
 
   if (step === "code") {
     const needsNewCode = problem?.action === "new-code";
     const stopped = problem?.action === "stop";
     return (
-      <div className={pageClasses}>
+      <PageShell width="form">
         <AppHeader back={back} hidePoints />
         <main className="flex flex-1 flex-col justify-center">
           <div className={cardClasses}>
@@ -282,22 +293,22 @@ export default function ChallengerPage() {
             </button>
           </div>
         </main>
-      </div>
+      </PageShell>
     );
   }
 
   const tabClasses = (active: boolean) =>
-    `flex min-h-touch flex-1 items-center justify-center gap-sm whitespace-nowrap rounded-pill px-md text-hint font-semibold ${
+    `flex min-h-touch min-w-0 flex-1 flex-col items-center justify-center gap-xs rounded-control px-sm text-center text-hint font-semibold web:flex-row web:gap-sm ${
       active ? "bg-primary text-on-primary" : "text-text"
     }`;
 
   return (
-    <div className={pageClasses}>
+    <PageShell width="form">
       <AppHeader back={back} hidePoints />
       <main className="flex flex-1 flex-col justify-center">
         <div className={cardClasses}>
           <h1 className="text-title font-bold">Se connecter</h1>
-          <div role="group" aria-label="Comment recevoir le code" className="flex gap-xs rounded-pill bg-surface p-xs">
+          <div role="group" aria-label="Comment recevoir le code" className="flex gap-xs rounded-control bg-surface p-xs">
             <button
               type="button"
               aria-pressed={channel === "phone"}
@@ -360,6 +371,6 @@ export default function ChallengerPage() {
           )}
         </div>
       </main>
-    </div>
+    </PageShell>
   );
 }

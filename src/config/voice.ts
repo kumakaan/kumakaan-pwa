@@ -56,6 +56,7 @@ export const voicePhrases = {
   "challenger-send-failed":
     "Le code n'a pas pu partir. Essayez avec l'autre moyen, ou réessayez plus tard.",
   "challenger-failed": "Un problème est survenu. Réessayez dans un moment.",
+  "challenger-region": "D'où venez-vous ? Touchez le nom de votre région.",
   "challenger-welcome": "Bravo, votre compte est créé.",
   "challenger-linked": "Vos points sont réunis avec votre compte.",
   "challenger-no-points": "Pas encore de points : enregistrez ou écoutez une voix.",

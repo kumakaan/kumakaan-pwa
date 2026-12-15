@@ -11,11 +11,11 @@
  * Change CACHE_VERSION to drop every older cache on the next visit.
  */
 
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const APP_CACHE = `app-${CACHE_VERSION}`;
 const AUDIO_CACHE = `audio-${CACHE_VERSION}`;
 
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon.svg"];
+const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/brand/koumakaan-logo-trim.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

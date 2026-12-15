@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CheckIcon, CrossIcon, LargeIcon, SpeakerIcon } from "@/components/ui/icons";
 import { SoundBars } from "@/components/ui/waves";
+import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { acceptConsent, useStoredLanguage } from "@/features/contributor/contributor";
 import { voicePhrases } from "@/config/voice";
@@ -68,7 +69,7 @@ export default function ConsentPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-lg px-md pb-lg pt-md">
+    <PageShell>
       <AppHeader back={{ href: "/langue" }} />
       <main className="flex flex-1 flex-col items-center justify-center gap-md text-center">
         <span className="flex size-mic items-center justify-center rounded-card border border-border text-primary">
@@ -101,6 +102,6 @@ export default function ConsentPage() {
         />
         <BigButton tone="danger" shape="wide" icon={<CrossIcon />} label="Non" onClick={refuse} />
       </div>
-    </div>
+    </PageShell>
   );
 }
