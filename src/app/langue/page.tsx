@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { StarIcon } from "@/components/ui/icons";
 import { languages, type LanguageColor } from "@/config/languages";
 import { storeLanguage } from "@/features/contributor/contributor";
 import { speak, stopSpeaking } from "@/lib/voice/speak";
@@ -48,9 +49,10 @@ export default function Home() {
         {/* TODO(CHA-01): explain the Challenger mode out loud and open it. */}
         <button
           type="button"
-          className="min-h-touch rounded-control bg-primary px-md text-hint font-bold text-on-primary"
+          className="flex min-h-touch items-center gap-sm rounded-control bg-highlight px-md text-hint font-bold text-on-highlight"
         >
-          Relever le défi
+          <StarIcon />
+          Gagner des points
         </button>
       </header>
 

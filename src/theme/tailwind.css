@@ -21,6 +21,8 @@
   --color-on-success: var(--kk-on-success);
   --color-danger: var(--kk-danger);
   --color-on-danger: var(--kk-on-danger);
+  --color-highlight: var(--kk-highlight);
+  --color-on-highlight: var(--kk-on-highlight);
   --color-pular: var(--kk-pular);
   --color-on-pular: var(--kk-on-pular);
   --color-soussou: var(--kk-soussou);

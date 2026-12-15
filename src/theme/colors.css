@@ -33,6 +33,10 @@
   --kk-danger: var(--kk-red);
   --kk-on-danger: #ffffff;
 
+  /* Highlight: the Challenger button, secondary to the main action. */
+  --kk-highlight: var(--kk-yellow);
+  --kk-on-highlight: #1d1b16;
+
   /* One color per language. */
   --kk-pular: var(--kk-green);
   --kk-on-pular: #ffffff;

@@ -33,8 +33,7 @@ export const voicePhrases = {
   "allow-microphone": "Appuyez sur « Autoriser » pour que le téléphone entende votre voix.",
   /** Install on the home screen (MOB-07). */
   install: "Ajoutez Kumakaan à l'écran d'accueil de votre téléphone.",
-  "challenger-invite":
-    "Relevez le défi : créez votre compte pour gagner des points avec votre voix.",
+  "challenger-invite": "Gagnez des points avec votre voix : créez votre compte.",
 } as const;
 
 export type VoiceKey = keyof typeof voicePhrases;

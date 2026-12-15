@@ -35,6 +35,6 @@ Les mêmes 16 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke
 | `judge-voice.mp3` | Écoutez cette voix, est-elle correcte ? |
 | `allow-microphone.mp3` | Appuyez sur « Autoriser » pour que le téléphone entende votre voix. |
 | `install.mp3` | Ajoutez Kumakaan à l'écran d'accueil de votre téléphone. |
-| `challenger-invite.mp3` | Relevez le défi : créez votre compte pour gagner des points avec votre voix. |
+| `challenger-invite.mp3` | Gagnez des points avec votre voix : créez votre compte. |
 
 Ajouter une phrase : une ligne dans `src/config/voice.ts`, une ligne dans ce tableau, puis les trois fichiers.
