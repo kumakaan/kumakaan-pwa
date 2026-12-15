@@ -29,6 +29,13 @@ export function storeLanguage(id: LanguageId): void {
   localStorage.setItem(languageStorageKey, id);
 }
 
+/** True when the person already chose a language and gave the current consent on this phone. */
+export async function hasLanguageAndConsent(): Promise<boolean> {
+  if (!localStorage.getItem(languageStorageKey)) return false;
+  const contributor = await db.contributor.toCollection().first();
+  return contributor?.consentVersion === appConfig.consentVersion;
+}
+
 /**
  * "registered": the API knows this phone. "later": no connection or a
  * temporary problem, the registration is replayed later. "refused": the API

@@ -50,7 +50,7 @@ export default function MissionPage() {
   const take = phase.name === "review" ? phase.take : null;
 
   useEffect(() => {
-    if (!language) router.replace("/");
+    if (!language) router.replace("/langue");
   }, [language, router]);
 
   // Say the instruction when a mission appears.

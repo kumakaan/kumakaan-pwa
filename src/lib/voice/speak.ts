@@ -15,6 +15,23 @@ export function stopSpeaking(): void {
   if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
 }
 
+/**
+ * Unlocks the sound. Browsers block sound until a tap: call this
+ * synchronously from the tap handler, then every screen can speak.
+ */
+export function unlockSound(): void {
+  if (typeof speechSynthesis !== "undefined") {
+    const silent = new SpeechSynthesisUtterance(" ");
+    silent.volume = 0;
+    speechSynthesis.speak(silent);
+  }
+  // Shortest silent WAV file.
+  const audio = new Audio(
+    "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=",
+  );
+  audio.play().catch(() => undefined);
+}
+
 /** Plays an audio url. Resolves true when played or stopped, false when it cannot play. */
 export function playAudioUrl(url: string): Promise<boolean> {
   stopSpeaking();

@@ -21,7 +21,7 @@ export default function ConsentPage() {
 
   useEffect(() => {
     if (!language) {
-      router.replace("/");
+      router.replace("/langue");
       return;
     }
     void speak("consent", language);
@@ -61,7 +61,7 @@ export default function ConsentPage() {
   async function refuse() {
     if (!language) return;
     await speak("consent-refused", language);
-    router.push("/");
+    router.push("/langue");
   }
 
   return (

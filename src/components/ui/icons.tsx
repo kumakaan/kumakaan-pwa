@@ -26,6 +26,14 @@ export function CheckIcon() {
   );
 }
 
+export function PlayIcon() {
+  return (
+    <Icon>
+      <path d="M8 5v14l11-7z" />
+    </Icon>
+  );
+}
+
 export function CrossIcon() {
   return (
     <Icon>

@@ -18,6 +18,35 @@ export class MicrophoneError extends Error {
   }
 }
 
+/**
+ * Makes sure the microphone is allowed. Asks the browser only when needed:
+ * nothing is asked when the permission is already granted. `beforeAsking`
+ * runs just before the browser prompt (to say "press Allow"). Throws a
+ * MicrophoneError when the microphone is refused or missing.
+ */
+export async function requestMicrophoneAccess(beforeAsking?: () => Promise<void>): Promise<void> {
+  if (!navigator.mediaDevices?.getUserMedia) throw new MicrophoneError("unavailable");
+
+  // Permissions API: not available everywhere, then the prompt is the only way to know.
+  let state: PermissionState | null = null;
+  try {
+    state = (await navigator.permissions.query({ name: "microphone" as PermissionName })).state;
+  } catch {
+    state = null;
+  }
+  if (state === "granted") return;
+  if (state === "denied") throw new MicrophoneError("denied");
+
+  await beforeAsking?.();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((track) => track.stop());
+  } catch (error) {
+    const missing = error instanceof DOMException && error.name === "NotFoundError";
+    throw new MicrophoneError(missing ? "unavailable" : "denied");
+  }
+}
+
 export async function startRecording(
   onFinished: (take: Take) => void,
 ): Promise<{ stop: () => void }> {
