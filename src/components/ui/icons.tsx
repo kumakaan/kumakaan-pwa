@@ -103,6 +103,31 @@ export function LanguageIcon() {
   );
 }
 
+export function ThumbUpIcon() {
+  return (
+    <Icon>
+      <path d="M7 11v9H4v-9h3zM7 11l4-8c1.5 0 2.5 1 2.5 2.5V9H19a2 2 0 0 1 2 2.4l-1.2 6.5A2 2 0 0 1 17.9 20H7" />
+    </Icon>
+  );
+}
+
+export function ThumbDownIcon() {
+  return (
+    <Icon>
+      <path d="M7 13V4H4v9h3zM7 13l4 8c1.5 0 2.5-1 2.5-2.5V15H19a2 2 0 0 0 2-2.4l-1.2-6.5A2 2 0 0 0 17.9 4H7" />
+    </Icon>
+  );
+}
+
+export function EarIcon() {
+  return (
+    <Icon>
+      <path d="M7 10a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-6 0" />
+      <path d="M10 10a2 2 0 0 1 4 0" />
+    </Icon>
+  );
+}
+
 export function ClockIcon() {
   return (
     <Icon>

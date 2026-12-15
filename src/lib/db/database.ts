@@ -85,6 +85,8 @@ export type ValidationRow = {
   isApproved: boolean;
   rejectionReason?: Schemas["RejectionReason"];
   createdAt: string;
+  /** Same statuses as a recording: a verdict is sent like a voice. */
+  uploadStatus: UploadStatus;
 };
 
 export type RewardEventRow = {
@@ -138,6 +140,13 @@ class KumakaanDatabase extends Dexie {
       });
     // Languages received from the API, for the language screen without a connection.
     this.version(3).stores({ language: "code, position" });
+    // Verdicts waiting to be sent, like the recordings (SIM-09).
+    this.version(4)
+      .stores({ validation: "id, recordingId, uploadStatus, createdAt" })
+      .upgrade(async (tx) => {
+        // Rows of an older shape were never sent by the app: nothing waits for them.
+        await tx.table("validation").clear();
+      });
   }
 }
 

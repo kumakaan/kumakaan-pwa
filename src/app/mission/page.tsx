@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import {
   CheckIcon,
+  EarIcon,
   LanguageIcon,
   MicIcon,
   RetryIcon,
@@ -56,12 +57,30 @@ function ChangeLanguageButton() {
   );
 }
 
-/** Top row of the mission screen: the Challenger invitation and the language choice. */
+/** Small button with a word that opens the listen and judge screen (SIM-09). */
+function ListenButton() {
+  const router = useRouter();
+  return (
+    <button
+      type="button"
+      onClick={() => router.push("/ecouter")}
+      className="flex min-h-touch items-center gap-xs rounded-control px-sm text-hint font-bold text-muted"
+    >
+      <EarIcon />
+      Écouter
+    </button>
+  );
+}
+
+/** Top row of the mission screen: the Challenger invitation, listening and the language choice. */
 function TopBar() {
   return (
     <header className="flex w-full items-center justify-between gap-sm">
       <ChallengerButton />
-      <ChangeLanguageButton />
+      <div className="flex items-center">
+        <ListenButton />
+        <ChangeLanguageButton />
+      </div>
     </header>
   );
 }

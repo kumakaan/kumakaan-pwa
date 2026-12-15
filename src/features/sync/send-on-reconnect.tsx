@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { verifySession } from "@/features/contributor/contributor";
 import { sendPending } from "./send-queue";
+import { sendPendingVotes } from "./send-votes";
 
 /**
  * At start and when the connection returns: checks the session with the API,
@@ -11,7 +12,10 @@ import { sendPending } from "./send-queue";
  */
 export function SendOnReconnect() {
   useEffect(() => {
-    const catchUp = () => void verifySession().then(sendPending);
+    const catchUp = () =>
+      void verifySession()
+        .then(sendPending)
+        .then(sendPendingVotes);
     catchUp();
     window.addEventListener("online", catchUp);
     return () => window.removeEventListener("online", catchUp);

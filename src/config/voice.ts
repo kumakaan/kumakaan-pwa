@@ -29,6 +29,10 @@ export const voicePhrases = {
   "send-refused": "Cet enregistrement n'a pas été accepté. Vous pouvez le refaire.",
   "no-mission": "Il n'y a plus de mission pour le moment. Revenez plus tard.",
   "judge-voice": "Écoutez cette voix, est-elle correcte ?",
+  /** Listen and judge (SIM-09): no voice to judge, end of the list, no connection. */
+  "judge-none": "Il n'y a pas de voix à écouter pour le moment. Revenez plus tard.",
+  "judge-thanks": "Merci, vous avez tout écouté.",
+  "judge-offline": "Pas de connexion. Essayez encore quand le réseau revient.",
   /** Said just before the browser asks for the microphone (MOB-08). */
   "allow-microphone": "Appuyez sur « Autoriser » pour que le téléphone entende votre voix.",
   /** Install on the home screen (MOB-07). */

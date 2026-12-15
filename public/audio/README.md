@@ -16,7 +16,7 @@ Le service worker garde tous ces fichiers sur le téléphone dès la première v
 
 ## Fichiers attendus
 
-Les mêmes 16 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke/`, soit 48 fichiers.
+Les mêmes 19 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke/`, soit 57 fichiers.
 
 | Fichier | Phrase |
 |---|---|
@@ -33,6 +33,9 @@ Les mêmes 16 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke
 | `too-quiet.mp3` | On vous entend mal. Parlez plus fort. |
 | `no-connection.mp3` | Pas de connexion, on enverra plus tard |
 | `judge-voice.mp3` | Écoutez cette voix, est-elle correcte ? |
+| `judge-none.mp3` | Il n'y a pas de voix à écouter pour le moment. Revenez plus tard. |
+| `judge-thanks.mp3` | Merci, vous avez tout écouté. |
+| `judge-offline.mp3` | Pas de connexion. Essayez encore quand le réseau revient. |
 | `allow-microphone.mp3` | Appuyez sur « Autoriser » pour que le téléphone entende votre voix. |
 | `install.mp3` | Ajoutez Kumakaan à l'écran d'accueil de votre téléphone. |
 | `challenger-invite.mp3` | Gagnez des points avec votre voix : créez votre compte. |
