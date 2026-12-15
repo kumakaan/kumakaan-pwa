@@ -1,58 +1,54 @@
 /*
- * Semantic colors, light then dark. Each "on-*" color is the text or icon
- * color drawn on top of the matching fill. Contrast ratios are checked
- * against WCAG AA (see README.md in this folder).
+ * Colors, light then dark. The whole app uses exactly THREE colors, the
+ * Guinean flag (green, yellow, red), plus neutrals (background, surface,
+ * text, muted text, border). Solid fills only, no color blends. Every
+ * semantic token below points to one of these; see README.md in this folder.
+ * Each "on-*" color is the text or icon color drawn on top of the matching
+ * fill. Contrast ratios are checked against WCAG AA (see README.md).
  */
 
 :root {
   color-scheme: light dark;
 
+  /* The three colors, identical in light and dark. */
+  --kk-green: #0a7a46;
+  --kk-yellow: #fcd116;
+  --kk-red: #ce1126;
+
+  /* Neutrals (not counted as colors). */
   --kk-background: #f6f3ec;
   --kk-surface: #ffffff;
   --kk-text: #1d1b16;
   --kk-text-muted: #5e594f;
   --kk-border: #8c8577;
-  --kk-focus: #1d1b16;
+  --kk-focus: var(--kk-text);
 
-  --kk-primary: #9c3d1a;
+  /* Main action. */
+  --kk-primary: var(--kk-green);
   --kk-on-primary: #ffffff;
   /* "Keep" and "yes" actions. */
-  --kk-success: #1e6b43;
+  --kk-success: var(--kk-green);
   --kk-on-success: #ffffff;
-  /* "Refuse" and "no" actions. */
-  --kk-danger: #b42318;
+  /* "Refuse" and "no" actions, errors. */
+  --kk-danger: var(--kk-red);
   --kk-on-danger: #ffffff;
 
-  /* One color per language, far apart in hue and lightness. */
-  --kk-pular: #1f4e9c;
+  /* One color per language. */
+  --kk-pular: var(--kk-green);
   --kk-on-pular: #ffffff;
-  --kk-soussou: #c27a00;
+  --kk-soussou: var(--kk-yellow);
   --kk-on-soussou: #1d1b16;
-  --kk-malinke: #a3195b;
+  --kk-malinke: var(--kk-red);
   --kk-on-malinke: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
+    /* Only the neutrals change: the three colors and their text stay. */
     --kk-background: #151411;
     --kk-surface: #201e1a;
     --kk-text: #eeeae1;
     --kk-text-muted: #aba597;
     --kk-border: #7a7466;
-    --kk-focus: #eeeae1;
-
-    --kk-primary: #f0956c;
-    --kk-on-primary: #1d1b16;
-    --kk-success: #6ccb95;
-    --kk-on-success: #1d1b16;
-    --kk-danger: #f7867a;
-    --kk-on-danger: #1d1b16;
-
-    --kk-pular: #7fb0ff;
-    --kk-on-pular: #1d1b16;
-    --kk-soussou: #f2c230;
-    --kk-on-soussou: #1d1b16;
-    --kk-malinke: #f27fb5;
-    --kk-on-malinke: #1d1b16;
   }
 }

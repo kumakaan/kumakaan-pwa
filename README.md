@@ -12,12 +12,12 @@ cp .env.example .env.local
 npm run dev
 ```
 
-L'app répond sur http://localhost:3002 (l'API est sur le port 3000, la plateforme web sur 3001).
+L'app répond sur http://localhost:4102 (l'API est sur le port 4100, la plateforme web sur 4101).
 
 | Commande | Rôle |
 |---|---|
-| `npm run dev` | Serveur de développement, port 3002 |
-| `npm run build` puis `npm run start` | Version de production, port 3002 |
+| `npm run dev` | Serveur de développement, port 4102 |
+| `npm run build` puis `npm run start` | Version de production, port 4102 |
 | `npm run typecheck` | Vérification des types |
 | `npm run lint` | ESLint |
 | `npm run api:types` | Régénère `src/lib/api/schema.d.ts` depuis `../api/openapi.json` |
@@ -29,7 +29,7 @@ Le service worker n'est enregistré qu'en production : pour tester le fonctionne
 
 | Variable | Rôle |
 |---|---|
-| `NEXT_PUBLIC_API_BASE_URL` | Adresse de l'API, sans `/api/v1` (par exemple `http://localhost:3000`) |
+| `NEXT_PUBLIC_API_BASE_URL` | Adresse de l'API, sans `/api/v1` (par exemple `http://localhost:4100`) |
 
 Une variable manquante arrête l'app au chargement avec un message qui la nomme (`src/config/env.ts`).
 
