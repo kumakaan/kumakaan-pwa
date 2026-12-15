@@ -3,33 +3,21 @@ import type { Mission } from "./missions";
 /** Stands in until a first batch of missions has been downloaded from the API (MOB-01). */
 export const demoMissions: readonly Omit<Mission, "fromApi">[] = [
   {
-    id: "demo-market",
-    imageUrl: "/missions/market.svg",
-    imageAlt: "Un étal de fruits au marché",
-    instruction: "Regardez l'image et dites ce que vous voyez au marché.",
+    id: "demo-chair",
+    imageUrl: "/missions/chaise.jpg",
+    imageAlt: "Une chaise en bois posée dans une pièce",
+    instruction: "Regardez l'image et dites ce que vous voyez.",
   },
   {
-    id: "demo-health",
-    imageUrl: "/missions/health.svg",
-    imageAlt: "Une croix de centre de santé",
-    instruction: "Regardez l'image et expliquez où vous allez quand vous êtes malade.",
+    id: "demo-rice",
+    imageUrl: "/missions/riz.jpg",
+    imageAlt: "Des grains de riz blancs, bruns et noirs",
+    instruction: "Regardez l'image et dites comment vous préparez le riz chez vous.",
   },
   {
-    id: "demo-transport",
-    imageUrl: "/missions/transport.svg",
-    imageAlt: "Un minibus",
-    instruction: "Regardez l'image et dites comment vous voyagez d'une ville à l'autre.",
-  },
-  {
-    id: "demo-farm",
-    imageUrl: "/missions/farm.svg",
-    imageAlt: "Une plante qui pousse dans un champ",
-    instruction: "Regardez l'image et dites ce que vous cultivez.",
-  },
-  {
-    id: "demo-home",
-    imageUrl: "/missions/home.svg",
-    imageAlt: "Une maison",
-    instruction: "Regardez l'image et présentez votre maison.",
+    id: "demo-face",
+    imageUrl: "/missions/visage.jpg",
+    imageAlt: "Un visage peint en gros plan, avec un léger sourire",
+    instruction: "Regardez le visage et dites ce que vous voyez dans son expression.",
   },
 ];

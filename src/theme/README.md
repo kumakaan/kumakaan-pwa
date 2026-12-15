@@ -25,14 +25,14 @@ Pour ne pas casser la règle :
 - Une nouvelle couleur de l'interface n'existe pas : choisir le vert, le jaune ou le rouge selon le sens ci-dessus, ou un neutre.
 - Les valeurs n'existent qu'à deux endroits : `colors.css` et `browser-colors.ts`. Aucune couleur écrite à la main ailleurs dans `src/`.
 - Un jeton (`--kk-primary`, `--kk-danger`...) pointe vers `--kk-green`, `--kk-yellow` ou `--kk-red`, jamais vers une valeur nouvelle.
-- Les illustrations de `public/missions/` suivent la même règle : les trois couleurs et les neutres, en aplats.
+- Les photos de `public/missions/` sont des contenus, pas des éléments d'interface : elles ne suivent pas la palette.
 - Pas de dégradé : chercher le mot anglais pour « dégradé » (`grad` + `ient`) dans `src/` et `public/` doit ne rien trouver.
 
 Contrastes vérifiés (WCAG AA : 4,5:1 pour le texte, 3:1 pour les éléments non textuels) : texte blanc sur vert 5,41, texte blanc sur rouge 5,63, texte sombre sur jaune 11,69. Fond sombre contre vert 3,41, jaune 12,52, rouge 3,27 ; fond clair contre vert 4,88, rouge 5,08. Point d'attention : le jaune sur le fond clair ne fait que 1,33:1, le bouton jaune est donc reconnu par son texte, pas par son contour.
 
 ## Changer une couleur
 
-Changer une des trois couleurs : modifier `--kk-green`, `--kk-yellow` ou `--kk-red` dans `colors.css` (un seul endroit, light et dark suivent), puis la valeur dans `browser-colors.ts` si c'est le vert, les illustrations de `public/missions/`, et `npm run icons`. Chaque couleur de fond `--kk-x` a sa couleur de texte `--kk-on-x` : revérifier les contrastes ci-dessus.
+Changer une des trois couleurs : modifier `--kk-green`, `--kk-yellow` ou `--kk-red` dans `colors.css` (un seul endroit, light et dark suivent), puis la valeur dans `browser-colors.ts` si c'est le vert, et `npm run icons`. Chaque couleur de fond `--kk-x` a sa couleur de texte `--kk-on-x` : revérifier les contrastes ci-dessus.
 
 ## Changer une taille
 
