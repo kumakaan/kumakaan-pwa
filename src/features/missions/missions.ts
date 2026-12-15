@@ -1,0 +1,136 @@
+/**
+ * Missions of the person: a batch downloaded from the API and kept in
+ * Dexie so the app works without a connection (MOB-01). The demo missions
+ * only stand in until a first batch has been downloaded.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { appConfig } from "@/config/app";
+import type { Language, LanguageId } from "@/config/languages";
+import { api, apiFileUrl } from "@/lib/api/client";
+import { db } from "@/lib/db/database";
+import { demoMissions } from "./demo-missions";
+
+export type Mission = {
+  id: string;
+  /** False for a demo mission: the API does not know it. */
+  fromApi: boolean;
+  imageUrl?: string;
+  /** What the picture shows, for screen readers. */
+  imageAlt: string;
+  /** Spoken instruction in the chosen language; missing for a demo mission. */
+  audioUrl?: string;
+  /** French instruction, read aloud when there is no audio. */
+  instruction: string;
+};
+
+export type MissionsState = {
+  status: "loading" | "ready" | "empty";
+  /** The mission to record now, when status is "ready". */
+  mission: Mission | null;
+  /** Goes to the next mission, and fetches a new batch after the last one. */
+  next: () => void;
+  /** Starts again from the missions still to record, for example to redo a refused one. */
+  reload: () => void;
+};
+
+const batchDownloadedKey = "kumakaan.batch-downloaded";
+const genericInstruction = "Regardez l'image et parlez.";
+const genericImageAlt = "Image de la mission";
+
+async function fetchBlob(path: string): Promise<Blob> {
+  const response = await fetch(apiFileUrl(path));
+  if (!response.ok) throw new Error(`Download failed: ${path}`);
+  return response.blob();
+}
+
+/** Downloads the next batch and keeps it in Dexie. Resolves quietly when the API cannot be reached. */
+async function downloadBatch(language: LanguageId): Promise<void> {
+  try {
+    const { data } = await api.GET("/api/v1/tasks", {
+      params: { query: { languageCode: language, limit: appConfig.missionBatchSize } },
+    });
+    if (!data) return;
+    const known = new Set([
+      ...(await db.prompt.toCollection().primaryKeys()),
+      ...(await db.recording.toArray()).map((recording) => recording.promptId),
+    ]);
+    for (const task of data.filter((item) => !known.has(item.id))) {
+      await db.prompt.put({
+        id: task.id,
+        language,
+        audio: task.audioUrl ? await fetchBlob(task.audioUrl) : undefined,
+        image: task.imageUrl ? await fetchBlob(task.imageUrl) : undefined,
+      });
+      localStorage.setItem(batchDownloadedKey, "yes");
+    }
+  } catch {
+    // No connection: the missions already on the phone are used.
+  }
+}
+
+/** Missions on the phone not recorded yet. Object urls created are added to `urls` so the caller can release them. */
+async function loadLocalMissions(language: LanguageId, urls: string[]): Promise<Mission[]> {
+  const recorded = new Set((await db.recording.toArray()).map((recording) => recording.promptId));
+  const rows = (await db.prompt.where("language").equals(language).toArray()).filter(
+    (row) => !recorded.has(row.id),
+  );
+  return rows.map((row) => {
+    const imageUrl = row.image ? URL.createObjectURL(row.image) : undefined;
+    const audioUrl = row.audio ? URL.createObjectURL(row.audio) : undefined;
+    urls.push(...[imageUrl, audioUrl].filter((url) => url !== undefined));
+    return {
+      id: row.id,
+      fromApi: true,
+      imageUrl,
+      imageAlt: genericImageAlt,
+      audioUrl,
+      instruction: genericInstruction,
+    };
+  });
+}
+
+export function useMissions(language: Language | null): MissionsState {
+  const [missions, setMissions] = useState<Mission[] | null>(null);
+  const [index, setIndex] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
+  const languageId = language?.id;
+
+  useEffect(() => {
+    if (!languageId) return;
+    let cancelled = false;
+    const urls: string[] = [];
+    void (async () => {
+      let local = await loadLocalMissions(languageId, urls);
+      if (local.length === 0) {
+        await downloadBatch(languageId);
+        local = await loadLocalMissions(languageId, urls);
+      } else if (local.length < appConfig.missionBatchSize / 2) {
+        // The next reload picks the new missions up.
+        void downloadBatch(languageId);
+      }
+      if (local.length === 0 && !localStorage.getItem(batchDownloadedKey)) {
+        local = demoMissions.map((demo) => ({ ...demo, fromApi: false }));
+      }
+      if (!cancelled) setMissions(local);
+    })();
+    return () => {
+      cancelled = true;
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [languageId, reloadKey]);
+
+  const reload = useCallback(() => {
+    setMissions(null);
+    setIndex(0);
+    setReloadKey((key) => key + 1);
+  }, []);
+
+  const next = useCallback(() => {
+    if (missions && index + 1 < missions.length) setIndex(index + 1);
+    else reload();
+  }, [missions, index, reload]);
+
+  if (!missions) return { status: "loading", mission: null, next, reload };
+  const mission = missions[index] ?? null;
+  return { status: mission ? "ready" : "empty", mission, next, reload };
+}

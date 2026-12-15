@@ -5,9 +5,23 @@
  */
 import createClient, { type Client } from "openapi-fetch";
 import { env } from "@/config/env";
+import { db } from "@/lib/db/database";
 import type { paths } from "./schema";
 
 export type ApiClient = Client<paths>;
 
-// TODO(MOB-03): attach the contributor credentials once the sending queue exists.
 export const api: ApiClient = createClient<paths>({ baseUrl: env.apiBaseUrl });
+
+// Every call carries the token the API gave this phone at registration.
+api.use({
+  async onRequest({ request }) {
+    const contributor = await db.contributor.toCollection().first();
+    if (contributor?.deviceToken) request.headers.set("X-Device-Token", contributor.deviceToken);
+    return request;
+  },
+});
+
+/** Absolute url of a file the API serves from a relative path (images, audios). */
+export function apiFileUrl(path: string): string {
+  return new URL(path, env.apiBaseUrl).toString();
+}

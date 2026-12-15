@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next } from "next/font/google";
 import { appConfig } from "@/config/app";
 import { browserColors } from "@/theme/browser-colors";
+import { SendOnReconnect } from "@/features/sync/send-on-reconnect";
 import { ServiceWorkerRegistration } from "./service-worker-registration";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans">
         {children}
         <ServiceWorkerRegistration />
+        <SendOnReconnect />
       </body>
     </html>
   );

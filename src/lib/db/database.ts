@@ -5,6 +5,7 @@
  * block below the last one: never edit a released version.
  */
 import { Dexie, type EntityTable } from "dexie";
+import type { LanguageId } from "@/config/languages";
 import type { components } from "@/lib/api/schema";
 
 type Schemas = components["schemas"];
@@ -13,27 +14,28 @@ export type ContributorRow = {
   /** Anonymous id created on the phone (SIM-04). */
   id: string;
   mode: "simple" | "challenger";
-  language: Schemas["Language"];
+  language: LanguageId;
   /** Challenger mode only (CHA-02). */
   phone?: string;
   email?: string;
-  region?: string;
+  region?: Schemas["Region"];
   ageRange?: Schemas["AgeRange"];
   gender?: Schemas["Gender"];
   consentVersion?: string;
   consentedAt?: string;
   /** Spoken "yes" kept as proof of consent (SIM-03). */
   consentAudio?: Blob;
+  /** Given once by the API at registration; missing while the registration waits for a connection. */
+  deviceToken?: string;
 };
 
+/** A mission of the downloaded batch, with its files kept for offline use (MOB-01). */
 export type PromptRow = {
   id: string;
-  type: Schemas["PromptType"];
-  theme: Schemas["Theme"];
-  text?: string;
-  imageUrl?: string;
+  language: LanguageId;
   /** Spoken instruction in the chosen language (SIM-05). */
-  instructionAudioUrl?: string;
+  audio?: Blob;
+  image?: Blob;
 };
 
 export type AssignmentRow = {
@@ -43,14 +45,21 @@ export type AssignmentRow = {
   expiresAt: string;
 };
 
-export type UploadStatus = "local" | "pending" | "sent";
+/**
+ * local: kept on the phone, not sent yet. pending: a sending was tried and
+ * will be tried again. sent: received by the API. refused: the API will
+ * never accept it, the person must redo it.
+ */
+export type UploadStatus = "local" | "pending" | "sent" | "refused";
 
 export type RecordingRow = {
   /** UUID created on the phone, so a resent recording is not doubled (MOB-05). */
   id: string;
-  promptId: string;
-  language: Schemas["Language"];
-  audio: Blob;
+  /** Missing for a demo mission, which the API does not know. */
+  promptId?: string;
+  language: LanguageId;
+  /** Removed once the API has received it. */
+  audio?: Blob;
   mimeType: string;
   durationMs: number;
   loudnessDb: number;
@@ -70,9 +79,9 @@ export type ValidationRow = {
 
 export type RewardEventRow = {
   id: string;
-  type: Schemas["RewardEventType"];
+  type: string;
   points: number;
-  status: Schemas["RewardStatus"];
+  status: string;
   recordingId?: string;
   validationId?: string;
   createdAt: string;
@@ -97,9 +106,14 @@ class KumakaanDatabase extends Dexie {
       validation: "id, recordingId",
       rewardEvent: "id, status",
     });
+    // Language codes changed from enum names to API codes: older rows could never be sent.
+    this.version(2)
+      .stores({ prompt: "id, language", recording: "id, promptId, uploadStatus, recordedAt" })
+      .upgrade(async (tx) => {
+        await tx.table("contributor").clear();
+        await tx.table("recording").clear();
+      });
   }
 }
 
-// TODO(MOB-01): fill prompt and assignment from the downloaded batch.
-// TODO(MOB-03): read and update recording.uploadStatus from the sending queue.
 export const db = new KumakaanDatabase();

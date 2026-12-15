@@ -4,15 +4,38 @@
  */
 
 export interface paths {
-    "/api/v1/health": {
+    "/api/v1/health/live": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Liveness check, including the database */
-        get: operations["HealthController_check"];
+        /**
+         * Sonde de vivacité
+         * @description Sonde de vivacité : le processus répond.
+         */
+        get: operations["live_api_v1_health_live_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sonde de disponibilité
+         * @description Sonde de disponibilité : PostgreSQL joignable, Redis joignable s'il est configuré.
+         */
+        get: operations["ready_api_v1_health_ready_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -30,8 +53,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Log in a web account (ADMIN or COLLABORATOR) */
-        post: operations["AuthController_login"];
+        /**
+         * Login
+         * @description Ouvre une session avec e-mail et mot de passe (10 tentatives par minute et par IP au plus).
+         */
+        post: operations["login_api_v1_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh
+         * @description Émet de nouveaux jetons à partir du jeton de rafraîchissement.
+         */
+        post: operations["refresh_api_v1_auth_refresh_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -45,8 +91,93 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Current web account */
-        get: operations["AuthController_me"];
+        /**
+         * Me
+         * @description Renvoie le profil et les permissions de l'utilisateur connecté.
+         */
+        get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Password
+         * @description Change le mot de passe de l'utilisateur connecté.
+         */
+        post: operations["change_password_api_v1_auth_change_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Languages
+         * @description Langues ouvertes à la collecte (écran d'accueil : un gros bouton de couleur par langue).
+         */
+        get: operations["list_languages_api_v1_languages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Profile Options
+         * @description Listes de choix (âge, genre, région, raisons d'un « non »…) avec leur icône et leur guide vocal.
+         */
+        get: operations["get_profile_options_api_v1_profile_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/languages/{code}/pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Language Pack
+         * @description Paquet hors connexion : guides vocaux de la langue et listes de choix, à garder sur le téléphone.
+         *
+         *     L'application le télécharge au premier lancement (ou en Wi-Fi), puis fonctionne sans réseau.
+         */
+        get: operations["get_language_pack_api_v1_languages__code__pack_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -65,154 +196,79 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Register a contributor and get a contributor token
-         * @description Idempotent on the phone UUID: replaying the call returns the existing profile, unchanged, with a new token.
+         * Register
+         * @description Première ouverture : langue + consentement (vocal ou bouton vert), le reste est facultatif.
+         *
+         *     Aucun nom, téléphone ni e-mail. Le jeton renvoyé n'est donné qu'une fois : le téléphone le garde et
+         *     l'envoie dans `X-Device-Token`.
          */
-        post: operations["ContributorsController_register"];
+        post: operations["register_api_v1_contributors_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/contributors/me": {
+    "/api/v1/me": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Profile of the authenticated contributor */
-        get: operations["ContributorsController_findMe"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update the profile or the consent */
-        patch: operations["ContributorsController_updateMe"];
-        trace?: never;
-    };
-    "/api/v1/prompts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List missions with their quota progress */
-        get: operations["PromptsController_findAll"];
-        put?: never;
-        /** Create a mission and its quota counters */
-        post: operations["PromptsController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/prompts/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one mission */
-        get: operations["PromptsController_findOne"];
+        /**
+         * Get Me
+         * @description Profil du téléphone.
+         */
+        get: operations["get_me_api_v1_me_get"];
         put?: never;
         post?: never;
         /**
-         * Delete a mission
-         * @description Refused (409) once recordings exist: archive it instead.
+         * Withdraw
+         * @description Retrait du consentement : toutes les voix sont supprimées du serveur et le jeton cesse de fonctionner.
          */
-        delete: operations["PromptsController_remove"];
+        delete: operations["withdraw_api_v1_me_delete"];
         options?: never;
         head?: never;
-        /** Update a mission, its quota or its status */
-        patch: operations["PromptsController_update"];
-        trace?: never;
-    };
-    "/api/v1/prompts/import/sentences": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Import TEXT missions from a CSV file */
-        post: operations["PromptsController_importSentences"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/prompts/import/images": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Import IMAGE missions from image files */
-        post: operations["PromptsController_importImages"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assignments/batch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Reserve a batch of missions to work offline (API-01 to API-04) */
-        post: operations["AssignmentsController_reserveBatch"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/recordings/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
         /**
-         * Upload a recording (API-06)
-         * @description Idempotent on the UUID generated by the phone: a replayed upload returns the stored recording.
+         * Update Me
+         * @description Modifie le profil (langue, âge, genre, région : tout se choisit par icônes).
          */
-        put: operations["RecordingsController_upload"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
+        patch: operations["update_me_api_v1_me_patch"];
         trace?: never;
     };
-    "/api/v1/recordings/mine": {
+    "/api/v1/me/consent-audio": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Recordings of the authenticated contributor */
-        get: operations["RecordingsController_findMine"];
+        get?: never;
+        put?: never;
+        /**
+         * Upload Consent Audio
+         * @description Conserve le « oui » dit à voix haute après l'explication vocale (preuve du consentement).
+         */
+        post: operations["upload_consent_audio_api_v1_me_consent_audio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Stats
+         * @description Compteurs à annoncer à voix haute (« Vous avez donné 12 phrases »).
+         */
+        get: operations["get_my_stats_api_v1_me_stats_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -221,15 +277,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/validations/queue": {
+    "/api/v1/tasks": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Recordings to listen to, in the contributor language (MOB-11) */
-        get: operations["ValidationsController_queue"];
+        /**
+         * List Tasks
+         * @description Prochaines consignes à enregistrer (à garder sur le téléphone pour travailler hors connexion).
+         *
+         *     Jamais une consigne déjà enregistrée par cette personne ; les moins fournies d'abord.
+         */
+        get: operations["list_tasks_api_v1_tasks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Recording
+         * @description Envoie une voix (multipart). Renvoyer le même `id` est sans risque : 200 « deja_recu », pas de doublon.
+         */
+        post: operations["upload_recording_api_v1_recordings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Status
+         * @description Au retour du réseau : quels éléments de la file locale le serveur a-t-il déjà ? (le téléphone les efface).
+         */
+        post: operations["sync_status_api_v1_sync_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/validation-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Validation Tasks
+         * @description Voix d'autres personnes à écouter puis juger d'un geste (oui / non).
+         */
+        get: operations["list_validation_tasks_api_v1_validation_tasks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recordings/{recording_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Recording Audio
+         * @description Audio d'une voix : pour son auteur, ou pour une écoute de validation dans la même langue.
+         */
+        get: operations["get_recording_audio_api_v1_recordings__recording_id__audio_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -248,25 +389,28 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Vote on a recording (MOB-11, MOB-12)
-         * @description Idempotent on the vote UUID generated by the phone: a replayed vote returns the stored one.
+         * Submit Validations
+         * @description Envoie un ou plusieurs avis (jusqu'à 100, créés hors connexion). Chaque avis a son propre résultat.
          */
-        post: operations["ValidationsController_vote"];
+        post: operations["submit_validations_api_v1_validations_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rewards/me": {
+    "/api/v1/admin/dashboard": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Points balance and history (MOB-13, MOB-15) */
-        get: operations["RewardsController_summary"];
+        /**
+         * Get Dashboard
+         * @description Heures collectées et validées par langue, et équilibre des voix (genre, âge, région).
+         */
+        get: operations["get_dashboard_api_v1_admin_dashboard_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -275,15 +419,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/stats": {
+    "/api/v1/admin/exports/dataset.csv": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Collected and validated hours by language, region, gender, age */
-        get: operations["StatsController_compute"];
+        /**
+         * Export Dataset
+         * @description Manifeste CSV du jeu de données (« ; », UTF-8) : une ligne par voix, chemin du fichier et profil du locuteur.
+         *
+         *     Les voix retirées ne sont jamais exportées. Chaque export est tracé au journal (Avertissement).
+         */
+        get: operations["export_dataset_api_v1_admin_exports_dataset_csv_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -292,15 +441,459 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/export/huggingface": {
+    "/api/v1/admin/languages": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Hugging Face dataset: validated audios and metadata.csv (zip) */
-        get: operations["ExportController_huggingFace"];
+        /**
+         * List Languages
+         * @description Toutes les langues, actives ou non.
+         */
+        get: operations["list_languages_api_v1_admin_languages_get"];
+        put?: never;
+        /**
+         * Create Language
+         * @description Ajoute une langue (code ISO 639-3, ex. « kpe » pour le kpelle).
+         */
+        post: operations["create_language_api_v1_admin_languages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/languages/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Language
+         * @description Modifie une langue ; `isActive: false` ferme la collecte sans rien supprimer.
+         */
+        patch: operations["update_language_api_v1_admin_languages__code__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/languages/{code}/voice-guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Voice Guides
+         * @description Guides vocaux enregistrés pour une langue.
+         */
+        get: operations["list_voice_guides_api_v1_admin_languages__code__voice_guides_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/languages/{code}/voice-guides/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Voice Guide
+         * @description Téléverse ou remplace un guide vocal (clés : voir `voiceGuideKeys` de GET /profile-options).
+         */
+        put: operations["put_voice_guide_api_v1_admin_languages__code__voice_guides__key__put"];
+        post?: never;
+        /**
+         * Delete Voice Guide
+         * @description Supprime un guide vocal.
+         */
+        delete: operations["delete_voice_guide_api_v1_admin_languages__code__voice_guides__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Prompts
+         * @description Consignes, filtrées et paginées.
+         */
+        get: operations["list_prompts_api_v1_admin_prompts_get"];
+        put?: never;
+        /**
+         * Create Prompt
+         * @description Crée une consigne en brouillon ; téléverser ensuite son audio (et son image pour « décrire une image »).
+         */
+        post: operations["create_prompt_api_v1_admin_prompts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prompts/{prompt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Prompt
+         * @description Détail d'une consigne.
+         */
+        get: operations["get_prompt_api_v1_admin_prompts__prompt_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Prompt
+         * @description Supprime une consigne qui n'a encore aucune voix.
+         */
+        delete: operations["delete_prompt_api_v1_admin_prompts__prompt_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Prompt
+         * @description Modifie une consigne.
+         */
+        patch: operations["update_prompt_api_v1_admin_prompts__prompt_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/prompts/{prompt_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload Prompt Audio
+         * @description Téléverse la consigne dite à voix haute (obligatoire pour publier).
+         */
+        put: operations["upload_prompt_audio_api_v1_admin_prompts__prompt_id__audio_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prompts/{prompt_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload Prompt Image
+         * @description Téléverse l'image à décrire (JPEG, PNG ou WebP).
+         */
+        put: operations["upload_prompt_image_api_v1_admin_prompts__prompt_id__image_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prompts/{prompt_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Prompt Status
+         * @description Publie (envoie sur les téléphones), dépublie ou archive une consigne.
+         */
+        post: operations["change_prompt_status_api_v1_admin_prompts__prompt_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Recordings
+         * @description Enregistrements reçus, les plus récents d'abord.
+         */
+        get: operations["list_recordings_api_v1_admin_recordings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/recordings/{recording_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Recording
+         * @description Détail d'un enregistrement.
+         */
+        get: operations["get_recording_api_v1_admin_recordings__recording_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Review Recording
+         * @description Contrôle d'un linguiste : statut final (prioritaire sur les votes), transcription, note.
+         */
+        patch: operations["review_recording_api_v1_admin_recordings__recording_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/recordings/{recording_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Recording Audio
+         * @description Écoute d'un enregistrement.
+         */
+        get: operations["get_recording_audio_api_v1_admin_recordings__recording_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contributors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Contributors
+         * @description Contributeurs (pseudonymes) et leur nombre d'enregistrements.
+         */
+        get: operations["list_contributors_api_v1_admin_contributors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Users
+         * @description Liste les comptes du back-office.
+         */
+        get: operations["list_users_api_v1_admin_users_get"];
+        put?: never;
+        /**
+         * Create User
+         * @description Crée un compte du back-office.
+         */
+        post: operations["create_user_api_v1_admin_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update User
+         * @description Modifie un compte (nom, rôle, activation).
+         */
+        patch: operations["update_user_api_v1_admin_users__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Roles
+         * @deprecated
+         * @description Liste les rôles et leurs ajustements bruts. Remplacée par `GET /admin/roles`, gardée pour le front existant.
+         */
+        get: operations["list_roles_api_v1_admin_users_roles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Permissions
+         * @description Liste le catalogue des permissions (lignes de la matrice).
+         */
+        get: operations["list_permissions_api_v1_admin_permissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Roles
+         * @description Liste les rôles avec leurs permissions effectives et par défaut (colonnes de la matrice).
+         */
+        get: operations["list_roles_api_v1_admin_roles_get"];
+        put?: never;
+        /**
+         * Create Role
+         * @description Crée un rôle personnalisé (ex. « Transcripteur », « Relecteur Pular »).
+         */
+        post: operations["create_role_api_v1_admin_roles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Role
+         * @description Lit un rôle.
+         */
+        get: operations["get_role_api_v1_admin_roles__role_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Role
+         * @description Supprime un rôle personnalisé qui n'a plus aucun compte.
+         */
+        delete: operations["delete_role_api_v1_admin_roles__role_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Role
+         * @description Modifie un rôle. `permissions` remplace toute la liste ; effet immédiat pour les comptes concernés.
+         */
+        patch: operations["update_role_api_v1_admin_roles__role_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/roles/{role_id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Role
+         * @description Rétablit les permissions par défaut du Linguiste ou de l'Analyste.
+         */
+        post: operations["reset_role_api_v1_admin_roles__role_id__reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Audit Logs
+         * @description Recherche dans le journal d'audit, des entrées les plus récentes aux plus anciennes.
+         */
+        get: operations["list_audit_logs_api_v1_admin_audit_logs_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -313,362 +906,1217 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        HealthResponseDto: {
-            /**
-             * @example ok
-             * @enum {string}
-             */
-            status: "ok";
-            /**
-             * @example up
-             * @enum {string}
-             */
-            database: "up";
-            /** @example 2026-12-15T10:00:00.000Z */
-            timestamp: string;
-        };
-        ErrorResponseDto: {
-            /** @example 400 */
-            statusCode: number;
-            /** @example Bad Request */
-            error: string;
-            /**
-             * @example [
-             *       "language must be one of the following values: PULAR"
-             *     ]
-             */
-            message: string | string[];
-            /** @example /api/v1/contributors */
-            path: string;
-            /** @example 2026-12-15T10:00:00.000Z */
-            timestamp: string;
-        };
-        LoginDto: {
-            /** @example admin@kumakaan.local */
-            email: string;
-            /** @example dev-admin-password */
-            password: string;
-        };
-        /** @enum {string} */
-        AdminRole: "ADMIN" | "COLLABORATOR";
-        AdminUserDto: {
-            /** Format: uuid */
-            id: string;
-            /** @example admin@kumakaan.local */
-            email: string;
-            role: components["schemas"]["AdminRole"];
-            /** @example Aissatou Bah */
-            displayName: string | null;
-        };
-        LoginResponseDto: {
-            /** @description JWT to send as "Authorization: Bearer <jwt>" */
-            accessToken: string;
-            /**
-             * @example Bearer
-             * @enum {string}
-             */
-            tokenType: "Bearer";
-            /**
-             * @description Token lifetime (JWT_EXPIRES_IN)
-             * @example 8h
-             */
-            expiresIn: string;
-            user: components["schemas"]["AdminUserDto"];
-        };
-        /** @enum {string} */
-        Language: "PULAR" | "SOUSSOU" | "MALINKE";
-        /** @enum {string} */
-        AgeRange: "AGE_18_24" | "AGE_25_34" | "AGE_35_49" | "AGE_50_PLUS";
-        /** @enum {string} */
-        Gender: "FEMALE" | "MALE";
-        RegisterContributorDto: {
-            /**
-             * Format: uuid
-             * @description Contributor id generated on the phone (MOB-03)
-             */
-            id: string;
-            language: components["schemas"]["Language"];
-            /** @example Conakry */
-            region: string;
-            ageRange: components["schemas"]["AgeRange"];
-            gender: components["schemas"]["Gender"];
-            /** @example 2026-12-01 */
-            consentVersion: string;
-            /**
-             * Format: date-time
-             * @description When the contributor accepted the consent (MOB-02)
-             */
-            consentedAt: string;
-        };
-        ContributorDto: {
-            /** Format: uuid */
-            id: string;
-            language: components["schemas"]["Language"];
-            /** @example Conakry */
-            region: string;
-            ageRange: components["schemas"]["AgeRange"];
-            gender: components["schemas"]["Gender"];
-            /** @example 2026-12-01 */
-            consentVersion: string;
-            /** Format: date-time */
-            consentedAt: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        ContributorSessionDto: {
-            /** @description Contributor JWT (role CONTRIBUTOR), to send as "Authorization: Bearer <jwt>" */
-            accessToken: string;
-            /**
-             * @example Bearer
-             * @enum {string}
-             */
-            tokenType: "Bearer";
-            /**
-             * @description Token lifetime (CONTRIBUTOR_JWT_EXPIRES_IN)
-             * @example 365d
-             */
-            expiresIn: string;
-            contributor: components["schemas"]["ContributorDto"];
-        };
-        UpdateContributorDto: {
-            language?: components["schemas"]["Language"];
-            /** @example Conakry */
-            region?: string;
-            ageRange?: components["schemas"]["AgeRange"];
-            gender?: components["schemas"]["Gender"];
-            /** @example 2026-12-01 */
-            consentVersion?: string;
-            /**
-             * Format: date-time
-             * @description When the contributor accepted the consent (MOB-02)
-             */
-            consentedAt?: string;
-        };
-        /** @enum {string} */
-        PromptType: "TEXT" | "IMAGE";
-        /** @enum {string} */
-        Theme: "HEALTH" | "MARKET" | "TRANSPORT" | "AGRICULTURE";
-        /** @enum {string} */
-        PromptStatus: "DRAFT" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
-        PromptLanguageProgressDto: {
-            language: components["schemas"]["Language"];
-            /** @example 2 */
-            count: number;
-        };
-        PromptDto: {
-            /** Format: uuid */
-            id: string;
-            type: components["schemas"]["PromptType"];
-            theme: components["schemas"]["Theme"];
-            text: string | null;
-            imageKey: string | null;
-            /** @example 5 */
-            quotaPerLanguage: number;
-            status: components["schemas"]["PromptStatus"];
-            /** Format: uuid */
-            campaignId: string | null;
-            progress: components["schemas"]["PromptLanguageProgressDto"][];
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        CreatePromptDto: {
-            type: components["schemas"]["PromptType"];
-            theme: components["schemas"]["Theme"];
-            /**
-             * @description French sentence to say. Required when type is TEXT.
-             * @example Où se trouve le centre de santé le plus proche ?
-             */
-            text?: string;
-            /**
-             * @description Storage key of the image. Required when type is IMAGE.
-             * @example prompts/images/market-01.jpg
-             */
-            imageKey?: string;
-            /**
-             * @description Target number of voices for each language (API-01)
-             * @default 5
-             */
-            quotaPerLanguage: number;
-            /** @default ACTIVE */
-            status: components["schemas"]["PromptStatus"];
-            /** Format: uuid */
-            campaignId?: string;
-        };
-        UpdatePromptDto: {
-            type?: components["schemas"]["PromptType"];
-            theme?: components["schemas"]["Theme"];
-            /**
-             * @description French sentence to say. Required when type is TEXT.
-             * @example Où se trouve le centre de santé le plus proche ?
-             */
-            text?: string;
-            /**
-             * @description Storage key of the image. Required when type is IMAGE.
-             * @example prompts/images/market-01.jpg
-             */
-            imageKey?: string;
-            /**
-             * @description Target number of voices for each language (API-01)
-             * @default 5
-             */
-            quotaPerLanguage: number;
-            /** @default ACTIVE */
-            status: components["schemas"]["PromptStatus"];
-            /** Format: uuid */
-            campaignId?: string;
-        };
-        ImportResultDto: {
-            /**
-             * @description Missions created by the import
-             * @example 120
-             */
-            created: number;
-        };
-        AssignedMissionDto: {
-            /** Format: uuid */
-            assignmentId: string;
-            /** Format: uuid */
-            promptId: string;
-            type: components["schemas"]["PromptType"];
-            theme: components["schemas"]["Theme"];
-            language: components["schemas"]["Language"];
-            text: string | null;
-            /** @description URL of the image to describe, for IMAGE missions */
-            imageUrl: string | null;
-        };
-        AssignmentBatchDto: {
-            /**
-             * Format: date-time
-             * @description End of the reservation (API-03)
-             */
-            expiresAt: string;
-            missions: components["schemas"]["AssignedMissionDto"][];
-        };
-        /** @enum {string} */
-        RecordingStatus: "RECEIVED" | "VALIDATED" | "REJECTED";
-        RecordingDto: {
-            /**
-             * Format: uuid
-             * @description UUID generated on the phone
-             */
-            id: string;
-            /** Format: uuid */
-            promptId: string;
-            language: components["schemas"]["Language"];
-            /** @example audio/ogg */
-            mimeType: string;
-            /** @example 48213 */
-            sizeBytes: number;
-            /** @example 4200 */
-            durationMs: number;
-            /** @example -23.5 */
-            loudnessDb: number | null;
-            status: components["schemas"]["RecordingStatus"];
-            /** Format: date-time */
-            recordedAt: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        ValidationQueueItemDto: {
-            /** Format: uuid */
-            recordingId: string;
-            language: components["schemas"]["Language"];
-            /** @example 4200 */
-            durationMs: number;
-            /** @description URL of the audio file to listen to */
-            audioUrl: string;
-            promptType: components["schemas"]["PromptType"];
-            /** @description Sentence the contributor had to say (TEXT missions) */
-            promptText: string | null;
-            /** @description Image the contributor had to describe (IMAGE missions) */
-            promptImageUrl: string | null;
-        };
         /**
-         * @description Required when isApproved is false (MOB-12)
+         * AgeRange
+         * @description Tranche d'âge (majeurs uniquement : les mineurs exigent un consentement parental, non géré en V1).
          * @enum {string}
          */
-        RejectionReason: "NOISE" | "WRONG_SENTENCE" | "CUT";
-        CreateValidationDto: {
+        AgeRange: "18_24" | "25_34" | "35_49" | "50_64" | "65_plus";
+        /**
+         * AuditLogOut
+         * @description Entrée du journal d'audit.
+         */
+        AuditLogOut: {
+            /** Id */
+            id: string;
             /**
-             * Format: uuid
-             * @description Vote id generated on the phone, makes the call idempotent
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Actor */
+            actor: string;
+            /** Action */
+            action: string;
+            /** Module */
+            module: string;
+            /** Resource */
+            resource?: string | null;
+            /** Result */
+            result: string;
+            /** Level */
+            level: string;
+            /** Ipaddress */
+            ipAddress?: string | null;
+            /**
+             * Details
+             * @default {}
+             */
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        /** Body_put_voice_guide_api_v1_admin_languages__code__voice_guides__key__put */
+        Body_put_voice_guide_api_v1_admin_languages__code__voice_guides__key__put: {
+            /**
+             * File
+             * @description Phrase dite par un locuteur natif.
+             */
+            file: string;
+            /** Transcript */
+            transcript?: string | null;
+        };
+        /** Body_upload_consent_audio_api_v1_me_consent_audio_post */
+        Body_upload_consent_audio_api_v1_me_consent_audio_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_upload_prompt_audio_api_v1_admin_prompts__prompt_id__audio_put */
+        Body_upload_prompt_audio_api_v1_admin_prompts__prompt_id__audio_put: {
+            /** File */
+            file: string;
+        };
+        /** Body_upload_prompt_image_api_v1_admin_prompts__prompt_id__image_put */
+        Body_upload_prompt_image_api_v1_admin_prompts__prompt_id__image_put: {
+            /** File */
+            file: string;
+        };
+        /** Body_upload_recording_api_v1_recordings_post */
+        Body_upload_recording_api_v1_recordings_post: {
+            /**
+             * File
+             * @description Audio : WAV, OGG, WebM, MP3, M4A, 3GP, AMR ou FLAC.
+             */
+            file: string;
+            /**
+             * Id
+             * @description UUID créé par le téléphone (clé d'idempotence).
              */
             id: string;
-            /** Format: uuid */
-            recordingId: string;
-            /** @description true when the recording is good */
-            isApproved: boolean;
-            /** @description Required when isApproved is false (MOB-12) */
-            rejectionReason?: components["schemas"]["RejectionReason"];
+            /** Durationms */
+            durationMs: number;
+            /**
+             * Recordedat
+             * Format: date-time
+             * @description Heure du téléphone (ISO 8601).
+             */
+            recordedAt: string;
+            /** Promptid */
+            promptId?: string | null;
+            /** Languagecode */
+            languageCode?: string | null;
+            /**
+             * Checksumsha256
+             * @description Empreinte calculée par le téléphone (contrôle d'intégrité).
+             */
+            checksumSha256?: string | null;
         };
-        ValidationDto: {
-            /** Format: uuid */
+        /**
+         * ConsentIn
+         * @description Consentement donné après écoute de l'explication vocale.
+         */
+        ConsentIn: {
+            /**
+             * Accepted
+             * @description Doit valoir true : sans consentement, aucune voix n'est collectée.
+             */
+            accepted: boolean;
+            method: components["schemas"]["ConsentMethod"];
+            /**
+             * Version
+             * @description Version de l'explication écoutée (voir le paquet de langue).
+             */
+            version: string;
+        };
+        /**
+         * ConsentMethod
+         * @description Façon dont le consentement a été donné, après écoute de l'explication vocale.
+         * @enum {string}
+         */
+        ConsentMethod: "vocal" | "bouton";
+        /**
+         * ContentStatus
+         * @description Statuts de publication d'une consigne (seules les consignes publiées partent sur les téléphones).
+         * @enum {string}
+         */
+        ContentStatus: "Brouillon" | "Publié" | "Dépublié" | "Archivé";
+        /**
+         * ContributorAdminOut
+         * @description Contributeur vu par le back-office.
+         */
+        ContributorAdminOut: {
+            /** Id */
             id: string;
-            /** Format: uuid */
-            recordingId: string;
-            isApproved: boolean;
-            rejectionReason: components["schemas"]["RejectionReason"] | null;
-            /** Format: date-time */
+            /** Languagecode */
+            languageCode: string;
+            ageRange: components["schemas"]["AgeRange"] | null;
+            gender: components["schemas"]["Gender"] | null;
+            region: components["schemas"]["Region"] | null;
+            /** Dialect */
+            dialect: string | null;
+            consentMethod: components["schemas"]["ConsentMethod"];
+            /** Consentversion */
+            consentVersion: string;
+            /**
+             * Consentgivenat
+             * Format: date-time
+             */
+            consentGivenAt: string;
+            /**
+             * Hasconsentaudio
+             * @default false
+             */
+            hasConsentAudio: boolean;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Isactive */
+            isActive: boolean;
+            /** Withdrawnat */
+            withdrawnAt: string | null;
+            /** Lastseenat */
+            lastSeenAt: string | null;
+            /** Appversion */
+            appVersion: string | null;
+            /**
+             * Recordingscount
+             * @default 0
+             */
+            recordingsCount: number;
+        };
+        /**
+         * ContributorOut
+         * @description Profil pseudonyme du contributeur.
+         */
+        ContributorOut: {
+            /** Id */
+            id: string;
+            /** Languagecode */
+            languageCode: string;
+            ageRange: components["schemas"]["AgeRange"] | null;
+            gender: components["schemas"]["Gender"] | null;
+            region: components["schemas"]["Region"] | null;
+            /** Dialect */
+            dialect: string | null;
+            consentMethod: components["schemas"]["ConsentMethod"];
+            /** Consentversion */
+            consentVersion: string;
+            /**
+             * Consentgivenat
+             * Format: date-time
+             */
+            consentGivenAt: string;
+            /**
+             * Hasconsentaudio
+             * @default false
+             */
+            hasConsentAudio: boolean;
+            /**
+             * Createdat
+             * Format: date-time
+             */
             createdAt: string;
         };
-        /** @enum {string} */
-        RewardEventType: "RECORDING_VALIDATED" | "VALIDATION_DONE" | "STREAK_BONUS";
-        /** @enum {string} */
-        RewardStatus: "PENDING" | "CONFIRMED";
-        RewardEventDto: {
-            /** Format: uuid */
+        /**
+         * ContributorRegister
+         * @description Première ouverture de l'application. Seuls la langue et le consentement sont obligatoires.
+         */
+        ContributorRegister: {
+            /**
+             * Languagecode
+             * @example fuf
+             */
+            languageCode: string;
+            consent: components["schemas"]["ConsentIn"];
+            ageRange?: components["schemas"]["AgeRange"] | null;
+            gender?: components["schemas"]["Gender"] | null;
+            region?: components["schemas"]["Region"] | null;
+            /** Dialect */
+            dialect?: string | null;
+            /** Appversion */
+            appVersion?: string | null;
+        };
+        /**
+         * ContributorStatsOut
+         * @description Compteurs annoncés à voix haute (« Vous avez donné 12 phrases, merci »).
+         */
+        ContributorStatsOut: {
+            /** Recordings */
+            recordings: number;
+            /** Recordingsvalidated */
+            recordingsValidated: number;
+            /** Recordingspending */
+            recordingsPending: number;
+            /** Minutesrecorded */
+            minutesRecorded: number;
+            /** Validationsgiven */
+            validationsGiven: number;
+        };
+        /**
+         * ContributorUpdate
+         * @description Modification du profil (par icônes).
+         */
+        ContributorUpdate: {
+            /** Languagecode */
+            languageCode?: string | null;
+            ageRange?: components["schemas"]["AgeRange"] | null;
+            gender?: components["schemas"]["Gender"] | null;
+            region?: components["schemas"]["Region"] | null;
+            /** Dialect */
+            dialect?: string | null;
+            /** Appversion */
+            appVersion?: string | null;
+        };
+        /**
+         * DashboardOut
+         * @description Vue d'ensemble : volumes et équilibre des voix (âge, genre, région).
+         */
+        DashboardOut: {
+            /** Contributors */
+            contributors: number;
+            /** Recordings */
+            recordings: number;
+            /** Recordingspending */
+            recordingsPending: number;
+            /** Recordingsvalidated */
+            recordingsValidated: number;
+            /** Recordingsrejected */
+            recordingsRejected: number;
+            /** Hoursrecorded */
+            hoursRecorded: number;
+            /** Hoursvalidated */
+            hoursValidated: number;
+            /** Validations */
+            validations: number;
+            /** Languages */
+            languages: components["schemas"]["LanguageStats"][];
+            /**
+             * Bygender
+             * @description Enregistrements par genre du locuteur (« inconnu » si non dit).
+             */
+            byGender: {
+                [key: string]: number;
+            };
+            /** Byagerange */
+            byAgeRange: {
+                [key: string]: number;
+            };
+            /** Byregion */
+            byRegion: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * ErrorDetail
+         * @description Contenu d'une erreur renvoyée par l'API.
+         */
+        ErrorDetail: {
+            /**
+             * Code
+             * @description Code d'erreur stable, exploitable par le frontend.
+             * @example ressource_introuvable
+             */
+            code: string;
+            /**
+             * Message
+             * @description Message en français, affichable à l'utilisateur.
+             * @example Ressource introuvable.
+             */
+            message: string;
+            /**
+             * Details
+             * @description Informations complémentaires (par exemple les champs invalides d'une 422).
+             */
+            details?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Correlation Id
+             * @description Identifiant de corrélation, identique à l'en-tête X-Correlation-ID de la réponse.
+             * @example 9bdfe3df2433431ab95dd32e4a560b39
+             */
+            correlation_id?: string | null;
+        };
+        /**
+         * ErrorResponse
+         * @description Format commun de toutes les réponses d'erreur de l'API.
+         */
+        ErrorResponse: {
+            error: components["schemas"]["ErrorDetail"];
+        };
+        /**
+         * Gender
+         * @description Genre déclaré (facultatif).
+         * @enum {string}
+         */
+        Gender: "femme" | "homme" | "non_precise";
+        /**
+         * LanguageAdminOut
+         * @description Langue vue par le back-office.
+         */
+        LanguageAdminOut: {
+            /**
+             * Code
+             * @example fuf
+             */
+            code: string;
+            /**
+             * Name
+             * @example Pular
+             */
+            name: string;
+            /**
+             * Nativename
+             * @example Pulaar
+             */
+            nativeName: string;
+            /**
+             * Color
+             * @example #2E7D32
+             */
+            color: string;
+            /** Isactive */
+            isActive: boolean;
+            /** Sortorder */
+            sortOrder: number;
+        };
+        /**
+         * LanguageCreate
+         * @description Ajout d'une langue (code ISO 639-3).
+         */
+        LanguageCreate: {
+            /**
+             * Code
+             * @example kpe
+             */
+            code: string;
+            /** Name */
+            name: string;
+            /** Nativename */
+            nativeName: string;
+            /**
+             * Color
+             * @default #2E7D32
+             */
+            color: string;
+            /**
+             * Isactive
+             * @default true
+             */
+            isActive: boolean;
+            /**
+             * Sortorder
+             * @default 0
+             */
+            sortOrder: number;
+        };
+        /**
+         * LanguageOut
+         * @description Langue proposée sur l'écran d'accueil (un gros bouton de couleur par langue).
+         */
+        LanguageOut: {
+            /**
+             * Code
+             * @example fuf
+             */
+            code: string;
+            /**
+             * Name
+             * @example Pular
+             */
+            name: string;
+            /**
+             * Nativename
+             * @example Pulaar
+             */
+            nativeName: string;
+            /**
+             * Color
+             * @example #2E7D32
+             */
+            color: string;
+        };
+        /**
+         * LanguagePackOut
+         * @description Paquet hors connexion d'une langue : à télécharger une fois en Wi-Fi, puis tout fonctionne sans réseau.
+         */
+        LanguagePackOut: {
+            language: components["schemas"]["LanguageOut"];
+            /**
+             * Voiceguides
+             * @description Clé du guide vocal → URL du fichier audio.
+             */
+            voiceGuides: {
+                [key: string]: string;
+            };
+            /**
+             * Missingvoiceguides
+             * @description Guides pas encore enregistrés : l'application affiche l'icône seule.
+             */
+            missingVoiceGuides: string[];
+            options: components["schemas"]["ProfileOptionsOut"];
+            /** Consentversion */
+            consentVersion: string;
+        };
+        /**
+         * LanguageStats
+         * @description Avancement d'une langue.
+         */
+        LanguageStats: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Contributors */
+            contributors: number;
+            /** Recordings */
+            recordings: number;
+            /** Recordingsvalidated */
+            recordingsValidated: number;
+            /** Hoursrecorded */
+            hoursRecorded: number;
+            /** Hoursvalidated */
+            hoursValidated: number;
+            /** Promptspublished */
+            promptsPublished: number;
+        };
+        /**
+         * LanguageUpdate
+         * @description Modification partielle d'une langue.
+         */
+        LanguageUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Nativename */
+            nativeName?: string | null;
+            /** Color */
+            color?: string | null;
+            /** Isactive */
+            isActive?: boolean | null;
+            /** Sortorder */
+            sortOrder?: number | null;
+        };
+        /**
+         * LoginRequest
+         * @description Identifiants de connexion.
+         */
+        LoginRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * MeOut
+         * @description Profil de l'utilisateur connecté, avec ses permissions (le frontend masque les menus en fonction).
+         */
+        MeOut: {
+            /** Id */
             id: string;
-            type: components["schemas"]["RewardEventType"];
-            /** @example 10 */
-            points: number;
-            status: components["schemas"]["RewardStatus"];
-            /** Format: uuid */
-            recordingId: string | null;
-            /** Format: uuid */
-            validationId: string | null;
-            /** Format: date-time */
+            /** Email */
+            email: string;
+            /** Fullname */
+            fullName: string;
+            /** Role */
+            role: string;
+            /** Isactive */
+            isActive: boolean;
+            /** Lastloginat */
+            lastLoginAt?: string | null;
+            /**
+             * Permissions
+             * @default []
+             */
+            permissions: string[];
+        };
+        /**
+         * Message
+         * @description Réponse textuelle simple (confirmation affichable telle quelle).
+         */
+        Message: {
+            /** Message */
+            message: string;
+        };
+        /**
+         * Option
+         * @description Choix affiché par une icône et annoncé par un guide vocal.
+         */
+        Option: {
+            /**
+             * Code
+             * @description Valeur à renvoyer à l'API.
+             * @example femme
+             */
+            code: string;
+            /**
+             * Label
+             * @description Libellé français (back-office, accessibilité).
+             * @example Femme
+             */
+            label: string;
+            /**
+             * Icon
+             * @description Clé d'icône côté application.
+             * @example genre-femme
+             */
+            icon: string;
+            /**
+             * Voiceguidekey
+             * @description Clé du guide vocal qui annonce ce choix.
+             */
+            voiceGuideKey?: string | null;
+        };
+        /** Page[AuditLogOut] */
+        Page_AuditLogOut_: {
+            /** Items */
+            items: components["schemas"]["AuditLogOut"][];
+            /**
+             * Total
+             * @description Nombre total d'éléments, toutes pages confondues.
+             */
+            total: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Limit
+             * @default 12
+             */
+            limit: number;
+        };
+        /** Page[ContributorAdminOut] */
+        Page_ContributorAdminOut_: {
+            /** Items */
+            items: components["schemas"]["ContributorAdminOut"][];
+            /**
+             * Total
+             * @description Nombre total d'éléments, toutes pages confondues.
+             */
+            total: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Limit
+             * @default 12
+             */
+            limit: number;
+        };
+        /** Page[PromptOut] */
+        Page_PromptOut_: {
+            /** Items */
+            items: components["schemas"]["PromptOut"][];
+            /**
+             * Total
+             * @description Nombre total d'éléments, toutes pages confondues.
+             */
+            total: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Limit
+             * @default 12
+             */
+            limit: number;
+        };
+        /** Page[RecordingAdminOut] */
+        Page_RecordingAdminOut_: {
+            /** Items */
+            items: components["schemas"]["RecordingAdminOut"][];
+            /**
+             * Total
+             * @description Nombre total d'éléments, toutes pages confondues.
+             */
+            total: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Limit
+             * @default 12
+             */
+            limit: number;
+        };
+        /** Page[UserOut] */
+        Page_UserOut_: {
+            /** Items */
+            items: components["schemas"]["UserOut"][];
+            /**
+             * Total
+             * @description Nombre total d'éléments, toutes pages confondues.
+             */
+            total: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Limit
+             * @default 12
+             */
+            limit: number;
+        };
+        /**
+         * PasswordChange
+         * @description Changement de mot de passe par son titulaire.
+         */
+        PasswordChange: {
+            /** Currentpassword */
+            currentPassword: string;
+            /** Newpassword */
+            newPassword: string;
+        };
+        /**
+         * PermissionOut
+         * @description Permission du catalogue, telle qu'affichée dans la matrice « Rôles et permissions ».
+         */
+        PermissionOut: {
+            /**
+             * Code
+             * @description Valeur vérifiée par l'API, ex. « news:publish ».
+             */
+            code: string;
+            /**
+             * Group
+             * @description Regroupement à l'écran : Général, Contenus du site, Données personnelles…
+             */
+            group: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /**
+             * Sensitive
+             * @description Donne accès à des données personnelles ou à l'administration.
+             */
+            sensitive: boolean;
+            /**
+             * Reserved
+             * @description Réservée au Super-administrateur : case non cochable pour les autres rôles.
+             */
+            reserved: boolean;
+        };
+        /**
+         * ProfileOptionsOut
+         * @description Toutes les listes de choix de l'application : rien n'est à saisir au clavier.
+         */
+        ProfileOptionsOut: {
+            /** Ageranges */
+            ageRanges: components["schemas"]["Option"][];
+            /** Genders */
+            genders: components["schemas"]["Option"][];
+            /** Regions */
+            regions: components["schemas"]["Option"][];
+            /** Consentmethods */
+            consentMethods: components["schemas"]["Option"][];
+            /** Rejectionreasons */
+            rejectionReasons: components["schemas"]["Option"][];
+            /** Promptkinds */
+            promptKinds: components["schemas"]["Option"][];
+            /** Themes */
+            themes: components["schemas"]["Option"][];
+            /**
+             * Voiceguidekeys
+             * @description Clés des guides vocaux attendus, et ce qu'ils disent.
+             */
+            voiceGuideKeys: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * PromptCreate
+         * @description Création d'une consigne (l'audio et l'image se téléversent ensuite).
+         */
+        PromptCreate: {
+            /** Languagecode */
+            languageCode: string;
+            kind: components["schemas"]["PromptKind"];
+            /**
+             * Theme
+             * @enum {string}
+             */
+            theme: "salutations" | "famille" | "sante" | "agriculture" | "commerce" | "nombres" | "vie_quotidienne" | "education" | "meteo" | "contes";
+            /** Textnative */
+            textNative?: string | null;
+            /** Textfr */
+            textFr?: string | null;
+            /**
+             * Targetrecordings
+             * @default 50
+             */
+            targetRecordings: number;
+        };
+        /**
+         * PromptKind
+         * @description Type de consigne : aucune ne demande de savoir lire.
+         * @enum {string}
+         */
+        PromptKind: "ecouter_repeter" | "decrire_image" | "repondre_question" | "parole_libre";
+        /**
+         * PromptOut
+         * @description Consigne vue par le back-office.
+         */
+        PromptOut: {
+            /** Id */
+            id: string;
+            /** Languagecode */
+            languageCode: string;
+            kind: components["schemas"]["PromptKind"];
+            /** Theme */
+            theme: string;
+            /**
+             * Audiourl
+             * @description Consigne dite à voix haute.
+             */
+            audioUrl: string | null;
+            /** Imageurl */
+            imageUrl?: string | null;
+            /** Textnative */
+            textNative: string | null;
+            /** Textfr */
+            textFr: string | null;
+            /** Targetrecordings */
+            targetRecordings: number;
+            /** Recordingscount */
+            recordingsCount: number;
+            status: components["schemas"]["ContentStatus"];
+            /**
+             * Createdat
+             * Format: date-time
+             */
             createdAt: string;
-            /** Format: date-time */
-            confirmedAt: string | null;
-        };
-        RewardsSummaryDto: {
             /**
-             * @description Points confirmed by the server
-             * @example 120
+             * Updatedat
+             * Format: date-time
              */
-            confirmedPoints: number;
-            /**
-             * @description Points waiting for confirmation
-             * @example 20
-             */
-            pendingPoints: number;
-            events: components["schemas"]["RewardEventDto"][];
+            updatedAt: string;
         };
-        StatsBucketDto: {
+        /**
+         * PromptUpdate
+         * @description Modification partielle d'une consigne.
+         */
+        PromptUpdate: {
+            kind?: components["schemas"]["PromptKind"] | null;
+            /** Theme */
+            theme?: ("salutations" | "famille" | "sante" | "agriculture" | "commerce" | "nombres" | "vie_quotidienne" | "education" | "meteo" | "contes") | null;
+            /** Textnative */
+            textNative?: string | null;
+            /** Textfr */
+            textFr?: string | null;
+            /** Targetrecordings */
+            targetRecordings?: number | null;
+        };
+        /**
+         * RecordingAdminOut
+         * @description Enregistrement vu par le back-office.
+         */
+        RecordingAdminOut: {
+            /** Id */
+            id: string;
+            /** Contributorid */
+            contributorId: string;
+            /** Promptid */
+            promptId: string | null;
+            /** Languagecode */
+            languageCode: string;
+            status: components["schemas"]["RecordingStatus"];
+            /** Mimetype */
+            mimeType: string;
+            /** Sizebytes */
+            sizeBytes: number;
+            /** Durationms */
+            durationMs: number;
             /**
-             * @description Value of the dimension (language, region, gender, age range)
-             * @example PULAR
+             * Recordedat
+             * Format: date-time
+             */
+            recordedAt: string;
+            /**
+             * Receivedat
+             * Format: date-time
+             */
+            receivedAt: string;
+            /** Speakeragerange */
+            speakerAgeRange: string | null;
+            /** Speakergender */
+            speakerGender: string | null;
+            /** Speakerregion */
+            speakerRegion: string | null;
+            /** Speakerdialect */
+            speakerDialect: string | null;
+            /** Votesyes */
+            votesYes: number;
+            /** Votesno */
+            votesNo: number;
+            /** Transcription */
+            transcription: string | null;
+            /** Reviewedat */
+            reviewedAt: string | null;
+            /** Reviewnote */
+            reviewNote: string | null;
+        };
+        /**
+         * RecordingReceipt
+         * @description Accusé de réception d'un enregistrement : le téléphone peut supprimer sa copie locale.
+         */
+        RecordingReceipt: {
+            /** Id */
+            id: string;
+            result: components["schemas"]["SyncResult"];
+            status: components["schemas"]["RecordingStatus"];
+            /**
+             * Receivedat
+             * Format: date-time
+             */
+            receivedAt: string;
+        };
+        /**
+         * RecordingReview
+         * @description Contrôle par un linguiste : statut final et/ou transcription.
+         */
+        RecordingReview: {
+            /** @description valide ou rejete (prioritaire sur les votes). */
+            status?: components["schemas"]["RecordingStatus"] | null;
+            /** Transcription */
+            transcription?: string | null;
+            /** Reviewnote */
+            reviewNote?: string | null;
+        };
+        /**
+         * RecordingStatus
+         * @description Cycle de vie d'un enregistrement.
+         * @enum {string}
+         */
+        RecordingStatus: "en_attente" | "valide" | "rejete" | "retire";
+        /**
+         * RefreshRequest
+         * @description Demande de renouvellement du jeton d'accès.
+         */
+        RefreshRequest: {
+            /** Refreshtoken */
+            refreshToken: string;
+        };
+        /**
+         * Region
+         * @description Région naturelle de Guinée où la personne a grandi (variations de prononciation).
+         * @enum {string}
+         */
+        Region: "conakry" | "basse_guinee" | "moyenne_guinee" | "haute_guinee" | "guinee_forestiere" | "diaspora";
+        /**
+         * RegistrationOut
+         * @description Réponse à l'inscription : le jeton n'est donné qu'une fois, le téléphone le garde.
+         */
+        RegistrationOut: {
+            contributor: components["schemas"]["ContributorOut"];
+            /**
+             * Devicetoken
+             * @description À envoyer dans l'en-tête X-Device-Token de chaque requête.
+             */
+            deviceToken: string;
+        };
+        /**
+         * RejectionReason
+         * @description Raison d'un « non », choisie par icône.
+         * @enum {string}
+         */
+        RejectionReason: "bruit" | "mauvaise_langue" | "silence" | "incomprehensible" | "consigne_non_respectee" | "autre";
+        /**
+         * RoleCreate
+         * @description Création d'un rôle personnalisé.
+         */
+        RoleCreate: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Permissions */
+            permissions?: string[];
+        };
+        /**
+         * RoleDetailOut
+         * @description Rôle avec ses permissions effectives et de quoi afficher les écarts avec les valeurs par défaut.
+         */
+        RoleDetailOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Issystem
+             * @description Rôle prévu par le cahier des charges : ni renommable, ni supprimable.
+             */
+            isSystem: boolean;
+            /**
+             * Islocked
+             * @description Super-administrateur : toutes les permissions, non modifiables.
+             */
+            isLocked: boolean;
+            /**
+             * Permissions
+             * @description Permissions effectives, triées.
+             */
+            permissions: string[];
+            /**
+             * Defaultpermissions
+             * @description Permissions par défaut (bouton « Rétablir »).
+             */
+            defaultPermissions: string[];
+            /**
+             * Userscount
+             * @description Comptes ayant ce rôle, actifs ou non.
+             */
+            usersCount: number;
+            /** Updatedat */
+            updatedAt?: string | null;
+        };
+        /**
+         * RoleOut
+         * @description Rôle et ses ajustements de permissions.
+         */
+        RoleOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Permissionoverrides
+             * @default {}
+             */
+            permissionOverrides: {
+                [key: string]: boolean;
+            };
+        };
+        /**
+         * RoleUpdate
+         * @description Modification d'un rôle : nom et description (rôle personnalisé), permissions (sauf Super-administrateur).
+         *
+         *     `permissions` est la liste complète voulue, pas un ajout : la matrice envoie toutes les cases cochées.
+         */
+        RoleUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Permissions */
+            permissions?: string[] | null;
+        };
+        /**
+         * StatusChange
+         * @description Changement de statut de publication.
+         */
+        StatusChange: {
+            status: components["schemas"]["ContentStatus"];
+        };
+        /**
+         * SyncBatchResult
+         * @description Résultat d'un lot : le téléphone supprime les éléments `accepte` et `deja_recu`, garde les autres.
+         */
+        SyncBatchResult: {
+            /** Items */
+            items: components["schemas"]["SyncItemResult"][];
+        };
+        /**
+         * SyncItemResult
+         * @description Résultat d'un élément du lot.
+         */
+        SyncItemResult: {
+            /** Id */
+            id: string;
+            result: components["schemas"]["SyncResult"];
+            /**
+             * Code
+             * @description Raison d'un refus (code stable).
+             */
+            code?: string | null;
+        };
+        /**
+         * SyncResult
+         * @description Résultat d'un élément envoyé par la file hors connexion du téléphone.
+         * @enum {string}
+         */
+        SyncResult: "accepte" | "deja_recu" | "refuse";
+        /**
+         * SyncStatusIn
+         * @description Question du téléphone : lesquels de ces éléments en attente le serveur a-t-il déjà ?
+         */
+        SyncStatusIn: {
+            /** Recordingids */
+            recordingIds?: string[];
+            /** Validationids */
+            validationIds?: string[];
+        };
+        /**
+         * SyncStatusOut
+         * @description Éléments déjà reçus (à retirer de la file du téléphone).
+         */
+        SyncStatusOut: {
+            /** Receivedrecordings */
+            receivedRecordings: string[];
+            /** Receivedvalidations */
+            receivedValidations: string[];
+        };
+        /**
+         * TaskOut
+         * @description Consigne envoyée au téléphone : une action, une voix, éventuellement une image.
+         */
+        TaskOut: {
+            /** Id */
+            id: string;
+            /** Languagecode */
+            languageCode: string;
+            kind: components["schemas"]["PromptKind"];
+            /** Theme */
+            theme: string;
+            /**
+             * Audiourl
+             * @description Consigne dite à voix haute.
+             */
+            audioUrl: string | null;
+            /** Imageurl */
+            imageUrl?: string | null;
+        };
+        /**
+         * TokenResponse
+         * @description Jetons d'accès et de renouvellement.
+         */
+        TokenResponse: {
+            /** Accesstoken */
+            accessToken: string;
+            /** Refreshtoken */
+            refreshToken: string;
+            /**
+             * Tokentype
+             * @default bearer
+             */
+            tokenType: string;
+            /**
+             * Expiresin
+             * @description Durée de validité du jeton d'accès, en secondes.
+             */
+            expiresIn: number;
+        };
+        /**
+         * UserCreate
+         * @description Création d'un compte par un super-administrateur.
+         */
+        UserCreate: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Fullname */
+            fullName: string;
+            /** Role */
+            role: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * UserOut
+         * @description Compte du back-office.
+         */
+        UserOut: {
+            /** Id */
+            id: string;
+            /** Email */
+            email: string;
+            /** Fullname */
+            fullName: string;
+            /** Role */
+            role: string;
+            /** Isactive */
+            isActive: boolean;
+            /** Lastloginat */
+            lastLoginAt?: string | null;
+        };
+        /**
+         * UserUpdate
+         * @description Modification partielle d'un compte.
+         */
+        UserUpdate: {
+            /** Fullname */
+            fullName?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Isactive */
+            isActive?: boolean | null;
+        };
+        /**
+         * ValidationBatch
+         * @description Lot d'avis envoyé quand le réseau revient.
+         */
+        ValidationBatch: {
+            /** Items */
+            items: components["schemas"]["ValidationIn"][];
+        };
+        /**
+         * ValidationIn
+         * @description Avis d'un auditeur, créé hors connexion avec son propre identifiant.
+         */
+        ValidationIn: {
+            /**
+             * Id
+             * @description UUID créé par le téléphone.
+             */
+            id: string;
+            /** Recordingid */
+            recordingId: string;
+            vote: components["schemas"]["Vote"];
+            /** @description Raison d'un « non » (facultative). */
+            reason?: components["schemas"]["RejectionReason"] | null;
+        };
+        /**
+         * ValidationTaskOut
+         * @description Enregistrement à écouter puis juger (oui / non).
+         */
+        ValidationTaskOut: {
+            /** Id */
+            id: string;
+            /** Languagecode */
+            languageCode: string;
+            /** Durationms */
+            durationMs: number;
+            /**
+             * Audiourl
+             * @description À télécharger avec l'en-tête X-Device-Token.
+             */
+            audioUrl: string;
+            prompt: components["schemas"]["TaskOut"] | null;
+        };
+        /**
+         * VoiceGuideOut
+         * @description Guide vocal d'une langue.
+         */
+        VoiceGuideOut: {
+            /**
+             * Key
+             * @example appuyer_pour_parler
              */
             key: string;
-            /** @example 12.5 */
-            collectedHours: number;
-            /** @example 8.25 */
-            validatedHours: number;
+            /**
+             * Audiourl
+             * @example /media/guides/fuf/appuyer-pour-parler-3fa9c1.ogg
+             */
+            audioUrl: string;
+            /** Transcript */
+            transcript?: string | null;
         };
-        StatsDto: {
-            /** @example 40.5 */
-            totalCollectedHours: number;
-            /** @example 22 */
-            totalValidatedHours: number;
-            byLanguage: components["schemas"]["StatsBucketDto"][];
-            byRegion: components["schemas"]["StatsBucketDto"][];
-            byGender: components["schemas"]["StatsBucketDto"][];
-            byAgeRange: components["schemas"]["StatsBucketDto"][];
-        };
+        /**
+         * Vote
+         * @description Avis d'un auditeur : « oui, c'est bien dit » / « non ».
+         * @enum {string}
+         */
+        Vote: "oui" | "non";
     };
     responses: never;
     parameters: never;
@@ -678,7 +2126,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    HealthController_check: {
+    live_api_v1_health_live_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -687,25 +2135,94 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HealthResponseDto"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
-            503: {
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
     };
-    AuthController_login: {
+    ready_api_v1_health_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -714,72 +2231,67 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LoginDto"];
+                "application/json": components["schemas"]["LoginRequest"];
             };
         };
         responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginResponseDto"];
+                    "application/json": components["schemas"]["TokenResponse"];
                 };
             };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
+            /** @description Authentification absente, invalide ou expirée. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Compte verrouillé temporairement. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
     };
-    AuthController_me: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminUserDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ContributorsController_register: {
+    refresh_api_v1_auth_refresh_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -788,29 +2300,58 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterContributorDto"];
+                "application/json": components["schemas"]["RefreshRequest"];
             };
         };
         responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContributorSessionDto"];
+                    "application/json": components["schemas"]["TokenResponse"];
                 };
             };
-            400: {
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
     };
-    ContributorsController_findMe: {
+    me_api_v1_auth_me_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -819,41 +2360,266 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContributorDto"];
+                    "application/json": components["schemas"]["MeOut"];
                 };
             };
+            /** @description Authentification absente, invalide ou expirée. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            403: {
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_password_api_v1_auth_change_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_languages_api_v1_languages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageOut"][];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_profile_options_api_v1_profile_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOptionsOut"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_language_pack_api_v1_languages__code__pack_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguagePackOut"];
+                };
+            };
+            /** @description Ressource introuvable. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
     };
-    ContributorsController_updateMe: {
+    register_api_v1_contributors_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -862,292 +2628,237 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateContributorDto"];
+                "application/json": components["schemas"]["ContributorRegister"];
             };
         };
         responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContributorDto"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    PromptsController_findAll: {
-        parameters: {
-            query?: {
-                type?: components["schemas"]["PromptType"];
-                theme?: components["schemas"]["Theme"];
-                status?: components["schemas"]["PromptStatus"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PromptDto"][];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    PromptsController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreatePromptDto"];
-            };
-        };
-        responses: {
+            /** @description Successful Response */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PromptDto"];
+                    "application/json": components["schemas"]["RegistrationOut"];
                 };
             };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    PromptsController_findOne: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PromptDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
+            /** @description Ressource introuvable. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
     };
-    PromptsController_remove: {
+    get_me_api_v1_me_get: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributorOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
+            /** @description Authentification absente, invalide ou expirée. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            403: {
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_me_api_v1_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContributorUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributorOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            409: {
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
     };
-    PromptsController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdatePromptDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PromptDto"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    PromptsController_importSentences: {
+    upload_consent_audio_api_v1_me_consent_audio_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -1156,100 +2867,58 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": {
-                    /**
-                     * Format: binary
-                     * @description CSV with the columns theme,text
-                     */
-                    file: string;
-                };
+                "multipart/form-data": components["schemas"]["Body_upload_consent_audio_api_v1_me_consent_audio_post"];
             };
         };
         responses: {
-            201: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportResultDto"];
+                    "application/json": components["schemas"]["ContributorOut"];
                 };
             };
+            /** @description Authentification absente, invalide ou expirée. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            403: {
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            501: {
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
     };
-    PromptsController_importImages: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    files: string[];
-                };
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImportResultDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    AssignmentsController_reserveBatch: {
+    get_my_stats_api_v1_me_stats_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1258,344 +2927,59 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssignmentBatchDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    RecordingsController_upload: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description UUID from the phone */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    /**
-                     * Format: binary
-                     * @description Audio file (Opus)
-                     */
-                    file: string;
-                    /** Format: uuid */
-                    promptId: string;
-                    /** @enum {string} */
-                    language: "PULAR" | "SOUSSOU" | "MALINKE";
-                    durationMs: number;
-                    loudnessDb?: number;
-                    /** Format: date-time */
-                    recordedAt: string;
-                };
-            };
-        };
-        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RecordingDto"];
+                    "application/json": components["schemas"]["ContributorStatsOut"];
                 };
             };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
+            /** @description Authentification absente, invalide ou expirée. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            403: {
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            409: {
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            413: {
+            /** @description Erreur interne du serveur. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
     };
-    RecordingsController_findMine: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecordingDto"][];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ValidationsController_queue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationQueueItemDto"][];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ValidationsController_vote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateValidationDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationDto"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    RewardsController_summary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RewardsSummaryDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    StatsController_compute: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StatsDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ExportController_huggingFace: {
+    list_tasks_api_v1_tasks_get: {
         parameters: {
             query?: {
-                /** @description Only export this language (all languages when omitted) */
-                language?: components["schemas"]["Language"];
+                /** @description Par défaut, la langue du profil. */
+                languageCode?: string | null;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -1603,36 +2987,2903 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/zip": string;
+                    "application/json": components["schemas"]["TaskOut"][];
                 };
             };
+            /** @description Authentification absente, invalide ou expirée. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/zip": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_recording_api_v1_recordings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_recording_api_v1_recordings_post"];
+            };
+        };
+        responses: {
+            /** @description Déjà reçu (renvoi) : rien n'est dupliqué. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingReceipt"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingReceipt"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sync_status_api_v1_sync_status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncStatusOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_validation_tasks_api_v1_validation_tasks_get: {
+        parameters: {
+            query?: {
+                languageCode?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationTaskOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_recording_audio_api_v1_recordings__recording_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": unknown;
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/zip": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            501: {
+            /** @description Ressource introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/zip": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_validations_api_v1_validations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidationBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncBatchResult"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_dashboard_api_v1_admin_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_dataset_api_v1_admin_exports_dataset_csv_get: {
+        parameters: {
+            query?: {
+                languageCode?: string | null;
+                status?: components["schemas"]["RecordingStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_languages_api_v1_admin_languages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageAdminOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_language_api_v1_admin_languages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageAdminOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_language_api_v1_admin_languages__code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageAdminOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_voice_guides_api_v1_admin_languages__code__voice_guides_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceGuideOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_voice_guide_api_v1_admin_languages__code__voice_guides__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_put_voice_guide_api_v1_admin_languages__code__voice_guides__key__put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceGuideOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_voice_guide_api_v1_admin_languages__code__voice_guides__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_prompts_api_v1_admin_prompts_get: {
+        parameters: {
+            query?: {
+                languageCode?: string | null;
+                kind?: components["schemas"]["PromptKind"] | null;
+                theme?: string | null;
+                status?: components["schemas"]["ContentStatus"] | null;
+                /** @description Dans le texte de la langue ou la traduction */
+                search?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PromptOut_"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_prompt_api_v1_admin_prompts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_prompt_api_v1_admin_prompts__prompt_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_prompt_api_v1_admin_prompts__prompt_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_prompt_api_v1_admin_prompts__prompt_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_prompt_audio_api_v1_admin_prompts__prompt_id__audio_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_prompt_audio_api_v1_admin_prompts__prompt_id__audio_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_prompt_image_api_v1_admin_prompts__prompt_id__image_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_prompt_image_api_v1_admin_prompts__prompt_id__image_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_prompt_status_api_v1_admin_prompts__prompt_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_recordings_api_v1_admin_recordings_get: {
+        parameters: {
+            query?: {
+                languageCode?: string | null;
+                status?: components["schemas"]["RecordingStatus"] | null;
+                promptId?: string | null;
+                contributorId?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RecordingAdminOut_"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_recording_api_v1_admin_recordings__recording_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingAdminOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_recording_api_v1_admin_recordings__recording_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordingReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingAdminOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_recording_audio_api_v1_admin_recordings__recording_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": unknown;
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_contributors_api_v1_admin_contributors_get: {
+        parameters: {
+            query?: {
+                languageCode?: string | null;
+                gender?: components["schemas"]["Gender"] | null;
+                ageRange?: components["schemas"]["AgeRange"] | null;
+                region?: components["schemas"]["Region"] | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ContributorAdminOut_"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_admin_users_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UserOut_"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_user_api_v1_admin_users_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_user_api_v1_admin_users__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_roles_api_v1_admin_users_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_permissions_api_v1_admin_permissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_roles_api_v1_admin_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetailOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_role_api_v1_admin_roles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetailOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_role_api_v1_admin_roles__role_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetailOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_role_api_v1_admin_roles__role_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_role_api_v1_admin_roles__role_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetailOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reset_role_api_v1_admin_roles__role_id__reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetailOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_audit_logs_api_v1_admin_audit_logs_get: {
+        parameters: {
+            query?: {
+                /** @description Partie du nom de l'auteur */
+                actor?: string | null;
+                /** @description Module exact, ex. « Consignes » */
+                module?: string | null;
+                /** @description Info, Avertissement ou Critique */
+                level?: string | null;
+                /** @description Date de début (ISO 8601) */
+                since?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AuditLogOut_"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

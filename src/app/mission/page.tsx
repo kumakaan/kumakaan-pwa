@@ -11,8 +11,11 @@ import {
   StopIcon,
 } from "@/components/ui/icons";
 import { useStoredLanguage } from "@/features/contributor/contributor";
-import { demoMissions } from "@/features/missions/demo-missions";
+import { useMissions, type Mission } from "@/features/missions/missions";
 import { MicrophoneError, startRecording, type Take } from "@/features/recording/recorder";
+import { SendStatus, useLastRecording } from "@/features/sync/send-status";
+import { sendPending } from "@/features/sync/send-queue";
+import { voicePhrases } from "@/config/voice";
 import { db } from "@/lib/db/database";
 import { playAudioUrl, speak, speakText, stopSpeaking } from "@/lib/voice/speak";
 
@@ -30,14 +33,20 @@ const micMessages = {
   unavailable: "Le micro ne marche pas sur ce téléphone. Essayez avec un autre téléphone.",
 } as const;
 
+/** Says the instruction of a mission: its audio, or the French text when there is none. */
+async function sayMission(mission: Mission): Promise<void> {
+  const played = mission.audioUrl ? await playAudioUrl(mission.audioUrl) : false;
+  if (!played) await speakText(mission.instruction);
+}
+
 /** Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry. */
 export default function MissionPage() {
   const router = useRouter();
   const language = useStoredLanguage();
-  const [missionIndex, setMissionIndex] = useState(0);
+  const { status, mission, next, reload } = useMissions(language);
+  const lastRecording = useLastRecording();
   const [phase, setPhase] = useState<Phase>({ name: "ready" });
   const recorder = useRef<{ stop: () => void } | null>(null);
-  const mission = demoMissions[missionIndex];
   const take = phase.name === "review" ? phase.take : null;
 
   useEffect(() => {
@@ -46,9 +55,13 @@ export default function MissionPage() {
 
   // Say the instruction when a mission appears.
   useEffect(() => {
-    if (language) void speakText(mission.instruction);
+    if (language && mission) void sayMission(mission);
     return stopSpeaking;
   }, [language, mission]);
+
+  useEffect(() => {
+    if (status === "empty") void speakText(voicePhrases["no-mission"]);
+  }, [status]);
 
   // Play the recording back, then ask to keep or retry (SIM-07).
   useEffect(() => {
@@ -69,7 +82,18 @@ export default function MissionPage() {
     };
   }, [take, language]);
 
-  if (!language) return null;
+  if (!language || status === "loading") return null;
+
+  if (!mission) {
+    return (
+      <main className="mx-auto flex w-full max-w-content flex-1 flex-col justify-center gap-md p-md">
+        <p role="status" className="text-center text-hint">
+          {voicePhrases["no-mission"]}
+        </p>
+        <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Réessayer" onClick={reload} />
+      </main>
+    );
+  }
 
   async function startMicrophone() {
     if (!language) return;
@@ -92,11 +116,11 @@ export default function MissionPage() {
   }
 
   async function keep() {
-    if (!take || !language) return;
+    if (!take || !language || !mission) return;
     stopSpeaking();
     await db.recording.add({
       id: crypto.randomUUID(),
-      promptId: mission.id,
+      promptId: mission.fromApi ? mission.id : undefined,
       language: language.id,
       audio: take.blob,
       mimeType: take.mimeType,
@@ -107,9 +131,18 @@ export default function MissionPage() {
       uploadStatus: "local",
       attempts: 0,
     });
+    void sendPending();
     await speak("saved", language);
+    if (!navigator.onLine) await speak("no-connection", language);
     setPhase({ name: "ready" });
-    setMissionIndex((index) => (index + 1) % demoMissions.length);
+    next();
+  }
+
+  // The API will never accept this voice: drop it and offer the mission again.
+  async function redoRefused() {
+    if (lastRecording) await db.recording.delete(lastRecording.id);
+    setPhase({ name: "ready" });
+    reload();
   }
 
   function retry() {
@@ -119,15 +152,25 @@ export default function MissionPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-content flex-1 flex-col items-center gap-md p-md">
-      {/* eslint-disable-next-line @next/next/no-img-element -- local illustration, no resizing needed */}
-      <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-square w-full rounded-action" />
+      {mission.imageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- picture kept on the phone, no resizing needed
+        <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-square w-full rounded-action" />
+      )}
       <p className="text-center text-hint">{mission.instruction}</p>
+      {lastRecording && <SendStatus status={lastRecording.uploadStatus} />}
 
       {phase.name === "review" ? (
         <div className="grid w-full grid-cols-2 gap-md">
           <BigButton tone="success" shape="wide" icon={<CheckIcon />} label="Garder" onClick={keep} />
           <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Refaire" onClick={retry} />
         </div>
+      ) : lastRecording?.uploadStatus === "refused" ? (
+        <>
+          <p role="alert" className="text-center text-hint">
+            {voicePhrases["send-refused"]}
+          </p>
+          <BigButton tone="primary" shape="wide" icon={<RetryIcon />} label="Refaire" onClick={redoRefused} />
+        </>
       ) : phase.name === "error" ? (
         <>
           <p role="alert" className="text-center text-hint">
@@ -152,7 +195,7 @@ export default function MissionPage() {
           />
           <button
             type="button"
-            onClick={() => void speakText(mission.instruction)}
+            onClick={() => void sayMission(mission)}
             className="flex min-h-touch items-center gap-sm rounded-control px-md text-hint font-bold"
           >
             <SpeakerIcon />

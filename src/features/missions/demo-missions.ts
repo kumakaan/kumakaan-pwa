@@ -1,14 +1,7 @@
-export type DemoMission = {
-  id: string;
-  imageUrl: string;
-  /** What the picture shows, for screen readers. */
-  imageAlt: string;
-  /** French instruction, read aloud until the audio of each language exists. */
-  instruction: string;
-};
+import type { Mission } from "./missions";
 
-// TODO(MOB-01): replace by the batch downloaded from the API.
-export const demoMissions: readonly DemoMission[] = [
+/** Stands in until a first batch of missions has been downloaded from the API (MOB-01). */
+export const demoMissions: readonly Omit<Mission, "fromApi">[] = [
   {
     id: "demo-market",
     imageUrl: "/missions/market.svg",

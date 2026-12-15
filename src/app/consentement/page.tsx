@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CheckIcon, CrossIcon } from "@/components/ui/icons";
 import { acceptConsent, useStoredLanguage } from "@/features/contributor/contributor";
+import { voicePhrases } from "@/config/voice";
 import { speak, stopSpeaking } from "@/lib/voice/speak";
 
 /** A press on the green button longer than this repeats the explanation. */
@@ -16,6 +17,7 @@ export default function ConsentPage() {
   const language = useStoredLanguage();
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasLongPress = useRef(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
     if (!language) {
@@ -43,7 +45,16 @@ export default function ConsentPage() {
   async function accept() {
     if (wasLongPress.current || !language) return;
     stopSpeaking();
-    await acceptConsent(language.id);
+    setProblem(null);
+    const outcome = await acceptConsent(language.id);
+    if (outcome === "refused") {
+      const message = voicePhrases["register-refused"];
+      setProblem(message);
+      void speak("register-refused", language, message);
+      return;
+    }
+    // Without a connection the registration is replayed later: the person goes on.
+    if (outcome === "later") await speak("no-connection", language);
     router.push("/mission");
   }
 
@@ -71,6 +82,11 @@ export default function ConsentPage() {
         onClick={accept}
       />
       <BigButton tone="danger" shape="wide" icon={<CrossIcon />} label="Non" onClick={refuse} />
+      {problem && (
+        <p role="alert" className="text-center text-hint">
+          {problem} Appuyez sur le bouton vert pour réessayer.
+        </p>
+      )}
     </main>
   );
 }

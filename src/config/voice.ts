@@ -23,6 +23,11 @@ export const voicePhrases = {
   "too-long": "C'est trop long. Recommencez.",
   "too-quiet": "On vous entend mal. Parlez plus fort.",
   "no-connection": "Pas de connexion, on enverra plus tard",
+  /** The API refused the registration at consent. */
+  "register-refused": "Nous n'avons pas pu enregistrer votre accord. Réessayez.",
+  /** The API will never accept this recording. */
+  "send-refused": "Cet enregistrement n'a pas été accepté. Vous pouvez le refaire.",
+  "no-mission": "Il n'y a plus de mission pour le moment. Revenez plus tard.",
   "judge-voice": "Écoutez cette voix, est-elle correcte ?",
   /** Said just before the browser asks for the microphone (MOB-08). */
   "allow-microphone": "Appuyez sur « Autoriser » pour que le téléphone entende votre voix.",

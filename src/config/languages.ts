@@ -1,14 +1,14 @@
 /**
  * The three collection languages, in the order the home screen shows them.
- * `id` follows the Language enum of the API contract. `label` is the short
+ * `id` is the language code the API expects. `label` is the short
  * French text shown for a person who helps; `spokenName` is what the name
  * audio says in the language itself (SIM-01). `color` names the theme
  * color token (src/theme/colors.css) of the language button.
  */
-import type { components } from "@/lib/api/schema";
 import type { VoiceKey } from "./voice";
 
-export type LanguageId = components["schemas"]["Language"];
+/** Language codes of the API (ISO 639-3): pular, soussou, malinké. */
+export type LanguageId = "fuf" | "sus" | "emk";
 export type LanguageColor = "pular" | "soussou" | "malinke";
 
 export type Language = {
@@ -24,7 +24,7 @@ export type Language = {
 
 export const languages: readonly Language[] = [
   {
-    id: "PULAR",
+    id: "fuf",
     label: "Pular",
     spokenName: "Pular",
     color: "pular",
@@ -32,7 +32,7 @@ export const languages: readonly Language[] = [
     nameVoice: "language-name",
   },
   {
-    id: "SOUSSOU",
+    id: "sus",
     label: "Soussou",
     spokenName: "Sosso",
     color: "soussou",
@@ -40,7 +40,7 @@ export const languages: readonly Language[] = [
     nameVoice: "language-name",
   },
   {
-    id: "MALINKE",
+    id: "emk",
     label: "Malinké",
     spokenName: "Maninka",
     color: "malinke",
