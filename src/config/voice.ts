@@ -28,6 +28,10 @@ export const voicePhrases = {
   /** The API will never accept this recording. */
   "send-refused": "Cet enregistrement n'a pas été accepté. Vous pouvez le refaire.",
   "no-mission": "Il n'y a plus de mission pour le moment. Revenez plus tard.",
+  /** Invites to choose the language, said in that language (guide of the language pack). */
+  "language-invite": "Choisissez votre langue",
+  /** Instruction of a mission: press the microphone and speak. */
+  "mission-instruction": "Appuyez sur le micro et parlez.",
   "judge-voice": "Écoutez cette voix, est-elle correcte ?",
   /** Listen and judge (SIM-09): no voice to judge, end of the list, no connection. */
   "judge-none": "Il n'y a pas de voix à écouter pour le moment. Revenez plus tard.",
@@ -74,13 +78,10 @@ export const voiceKeys = Object.keys(voicePhrases) as VoiceKey[];
  * local audio folder or the browser voice.
  */
 const guideKeyOf: Partial<Record<VoiceKey, string>> = {
-  welcome: "bienvenue",
-  "tap-to-speak": "appuyer_pour_parler",
-  "listen-to-your-voice": "reecouter",
-  "keep-or-retry": "valider_ou_recommencer",
-  "no-connection": "garde_hors_connexion",
-  "judge-voice": "ecouter_et_juger",
-  "judge-thanks": "merci",
+  "language-invite": "choisir_langue",
+  consent: "consentement",
+  "no-mission": "aucune_mission",
+  "mission-instruction": "consigne_mission",
 };
 
 // Voice guides of the language packs kept on the phone, by language code.
@@ -91,6 +92,17 @@ export function setPackGuides(languageId: string, guides: Record<string, string>
   packGuides.set(languageId, guides);
 }
 
+/** Whether the pack of a language is already known (kept on the phone or fetched). */
+export function hasPackGuides(languageId: string): boolean {
+  return packGuides.has(languageId);
+}
+
+/** URL of the voice guide of a phrase in a language, or null when the guide is missing. */
+export function guideUrl(key: VoiceKey, language: Language): string | null {
+  const guideKey = guideKeyOf[key];
+  return (guideKey && packGuides.get(language.id)?.[guideKey]) || null;
+}
+
 /**
  * URL of the audio file of a phrase in a language. The name of the language
  * always has its own audio; the other phrases come from the voice guides of
@@ -99,8 +111,7 @@ export function setPackGuides(languageId: string, guides: Record<string, string>
  */
 export function voiceUrl(key: VoiceKey, language: Language): string | null {
   if (key === "language-name") return language.nameAudioUrl;
-  const guideKey = guideKeyOf[key];
-  const guide = guideKey ? packGuides.get(language.id)?.[guideKey] : undefined;
+  const guide = guideUrl(key, language);
   if (guide) return guide;
   return language.audioFolder ? `/audio/${language.audioFolder}/${key}.mp3` : null;
 }

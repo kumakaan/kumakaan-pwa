@@ -13,7 +13,7 @@ import { MicrophoneError, startRecording, type Take } from "@/features/recording
 import { SendStatus, useLastRecording, useRecordingsToday } from "@/features/sync/send-status";
 import { SoundBars } from "@/components/ui/waves";
 import { sendPending } from "@/features/sync/send-queue";
-import { voicePhrases } from "@/config/voice";
+import { guideUrl, voicePhrases } from "@/config/voice";
 import { db } from "@/lib/db/database";
 import { useScreenVoice, type VoiceChannel } from "@/features/voice/use-screen-voice";
 
@@ -56,13 +56,24 @@ export default function MissionPage() {
 
   // Say the instruction when a mission appears.
   useEffect(() => {
-    if (language && mission) void sayMission(mission, voice.auto);
+    if (language && mission) {
+      void (async () => {
+        await sayMission(mission, voice.auto);
+        // Then the instruction "press the microphone and speak", only when its guide exists.
+        if (voice.isAlive() && guideUrl("mission-instruction", language)) {
+          await voice.auto.speak("mission-instruction", language);
+        }
+      })();
+    }
     return voice.stop;
   }, [language, mission, voice]);
 
   useEffect(() => {
-    if (status === "empty") void voice.auto.speakText(voicePhrases["no-mission"]);
-  }, [status, voice]);
+    if (status !== "empty") return;
+    // The guide of the language when it has one, else the browser voice reads the French text.
+    if (language) void voice.auto.speak("no-mission", language);
+    else void voice.auto.speakText(voicePhrases["no-mission"]);
+  }, [status, voice, language]);
 
   // Play the recording back, then ask to keep or retry (SIM-07).
   useEffect(() => {

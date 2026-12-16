@@ -407,6 +407,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Leaderboard
+         * @description Classement des Challengers par points confirmés : les 10 premiers et votre place.
+         *
+         *     Seuls les comptes avec des points sur la période apparaissent. Les noms sont raccourcis (« Mariama D. »).
+         *     Un téléphone sans compte reçoit `compte_requis` (403).
+         */
+        get: operations["get_leaderboard_api_v1_me_leaderboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks": {
         parameters: {
             query?: never;
@@ -2061,6 +2084,64 @@ export interface components {
             isActive?: boolean | null;
             /** Sortorder */
             sortOrder?: number | null;
+        };
+        /**
+         * LeaderboardEntryOut
+         * @description Une ligne du classement.
+         */
+        LeaderboardEntryOut: {
+            /**
+             * Rank
+             * @description Rang (1 = en tête). Deux personnes à égalité de points partagent le même rang.
+             */
+            rank: number;
+            /**
+             * Name
+             * @description Prénom et initiale du dernier mot du nom, jamais plus.
+             * @example Mariama D.
+             */
+            name: string;
+            /**
+             * Points
+             * @description Points confirmés gagnés sur la période.
+             */
+            points: number;
+            /**
+             * Isme
+             * @description Vrai pour la ligne de la personne qui regarde.
+             */
+            isMe: boolean;
+        };
+        /**
+         * LeaderboardMeOut
+         * @description Place de la personne qui regarde, même hors du top 10.
+         */
+        LeaderboardMeOut: {
+            /** Rank */
+            rank: number;
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
+        };
+        /**
+         * LeaderboardOut
+         * @description Classement des comptes Challenger.
+         */
+        LeaderboardOut: {
+            /**
+             * Period
+             * @description `week` (depuis lundi 00h) ou `all`.
+             * @example week
+             */
+            period: string;
+            /**
+             * Entries
+             * @description Les 10 premiers, seulement des comptes avec des points.
+             */
+            entries: components["schemas"]["LeaderboardEntryOut"][];
+            /** @description Votre place, ou null si vous n'avez aucun point sur la période. */
+            me: components["schemas"]["LeaderboardMeOut"] | null;
         };
         /**
          * LoginRequest
@@ -4257,6 +4338,74 @@ export interface operations {
             };
             /** @description Authentification absente, invalide ou expirée. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_leaderboard_api_v1_me_leaderboard_get: {
+        parameters: {
+            query?: {
+                /** @description `week` : depuis lundi 00h ; `all` : depuis toujours. */
+                period?: "week" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
