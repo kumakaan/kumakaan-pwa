@@ -37,6 +37,8 @@ type PointsViewProps = {
   language: Language;
   /** Set right after the account was created: the welcome is said first. */
   justJoined: { joinedExistingAccount: boolean } | null;
+  /** Name given to the account, to greet the person; null when unknown. */
+  name?: string | null;
 };
 
 function isEmpty(points: Points): boolean {
@@ -108,7 +110,7 @@ function StatsSection({ stats }: { stats: Stats }) {
 }
 
 /** Personal space (D52): points, points waiting, streak and its bonus (kept apart, never added to the total), contact, language, dark mode. */
-export function PointsView({ language, justJoined }: PointsViewProps) {
+export function PointsView({ language, justJoined, name }: PointsViewProps) {
   const router = useRouter();
   const voice = useScreenVoice();
   const { points, status, reload } = usePoints();
@@ -158,6 +160,7 @@ export function PointsView({ language, justJoined }: PointsViewProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-md">
+      {name && <p className="text-center text-label font-bold">Bonjour {name}</p>}
       {justJoined && (
         <p role="status" className="text-center text-hint font-bold text-success-text">
           {voicePhrases["challenger-welcome"]}

@@ -19,12 +19,13 @@ import {
 } from "@/features/challenger/challenger";
 import { DigitKeypad } from "@/features/challenger/digit-keypad";
 import { useTypedInput } from "@/features/challenger/use-typed-input";
-import { RegionStep } from "@/features/challenger/region-step";
+import { readProfile, emptyDraft, type ProfileDraft } from "@/features/challenger/profile";
+import { ProfileStep } from "@/features/challenger/profile-step";
 import { PointsView } from "@/features/challenger/points-view";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
-type Step = "entry" | "code" | "region" | "points";
+type Step = "entry" | "code" | "profile" | "points";
 type Channel = "phone" | "email";
 
 const phoneLength = 9;
@@ -78,20 +79,30 @@ export default function ChallengerPage() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
   const [justJoined, setJustJoined] = useState<{ joinedExistingAccount: boolean } | null>(null);
+  // What the account already knows (pre-fills the profile step) and the name to greet.
+  const [known, setKnown] = useState<ProfileDraft>(emptyDraft);
+  const [name, setName] = useState<string | null>(null);
 
   useEffect(() => {
     // undefined means not known yet (hydration): only a real "none" leads back to the language.
     if (language === null) router.replace("/langue");
   }, [language, router]);
 
-  // Where to start: a phone that is already Challenger goes straight to its points.
+  // Where to start: a phone that is already Challenger goes to its points, after the profile
+  // step once if the account (an older one) is not complete. Without connection: straight to the points.
   useEffect(() => {
     let cancelled = false;
-    void readStoredMode().then((stored) => {
+    void (async () => {
+      const stored = await readStoredMode();
+      const profile = stored === "challenger" ? await readProfile() : null;
       if (cancelled) return;
+      if (profile) {
+        setKnown(profile.draft);
+        setName(profile.draft.name || null);
+      }
       setMode(stored);
-      if (stored === "challenger") setStep("points");
-    });
+      if (stored === "challenger") setStep(profile && !profile.complete ? "profile" : "points");
+    })();
     return () => {
       cancelled = true;
     };
@@ -100,7 +111,6 @@ export default function ChallengerPage() {
   // This screen stays silent: the person chose to come here and reads the form (decision of 2026-12-16).
 
   if (!language || mode === "loading") return null;
-  const spokenIn = language;
 
   function leave() {
     voice.stop();
@@ -160,7 +170,9 @@ export default function ChallengerPage() {
     }
     setJustJoined({ joinedExistingAccount: outcome.joinedExistingAccount });
     setMode("challenger");
-    setStep("region");
+    setKnown(outcome.known);
+    setName(outcome.known.name || null);
+    setStep(outcome.profileComplete ? "points" : "profile");
   }
 
   const back = { onClick: leave };
@@ -170,7 +182,7 @@ export default function ChallengerPage() {
       <PageShell width="wide">
         <AppHeader title="Mon espace" hidePoints />
         <main className="flex flex-1 flex-col">
-          <PointsView language={language} justJoined={justJoined} />
+          <PointsView language={language} justJoined={justJoined} name={name} />
         </main>
       </PageShell>
     );
@@ -201,12 +213,18 @@ export default function ChallengerPage() {
   const fieldClasses =
     "flex min-h-key items-center justify-center rounded-control border-2 border-border-strong bg-background text-title font-bold";
 
-  if (step === "region") {
+  if (step === "profile") {
     return (
       <PageShell width="form">
         <AppHeader hidePoints />
         <main className="flex flex-1 flex-col justify-center">
-          <RegionStep language={spokenIn} onDone={() => setStep("points")} />
+          <ProfileStep
+            initial={known}
+            onDone={(saved) => {
+              setName(saved);
+              setStep("points");
+            }}
+          />
         </main>
       </PageShell>
     );

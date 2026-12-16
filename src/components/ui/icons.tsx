@@ -258,3 +258,39 @@ export function MenuDotsIcon() {
     </Icon>
   );
 }
+
+export function VenusIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="9" r="5" />
+      <path d="M12 14v8M8.5 18.5h7" />
+    </Icon>
+  );
+}
+
+export function MarsIcon() {
+  return (
+    <Icon>
+      <circle cx="10" cy="14" r="5" />
+      <path d="M13.5 10.5L20 4M14.5 4H20v5.5" />
+    </Icon>
+  );
+}
+
+export function MapPinIcon() {
+  return (
+    <Icon>
+      <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </Icon>
+  );
+}
+
+export function CalendarIcon() {
+  return (
+    <Icon>
+      <rect x="3.5" y="5" width="17" height="15" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </Icon>
+  );
+}
