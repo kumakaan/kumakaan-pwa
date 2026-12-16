@@ -37,7 +37,6 @@ Les mêmes 34 fichiers dans chacun des dossiers `pular/`, `soussou/` et `malinke
 | `judge-thanks.mp3` | Merci, vous avez tout écouté. |
 | `judge-offline.mp3` | Pas de connexion. Essayez encore quand le réseau revient. |
 | `allow-microphone.mp3` | Appuyez sur « Autoriser » pour que le téléphone entende votre voix. |
-| `install.mp3` | Ajoutez Koumakaan à l'écran d'accueil de votre téléphone. |
 | `challenger-invite.mp3` | Gagnez des points avec votre voix : créez votre compte. |
 | `challenger-phone.mp3` | Tapez votre numéro de téléphone, puis appuyez sur le bouton pour recevoir votre code. |
 | `challenger-email.mp3` | Écrivez votre email, puis appuyez sur le bouton pour recevoir votre code. |

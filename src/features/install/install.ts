@@ -1,9 +1,8 @@
 /**
  * Installing the app on the home screen or the desktop. Chrome, Edge, Samsung
  * Internet and Opera send "beforeinstallprompt": the event is kept and fired
- * on a tap. iOS Safari and Firefox on Android have no such event, so the
- * screen shows a short guide in pictures instead. Nothing is offered once the
- * app is installed (it runs in its own window).
+ * on a tap. Browsers without that event (iOS Safari, Firefox) get no offer at
+ * all. Nothing is offered once the app is installed (it runs in its own window).
  *
  * The browser sends the event once per page, sometimes before the app code is
  * loaded: installCaptureScript (install-capture.ts), inlined in the <head>,
@@ -15,9 +14,6 @@ type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
-
-/** What the screen offers: the real install prompt, a guide, or nothing. */
-export type InstallState = "none" | "prompt" | "guide-ios" | "guide-firefox" | "guide-menu";
 
 /** Set by installCaptureScript (install-capture.ts) when the events came before this module. */
 type CaptureWindow = Window & { __kkInstallPrompt?: InstallPromptEvent | null; __kkInstalled?: boolean };
@@ -52,16 +48,8 @@ if (typeof window !== "undefined") {
   });
 }
 
-function currentState(): InstallState {
-  if (installed || isStandalone()) return "none";
-  if (deferred) return "prompt";
-  const agent = navigator.userAgent;
-  // iPadOS announces itself as a Mac with a touch screen.
-  const ios = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
-  if (ios) return "guide-ios";
-  if (/Android/.test(agent) && /Firefox/.test(agent)) return "guide-firefox";
-  // No prompt came (already installed in this profile, dismissed, other browser): point to the menu.
-  return "guide-menu";
+function currentCanInstall(): boolean {
+  return !installed && !isStandalone() && deferred !== null;
 }
 
 function subscribe(listener: () => void): () => void {
@@ -69,9 +57,9 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** What to offer right now. "none" while the page is drawn on the server. */
-export function useInstallState(): InstallState {
-  return useSyncExternalStore(subscribe, currentState, () => "none");
+/** True when the browser lets the app open its own install window. False while drawn on the server. */
+export function useCanInstall(): boolean {
+  return useSyncExternalStore(subscribe, currentCanInstall, () => false);
 }
 
 /** Opens the install window of the browser. Resolves true when the person accepted. */

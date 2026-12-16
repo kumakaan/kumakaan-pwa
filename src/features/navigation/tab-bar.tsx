@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { EarIcon, LanguageIcon, MicIcon } from "@/components/ui/icons";
 import { useChallengerProfile } from "@/features/challenger/challenger";
 import { useStoredLanguage } from "@/features/contributor/contributor";
-import { InstallTabButton } from "@/features/install/install-button";
 
 const screens: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/mission", label: "Parler", icon: <MicIcon /> },
@@ -24,15 +23,15 @@ export function hasTabs(pathname: string): boolean {
   return screens.some((screen) => screen.href === pathname) || otherTabScreens.includes(pathname);
 }
 
-/** Shared look of the tabs (links and the install button). */
+/** Shared look of the tabs. */
 const tabClasses =
   "flex min-h-key flex-col items-center justify-center gap-xs truncate border-t-4 px-xs text-caption";
 
 /**
  * Bottom navigation of the phone (below 768px; the web has the navbar at the
  * top). After the screens, a tab shows the language in use and leads to the
- * language choice, then an "Installer" tab while the app is not installed. The active tab differs by color, by a bar above it and by a bolder
- * word, never by color alone.
+ * language choice. The active tab differs by color, by a bar above it and by a
+ * bolder word, never by color alone.
  */
 export function TabBar() {
   const pathname = usePathname();
@@ -64,7 +63,6 @@ export function TabBar() {
             </li>
           );
         })}
-        <InstallTabButton className={`${tabClasses} w-full border-transparent font-semibold text-muted`} />
       </ul>
     </nav>
   );
