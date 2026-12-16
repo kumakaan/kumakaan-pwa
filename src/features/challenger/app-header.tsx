@@ -6,7 +6,6 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 import { ChallengerButton } from "@/features/challenger/challenger-button";
 import { useChallengerProfile } from "@/features/challenger/challenger";
 import { PointsPill } from "@/features/challenger/points-pill";
-import { InstallHeaderButton } from "@/features/install/install-button";
 
 type AppHeaderProps = {
   /** A back button replaces the brand name; give a link or an action. */
@@ -62,7 +61,6 @@ export function AppHeader({ back, title, hidePoints, hideBrand, hideOnWeb }: App
       {hidePoints || mode === "loading" ? null : (
         // The web navbar already shows the points or the invitation.
         <span className="flex min-w-0 items-center gap-sm web:hidden">
-          <InstallHeaderButton />
           {mode === "challenger" ? <PointsPill /> : <ChallengerButton />}
         </span>
       )}

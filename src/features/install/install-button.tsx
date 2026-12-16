@@ -199,23 +199,26 @@ export function InstallNavButton({ className }: { className: string }) {
 }
 
 /**
- * Icon-only install button of the phone header, next to the points. The guide
- * is a panel under the header (the header is its positioned parent).
+ * "Installer" tab of the phone tab bar (the header is too narrow for it next to
+ * the gold points button). The guide opens as a panel above the tab bar, which
+ * is its positioned parent. `className` gives the look of the other tabs.
  */
-export function InstallHeaderButton() {
+export function InstallTabButton({ className }: { className: string }) {
   const { state, guideOpen, open, close } = useInstall();
   if (state === "none") return null;
   return (
-    <>
-      <button
-        type="button"
-        onClick={guideOpen ? close : open}
-        aria-label="Installer l'application"
-        className="flex size-touch shrink-0 items-center justify-center rounded-control bg-surface text-text"
-      >
+    <li className="min-w-0 flex-1">
+      <button type="button" onClick={guideOpen ? close : open} aria-label="Installer l'application" className={className}>
         <DownloadIcon />
+        <span className="max-w-full truncate">Installer</span>
       </button>
-      {guideOpen && <InstallGuide state={state} onClose={close} className={`${panelClasses} left-none`} />}
-    </>
+      {guideOpen && (
+        <InstallGuide
+          state={state}
+          onClose={close}
+          className="absolute inset-x-none bottom-full z-20 mx-md mb-sm flex flex-col gap-md rounded-card border border-border bg-background p-md"
+        />
+      )}
+    </li>
   );
 }

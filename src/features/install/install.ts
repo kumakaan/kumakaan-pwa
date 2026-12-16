@@ -80,8 +80,10 @@ export async function promptInstall(): Promise<boolean> {
   const event = deferred;
   await event.prompt();
   const { outcome } = await event.userChoice;
-  // The browser gives the event only once.
+  // The browser gives the event only once. Accepted: the app is being installed,
+  // so nothing is offered while waiting for "appinstalled".
   deferred = null;
+  if (outcome === "accepted") installed = true;
   notify();
   return outcome === "accepted";
 }
