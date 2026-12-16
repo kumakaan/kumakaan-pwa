@@ -3,21 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { EarIcon, LanguageIcon, MicIcon, StarIcon } from "@/components/ui/icons";
+import { EarIcon, LanguageIcon, MicIcon } from "@/components/ui/icons";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 
 const screens: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/mission", label: "Parler", icon: <MicIcon /> },
   { href: "/ecouter", label: "Écouter", icon: <EarIcon /> },
-  { href: "/challenger", label: "Mes points", icon: <StarIcon /> },
 ];
+
+/** Screens that keep the tabs without being in them: the points, reached by the gold button of the header. */
+const otherTabScreens = ["/challenger"];
 
 /** The screens of the menu, shared by the tabs of the phone and the navbar of the web. */
 export const menuScreens = screens;
 
 /** True on the screens that have the tabs: the first journey (start, language, consent) has none. */
 export function hasTabs(pathname: string): boolean {
-  return screens.some((screen) => screen.href === pathname);
+  return screens.some((screen) => screen.href === pathname) || otherTabScreens.includes(pathname);
 }
 
 /**

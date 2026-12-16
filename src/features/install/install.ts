@@ -5,8 +5,9 @@
  * screen shows a short guide in pictures instead. Nothing is offered once the
  * app is installed (it runs in its own window).
  *
- * The event can arrive before any screen is drawn: it is caught as soon as
- * this module is loaded (imported by the app frame).
+ * The browser sends the event once per page, sometimes before the app code is
+ * loaded: installCaptureScript (install-capture.ts), inlined in the <head>,
+ * keeps it on window until this module takes it over.
  */
 import { useSyncExternalStore } from "react";
 
@@ -17,6 +18,9 @@ type InstallPromptEvent = Event & {
 
 /** What the screen offers: the real install prompt, a guide, or nothing. */
 export type InstallState = "none" | "prompt" | "guide-ios" | "guide-firefox";
+
+/** Set by installCaptureScript (install-capture.ts) when the events came before this module. */
+type CaptureWindow = Window & { __kkInstallPrompt?: InstallPromptEvent | null; __kkInstalled?: boolean };
 
 let deferred: InstallPromptEvent | null = null;
 let installed = false;
@@ -32,6 +36,10 @@ function isStandalone(): boolean {
 }
 
 if (typeof window !== "undefined") {
+  // Take over what the <head> script caught before this module was loaded.
+  const early = window as CaptureWindow;
+  deferred = early.__kkInstallPrompt ?? null;
+  installed = early.__kkInstalled === true;
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferred = event as InstallPromptEvent;
