@@ -10,6 +10,7 @@ import { useTypedInput } from "@/features/challenger/use-typed-input";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { useMissions, type Mission } from "@/features/missions/missions";
 import { MicrophoneError, startRecording, type Take } from "@/features/recording/recorder";
+import type { VoiceResult } from "@/lib/voice/speak";
 import { SendStatus, useLastRecording, useRecordingsToday } from "@/features/sync/send-status";
 import { SoundBars } from "@/components/ui/waves";
 import { sendPending } from "@/features/sync/send-queue";
@@ -31,9 +32,10 @@ const micMessages = {
 } as const;
 
 /** Says the instruction of a mission: its audio, or the French instruction and text when there is none. */
-async function sayMission(mission: Mission, channel: VoiceChannel): Promise<void> {
+async function sayMission(mission: Mission, channel: VoiceChannel): Promise<VoiceResult> {
   const result = mission.audioUrl ? await channel.playAudioUrl(mission.audioUrl) : "failed";
-  if (result === "failed") await channel.speakText([mission.instruction, mission.text].filter(Boolean).join(" "));
+  if (result !== "failed") return result;
+  return channel.speakText([mission.instruction, mission.text].filter(Boolean).join(" "));
 }
 
 /** Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry. */
@@ -56,16 +58,21 @@ export default function MissionPage() {
 
   // Say the instruction when a mission appears.
   useEffect(() => {
+    let cancelled = false;
     if (language && mission) {
       void (async () => {
-        await sayMission(mission, voice.auto);
+        // Stopped (microphone tapped, mission kept, screen left): the instruction must not follow.
+        if ((await sayMission(mission, voice.auto)) === "cancelled" || cancelled) return;
         // Then the instruction "press the microphone and speak", only when its guide exists.
         if (voice.isAlive() && guideUrl("mission-instruction", language)) {
           await voice.auto.speak("mission-instruction", language);
         }
       })();
     }
-    return voice.stop;
+    return () => {
+      cancelled = true;
+      voice.stop();
+    };
   }, [language, mission, voice]);
 
   useEffect(() => {

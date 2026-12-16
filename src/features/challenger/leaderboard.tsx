@@ -99,9 +99,10 @@ export function Leaderboard({ onRecord }: { onRecord: () => void }) {
       ) : (
         <>
           <ol className="flex flex-col gap-xs">
-            {state.board.entries.map((entry) => (
+            {state.board.entries.map((entry, index) => (
               <li
-                key={`${entry.rank}-${entry.name}`}
+                // Ties share a rank and short names can repeat: the position in the list is unique.
+                key={index}
                 aria-current={entry.isMe ? "true" : undefined}
                 className={`flex min-h-touch items-center gap-sm rounded-control px-md py-xs ${
                   entry.isMe ? "border-2 border-primary bg-surface" : "border border-border bg-background"

@@ -15,6 +15,7 @@ import {
   useLanguageGone,
   storeLanguage,
 } from "@/features/contributor/contributor";
+import { readStoredMode } from "@/features/challenger/challenger";
 import { ensureLanguageGuides, syncLanguagePack } from "@/features/languages/language-pack";
 import { refreshLanguages, useLanguages } from "@/features/languages/languages";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
@@ -82,10 +83,18 @@ export default function Home() {
   useEffect(() => {
     litIdRef.current = litId;
   }, [litId]);
-  // The other languages get their guides ready while the first one speaks.
+  // The other languages get their guides ready while the first one speaks
+  // (not for a signed-in person: automatic voices are silent for them).
   const languageIds = languages.map((language) => language.id).join(",");
   useEffect(() => {
-    languageIds.split(",").filter(Boolean).forEach((code) => void ensureLanguageGuides(code));
+    let cancelled = false;
+    void readStoredMode().then((mode) => {
+      if (cancelled || mode === "challenger") return;
+      languageIds.split(",").filter(Boolean).forEach((code) => void ensureLanguageGuides(code));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [languageIds]);
   useEffect(() => {
     if (languageGone && !warningSaid) return;
