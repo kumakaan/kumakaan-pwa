@@ -39,6 +39,8 @@ export const voicePhrases = {
   install: "Ajoutez Koumakaan à l'écran d'accueil de votre téléphone.",
   /** First opening without a connection: no language list has ever been received. */
   "languages-offline": "Pas de connexion. Connectez-vous à internet pour choisir votre langue.",
+  /** The API answered but offers no language yet (nothing activated in the back office). */
+  "languages-none": "Aucune langue n'est encore proposée. Revenez un peu plus tard.",
   /** The language kept on the phone is no longer offered by the API. */
   "language-gone": "Cette langue n'est plus proposée. Choisissez une autre langue.",
   "challenger-invite": "Gagnez des points avec votre voix : créez votre compte.",

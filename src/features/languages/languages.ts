@@ -16,9 +16,11 @@ type LanguagesState = {
   fresh: boolean;
   /** True once the phone and the API were both asked: an empty list is then a real "none". */
   settled: boolean;
+  /** True when the API answered during this visit, even with no language: an empty list is then not a lost connection. */
+  reached: boolean;
 };
 
-const initialState: LanguagesState = { list: [], fresh: false, settled: false };
+const initialState: LanguagesState = { list: [], fresh: false, settled: false, reached: false };
 let state = initialState;
 const listeners = new Set<() => void>();
 let loading: Promise<void> | null = null;
@@ -52,7 +54,7 @@ async function load(): Promise<void> {
     const { data } = await api.GET("/api/v1/languages");
     // An empty answer would leave the person with nothing to choose: keep what is shown.
     if (!data || data.length === 0) {
-      setState({ ...state, settled: true });
+      setState({ ...state, settled: true, reached: data !== undefined });
       return;
     }
     const rows: LanguageRow[] = data.map((item, position) => ({
@@ -66,10 +68,10 @@ async function load(): Promise<void> {
       await db.language.clear();
       await db.language.bulkPut(rows);
     });
-    setState({ list: rows.map(fromRow), fresh: true, settled: true });
+    setState({ list: rows.map(fromRow), fresh: true, settled: true, reached: true });
   } catch {
     // No connection: the list on the phone stays.
-    setState({ ...state, settled: true });
+    setState({ ...state, settled: true, reached: false });
   }
 }
 

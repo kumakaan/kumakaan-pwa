@@ -34,7 +34,7 @@ const litDurationMs = 2_000;
 export default function Home() {
   const router = useRouter();
   const voice = useScreenVoice();
-  const { list: languages, settled } = useLanguages();
+  const { list: languages, settled, reached } = useLanguages();
   const [litIndex, setLitIndex] = useState(0);
   const languageGone = useLanguageGone();
   const chosen = useRef(false);
@@ -72,10 +72,12 @@ export default function Home() {
   }, [litId, languageGone, warningSaid]);
 
   // No list on the phone and no way to get one: say what to do instead of showing nothing.
+  // The API may also answer with no language at all: that is not a lost connection.
   const noList = settled && languages.length === 0;
+  const noListPhrase = voicePhrases[reached ? "languages-none" : "languages-offline"];
   useEffect(() => {
-    if (noList) void voice.auto.speakText(voicePhrases["languages-offline"]);
-  }, [noList, voice]);
+    if (noList) void voice.auto.speakText(noListPhrase);
+  }, [noList, noListPhrase, voice]);
 
   async function choose(index: number) {
     const language = languages[index];
@@ -100,7 +102,7 @@ export default function Home() {
         <div className="flex flex-1 flex-col gap-lg web:my-auto web:flex-none">
           <main className="flex flex-1 flex-col justify-center web:flex-none">
             <p role="alert" className="text-center text-hint font-semibold">
-              {voicePhrases["languages-offline"]}
+              {noListPhrase}
             </p>
           </main>
           <BigButton
@@ -109,7 +111,7 @@ export default function Home() {
             icon={<RetryIcon />}
             label="Réessayer"
             onClick={() => {
-              void voice.auto.speakText(voicePhrases["languages-offline"]);
+              void voice.auto.speakText(noListPhrase);
               void refreshLanguages();
             }}
           />
