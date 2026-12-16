@@ -18,8 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - name: Types
-        run: npm run typecheck
+      - name: Types (après génération des types de routes Next.js)
+        run: npx next typegen && npm run typecheck
       - name: Lint
         run: npm run lint
 
