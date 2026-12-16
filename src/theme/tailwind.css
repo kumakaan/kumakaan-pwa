@@ -55,6 +55,9 @@
   --spacing-choice: var(--kk-size-choice);
   --spacing-mic: var(--kk-size-mic);
   --spacing-language: var(--kk-size-language);
+  --spacing-pad: var(--kk-size-pad);
+  --spacing-hub: var(--kk-size-hub);
+  --spacing-ring: var(--kk-size-ring);
   --spacing-icon: var(--kk-size-icon);
   --spacing-icon-lg: var(--kk-size-icon-lg);
   --spacing-content: var(--kk-size-content);

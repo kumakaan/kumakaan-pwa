@@ -43,6 +43,12 @@
   --kk-size-choice: 7rem;
   --kk-size-mic: 7.5rem;
   --kk-size-language: 4.5rem;
+  --kk-size-pad: 8.5rem;
+  --kk-size-hub: 7.5rem;
+  --kk-size-ring: 20rem;
+  /* Language choice: 0 = languages stretched to fit a narrow phone, 1 = true circle of radius orbit. */
+  --kk-ring-circle: 0;
+  --kk-size-orbit: 12rem;
   --kk-size-icon: 1.5rem;
   --kk-size-icon-lg: 3rem;
   --kk-size-content: 28rem;
@@ -70,6 +76,9 @@
     --kk-size-choice: 8rem;
     --kk-size-mic: 8.5rem;
     --kk-size-language: 5rem;
+    --kk-size-pad: 9.5rem;
+    --kk-size-hub: 8rem;
+    --kk-size-ring: 22rem;
     --kk-size-icon: 1.75rem;
     --kk-size-icon-lg: 3.5rem;
     --kk-size-logo: 18rem;
@@ -95,6 +104,10 @@
     --kk-size-choice: 6rem;
     --kk-size-mic: 7rem;
     --kk-size-language: 4rem;
+    --kk-size-hub: 8rem;
+    --kk-size-pad: 9rem;
+    --kk-size-ring: 32rem;
+    --kk-ring-circle: 1;
     --kk-size-icon: 1.375rem;
     --kk-size-icon-lg: 2.5rem;
     --kk-size-content: 44rem;
@@ -121,10 +134,17 @@
   :root {
     --kk-size-content: 48rem;
     --kk-size-wide: 64rem;
+    --kk-size-ring: 34rem;
     --kk-size-logo: 26rem;
     --kk-size-wordmark: 10rem;
 
     --kk-text-title: 1.625rem;
     --kk-text-display: 3.5rem;
   }
+}
+
+/* Icon of the microphone disc of the language choice: half its width. Unlayered, so it wins over size-icon. */
+.kk-icon-hub > svg {
+  width: calc(var(--kk-size-hub) / 2);
+  height: calc(var(--kk-size-hub) / 2);
 }
