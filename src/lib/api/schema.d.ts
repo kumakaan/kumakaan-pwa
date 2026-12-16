@@ -932,6 +932,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/moderation/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Flagged Recordings
+         * @description Flagged voices: those flagged by hand first, then the most recent ones.
+         *
+         *     A voice is flagged when its votes are split (a voice still pending with at least one "yes" and one "no") or
+         *     when an administrator flagged it. `status=traite` lists those already kept or removed.
+         */
+        get: operations["list_flagged_recordings_api_v1_admin_moderation_recordings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation/recordings/{recording_id}/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Flag Recording
+         * @description Flag a voice by hand, with a reason. Recorded in the audit log.
+         */
+        post: operations["flag_recording_api_v1_admin_moderation_recordings__recording_id__flags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation/recordings/{recording_id}/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Flagged Recording
+         * @description Keep or remove a flagged voice and close its flags. Recorded in the audit log.
+         *
+         *     Removing has the same effect as a withdrawal by its author: the audio is deleted and the voice is never exported.
+         */
+        post: operations["resolve_flagged_recording_api_v1_admin_moderation_recordings__recording_id__resolution_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation/contributors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Suspicious Contributors
+         * @description Suspicious accounts: abnormal volume in one day, high rejection rate or a run of nearly identical lengths.
+         */
+        get: operations["list_suspicious_contributors_api_v1_admin_moderation_contributors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation/validator-pairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Validator Pairs
+         * @description Cross validators: pairs who mostly give their "yes" votes to each other's voices.
+         */
+        get: operations["list_validator_pairs_api_v1_admin_moderation_validator_pairs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -1732,6 +1837,48 @@ export interface components {
             error: components["schemas"]["ErrorDetail"];
         };
         /**
+         * FlagDecision
+         * @description Moderation decision on a flagged voice.
+         * @enum {string}
+         */
+        FlagDecision: "garder" | "retirer";
+        /**
+         * FlagReason
+         * @description Why a voice is flagged.
+         * @enum {string}
+         */
+        FlagReason: "avis_partages" | "signalement";
+        /**
+         * FlagResolutionIn
+         * @description Decision on a flagged voice: keep it, or remove it (audio deleted, never exported).
+         */
+        FlagResolutionIn: {
+            decision: components["schemas"]["FlagDecision"];
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * FlagStatus
+         * @description State of a flagged voice.
+         * @enum {string}
+         */
+        FlagStatus: "ouvert" | "traite";
+        /**
+         * FlaggedRecordingOut
+         * @description Flagged voice, with its reasons and the history of its flags.
+         */
+        FlaggedRecordingOut: {
+            recording: components["schemas"]["RecordingAdminOut"];
+            status: components["schemas"]["FlagStatus"];
+            /**
+             * Reasons
+             * @description avis_partages : en attente, au moins un oui et un non ; signalement : manuel.
+             */
+            reasons: components["schemas"]["FlagReason"][];
+            /** Flags */
+            flags: components["schemas"]["RecordingFlagOut"][];
+        };
+        /**
          * Gender
          * @description Genre déclaré (facultatif).
          * @enum {string}
@@ -2037,6 +2184,26 @@ export interface components {
         Page_DatasetRowOut_: {
             /** Items */
             items: components["schemas"]["DatasetRowOut"][];
+            /**
+             * Total
+             * @description Nombre total d'éléments, toutes pages confondues.
+             */
+            total: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Limit
+             * @default 12
+             */
+            limit: number;
+        };
+        /** Page[FlaggedRecordingOut] */
+        Page_FlaggedRecordingOut_: {
+            /** Items */
+            items: components["schemas"]["FlaggedRecordingOut"][];
             /**
              * Total
              * @description Nombre total d'éléments, toutes pages confondues.
@@ -2376,6 +2543,43 @@ export interface components {
             reviewNote: string | null;
         };
         /**
+         * RecordingFlagIn
+         * @description Manual flag on a voice by an administrator.
+         */
+        RecordingFlagIn: {
+            /**
+             * Reason
+             * @description Motif du signalement.
+             */
+            reason: string;
+        };
+        /**
+         * RecordingFlagOut
+         * @description A flag and, once resolved, the decision made.
+         */
+        RecordingFlagOut: {
+            /** Id */
+            id: string;
+            source: components["schemas"]["FlagReason"];
+            /** Reason */
+            reason: string | null;
+            status: components["schemas"]["FlagStatus"];
+            /** Createdbyname */
+            createdByName: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            decision: components["schemas"]["FlagDecision"] | null;
+            /** Resolutionnote */
+            resolutionNote: string | null;
+            /** Resolvedbyname */
+            resolvedByName: string | null;
+            /** Resolvedat */
+            resolvedAt: string | null;
+        };
+        /**
          * RecordingReceipt
          * @description Accusé de réception d'un enregistrement : le téléphone peut supprimer sa copie locale.
          */
@@ -2530,6 +2734,45 @@ export interface components {
          */
         StatusChange: {
             status: components["schemas"]["ContentStatus"];
+        };
+        /**
+         * SuspicionReason
+         * @description Why a contributor account looks suspicious, from the most to the least serious.
+         * @enum {string}
+         */
+        SuspicionReason: "volume_journalier" | "taux_de_rejet" | "durees_identiques";
+        /**
+         * SuspiciousContributorOut
+         * @description Contributor whose activity looks abnormal, with the figures that show it.
+         */
+        SuspiciousContributorOut: {
+            /** Contributorid */
+            contributorId: string;
+            /** Languagecode */
+            languageCode: string;
+            /** @description Raison principale (la plus grave). */
+            reason: components["schemas"]["SuspicionReason"];
+            /** Reasons */
+            reasons: components["schemas"]["SuspicionReason"][];
+            /**
+             * Recordings
+             * @description Voix envoyées (hors voix retirées).
+             */
+            recordings: number;
+            /** Rejected */
+            rejected: number;
+            /**
+             * Rejectionrate
+             * @description Part des voix rejetées, de 0 à 1.
+             */
+            rejectionRate: number;
+            /** Maxrecordingsperday */
+            maxRecordingsPerDay: number;
+            /**
+             * Samedurationstreak
+             * @description Plus longue série de voix de durée quasi identique.
+             */
+            sameDurationStreak: number;
         };
         /**
          * SyncBatchResult
@@ -2748,6 +2991,39 @@ export interface components {
              */
             audioUrl: string;
             prompt: components["schemas"]["TaskOut"] | null;
+        };
+        /**
+         * ValidatorPairOut
+         * @description Two contributors who mostly say "yes" to each other's voices.
+         */
+        ValidatorPairOut: {
+            /** Contributora */
+            contributorA: string;
+            /** Contributorb */
+            contributorB: string;
+            /** Languagecode */
+            languageCode: string;
+            /**
+             * Votesatob
+             * @description « Oui » donnés par A aux voix de B.
+             */
+            votesAToB: number;
+            /** Votesbtoa */
+            votesBToA: number;
+            /**
+             * Shareatob
+             * @description Part des avis de A donnés aux voix de B, de 0 à 1.
+             */
+            shareAToB: number;
+            /** Sharebtoa */
+            shareBToA: number;
+            /** Crossedvotes */
+            crossedVotes: number;
+            /**
+             * Rate
+             * @description Part des avis de A et B qui sont des « oui » croisés, de 0 à 1.
+             */
+            rate: number;
         };
         /**
          * VerificationChannel
@@ -6319,6 +6595,385 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_ContributorAdminOut_"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_flagged_recordings_api_v1_admin_moderation_recordings_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["FlagStatus"];
+                reason?: components["schemas"]["FlagReason"] | null;
+                languageCode?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FlaggedRecordingOut_"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    flag_recording_api_v1_admin_moderation_recordings__recording_id__flags_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordingFlagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingFlagOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_flagged_recording_api_v1_admin_moderation_recordings__recording_id__resolution_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagResolutionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlaggedRecordingOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_suspicious_contributors_api_v1_admin_moderation_contributors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuspiciousContributorOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_validator_pairs_api_v1_admin_moderation_validator_pairs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidatorPairOut"][];
                 };
             };
             /** @description Authentification absente, invalide ou expirée. */
