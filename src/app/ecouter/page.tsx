@@ -16,6 +16,9 @@ import { SoundBars } from "@/components/ui/waves";
 import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { useChallengerProfile } from "@/features/challenger/challenger";
+import { MissionCard } from "@/features/missions/mission-card";
+import { sayMission } from "@/features/missions/missions";
+import type { VoiceResult } from "@/lib/voice/speak";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import {
   downloadVoice,
@@ -44,6 +47,18 @@ export default function ListenPage() {
   const introSaid = useRef(false);
   const languageRef = useRef(language);
   const busy = useRef(false);
+  // True only while a sound is really playing: drives the sound bars.
+  const [playing, setPlaying] = useState(false);
+  const playToken = useRef(0);
+
+  /** Runs a sound and keeps `playing` true until it ends, is stopped or fails; a newer sound takes over. */
+  const listen = useCallback(async (run: () => Promise<VoiceResult | void>) => {
+    const token = ++playToken.current;
+    setPlaying(true);
+    const result = await run();
+    if (token === playToken.current) setPlaying(false);
+    return result;
+  }, []);
 
   useEffect(() => {
     // undefined means not known yet (hydration): only a real "none" leads back to the language.
@@ -114,17 +129,20 @@ export default function ListenPage() {
       }
       heard.current += 1;
       setAudioUrl(url);
-      if ((await voice.auto.playAudioUrl(url)) === "cancelled" || cancelled || introSaid.current) return;
+      const voiceUrl = url;
+      if ((await listen(() => voice.auto.playAudioUrl(voiceUrl))) === "cancelled" || cancelled || introSaid.current) return;
       introSaid.current = true;
       await voice.auto.speak("judge-voice", spoken);
     })();
     return () => {
       cancelled = true;
       setAudioUrl(null);
+      playToken.current += 1;
+      setPlaying(false);
       voice.stop();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [current, index, goNext, voice]);
+  }, [current, index, goNext, voice, listen]);
 
   // Say the end phrases out loud.
   useEffect(() => {
@@ -155,8 +173,9 @@ export default function ListenPage() {
   if (!signedIn || !language || phase === "loading") return null;
 
   if (phase === "judging") {
+    const mission = current?.mission ?? null;
     return (
-      <PageShell>
+      <PageShell width={mission ? "wide" : undefined}>
         <AppHeader />
         <div
           role="progressbar"
@@ -171,41 +190,55 @@ export default function ListenPage() {
             style={{ width: `${((index + 1) / voices.length) * 100}%` }}
           />
         </div>
-        <main className="flex flex-1 flex-col gap-md web:mx-auto web:w-full web:max-w-form web:justify-center">
-          <section className="flex flex-col items-center gap-md rounded-card border border-border bg-background p-lg">
-            <button
-              type="button"
-              disabled={!audioUrl}
-              aria-label="Réécouter la voix"
-              onClick={() => audioUrl && void voice.manual.playAudioUrl(audioUrl)}
-              className="flex size-mic items-center justify-center rounded-card bg-primary text-on-primary disabled:opacity-60"
-            >
-              <LargeIcon>
-                <PlayIcon />
-              </LargeIcon>
-            </button>
-            <span className="text-active">
-              <SoundBars />
-            </span>
-          </section>
-          <h1 className="text-center text-title font-bold">{voicePhrases["judge-voice"]}</h1>
-          <div className="grid w-full grid-cols-2 gap-md max-web:mt-auto">
-            <BigButton
-              tone="danger"
-              shape="choice"
-              icon={<ThumbDownIcon />}
-              label="Non"
-              disabled={!audioUrl}
-              onClick={() => void judge(false)}
+        <main
+          className={`flex flex-1 flex-col gap-md ${
+            mission
+              ? "web:grid web:grid-cols-2 web:content-center web:items-center web:gap-lg"
+              : "web:mx-auto web:w-full web:max-w-form web:justify-center"
+          }`}
+        >
+          {mission && (
+            <MissionCard
+              mission={mission}
+              onReplay={() => void listen(() => sayMission(mission, voice.manual))}
             />
-            <BigButton
-              tone="success"
-              shape="choice"
-              icon={<ThumbUpIcon />}
-              label="Oui"
-              disabled={!audioUrl}
-              onClick={() => void judge(true)}
-            />
+          )}
+          <div className="flex flex-col gap-md max-web:flex-1">
+            <section className="flex flex-col items-center gap-md rounded-card border border-border bg-background p-lg">
+              <button
+                type="button"
+                disabled={!audioUrl}
+                aria-label="Réécouter la voix"
+                onClick={() => audioUrl && void listen(() => voice.manual.playAudioUrl(audioUrl))}
+                className="flex size-mic items-center justify-center rounded-card bg-primary text-on-primary disabled:opacity-60"
+              >
+                <LargeIcon>
+                  <PlayIcon />
+                </LargeIcon>
+              </button>
+              <span className="text-active">
+                <SoundBars active={playing} />
+              </span>
+            </section>
+            <h1 className="text-center text-title font-bold">{voicePhrases["judge-voice"]}</h1>
+            <div className="grid w-full grid-cols-2 gap-md max-web:mt-auto">
+              <BigButton
+                tone="danger"
+                shape="choice"
+                icon={<ThumbDownIcon />}
+                label="Non"
+                disabled={!audioUrl}
+                onClick={() => void judge(false)}
+              />
+              <BigButton
+                tone="success"
+                shape="choice"
+                icon={<ThumbUpIcon />}
+                label="Oui"
+                disabled={!audioUrl}
+                onClick={() => void judge(true)}
+              />
+            </div>
           </div>
         </main>
       </PageShell>

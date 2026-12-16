@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { appConfig } from "@/config/app";
 import type { Language, LanguageId } from "@/config/languages";
+import type { VoiceChannel } from "@/features/voice/use-screen-voice";
+import type { VoiceResult } from "@/lib/voice/speak";
 import { api, apiFileUrl } from "@/lib/api/client";
 import { db, type PromptRow } from "@/lib/db/database";
 
@@ -21,6 +23,14 @@ export type Mission = {
   /** Text to read or repeat, shown large; missing when the mission is a picture or only a spoken instruction. */
   text?: string;
 };
+
+/** Says the instruction of a mission: its audio, or the French instruction and text when there is none. */
+export async function sayMission(mission: Mission, channel: VoiceChannel): Promise<VoiceResult> {
+  const result = mission.audioUrl ? await channel.playAudioUrl(mission.audioUrl) : "failed";
+  if (result !== "failed") return result;
+  // "cancelled" is passed on: a chain waiting on the mission voice must stop there.
+  return channel.speakText([mission.instruction, mission.text].filter(Boolean).join(" "));
+}
 
 export type MissionsState = {
   status: "loading" | "ready" | "empty";
@@ -84,9 +94,28 @@ function instructionOf(kind: PromptRow["kind"]): string {
  * Text of a mission. For a picture to describe, the French word and sentence
  * are the hidden answer: they are never shown.
  */
-function textOf(row: PromptRow): string | undefined {
+function textOf(row: Pick<PromptRow, "kind" | "sentenceFr" | "wordFr">): string | undefined {
   if (row.kind !== "ecouter_repeter" && row.kind !== "repondre_question" && row.kind !== "parole_libre") return undefined;
   return row.sentenceFr ?? row.wordFr ?? undefined;
+}
+
+/** A mission as the API sends it with a voice to judge: files are read from their urls, not from the phone. */
+export function missionFromTask(task: {
+  id: string;
+  kind: PromptRow["kind"];
+  wordFr?: string | null;
+  sentenceFr?: string | null;
+  audioUrl?: string | null;
+  imageUrl?: string | null;
+}): Mission {
+  return {
+    id: task.id,
+    imageUrl: task.imageUrl ? apiFileUrl(task.imageUrl) : undefined,
+    imageAlt: genericImageAlt,
+    audioUrl: task.audioUrl ? apiFileUrl(task.audioUrl) : undefined,
+    instruction: instructionOf(task.kind),
+    text: textOf(task),
+  };
 }
 
 /** Missions on the phone not recorded yet. Object urls created are added to `urls` so the caller can release them. */
