@@ -24,6 +24,26 @@
   }
 }
 
+/*
+ * A thin ring that leaves the microphone of the language choice and fades out.
+ * Its largest size (1.2) is the room kept clear around the microphone (--kk-size-hub-reach in sizes.css).
+ */
+@keyframes kk-ripple {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* The second ring of the microphone starts half a wave later. */
+.kk-ripple-late {
+  animation-delay: 0.8s;
+}
+
 /* One gentle pop when something good happens (thanks, points). */
 @keyframes kk-pop {
   0% {
