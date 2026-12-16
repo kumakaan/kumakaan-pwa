@@ -6,7 +6,7 @@ import { languageColorAt, type LanguageColor } from "@/config/languages";
 import { voicePhrases } from "@/config/voice";
 import { BigButton } from "@/components/ui/big-button";
 import { PageShell } from "@/components/ui/page-shell";
-import { RetryIcon, SpeakerIcon } from "@/components/ui/icons";
+import { MicIcon, RetryIcon, SpeakerIcon } from "@/components/ui/icons";
 import { SoundBars } from "@/components/ui/waves";
 import { AppHeader } from "@/features/challenger/app-header";
 import {
@@ -18,6 +18,7 @@ import {
 import { syncLanguagePack } from "@/features/languages/language-pack";
 import { refreshLanguages, useLanguages } from "@/features/languages/languages";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
+import { ringHeight, ringOffsetX, ringOffsetY, ringSpots } from "./ring-layout";
 
 // Full class names, so Tailwind finds them in the source.
 const languageClasses: Record<LanguageColor, string> = {
@@ -40,6 +41,8 @@ export default function Home() {
   const chosen = useRef(false);
   const [warningSaid, setWarningSaid] = useState(false);
   const lit = languages.length > 0 ? languages[litIndex % languages.length] : null;
+  const spots = ringSpots(languages.length);
+  const litSpot = lit ? spots[litIndex % languages.length] : null;
 
   useEffect(() => {
     if (languages.length === 0) return;
@@ -131,22 +134,72 @@ export default function Home() {
           </p>
         ) : null}
         <h1 className="text-title font-bold">Choisissez votre langue</h1>
-        <ul className="grid grid-cols-1 gap-md web:grid-cols-2">
-          {languages.map((language, index) => (
-            <li key={language.id}>
-              <button
-                type="button"
-                onClick={() => void choose(index)}
-                className={`flex h-language w-full items-center justify-between gap-md rounded-action px-md text-title font-bold ${languageClasses[languageColorAt(index)]} ${
-                  index === litIndex ? "outline-solid outline-4 outline-offset-2 outline-focus" : ""
-                }`}
+        {/* Microphone in the middle, languages around it: the lit one is linked to the microphone. */}
+        <div
+          className="relative mx-auto w-full max-w-ring"
+          style={{ height: ringHeight(spots) }}
+        >
+          {litSpot ? (
+            // Box between the center and the middle of the lit button, same formula as the buttons
+            // (plus 2px on each side so a straight line keeps a width); the line is its diagonal.
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="absolute text-focus"
+              style={{
+                left: `calc(50% - 2px${litSpot.cx < 0 ? ` + ${ringOffsetX(litSpot)}` : ""})`,
+                top: `calc(50% - 2px${litSpot.cy < 0 ? ` + ${ringOffsetY(litSpot)}` : ""})`,
+                width: `calc(${ringOffsetX(litSpot)} * ${litSpot.cx < 0 ? -1 : 1} + 4px)`,
+                height: `calc(${ringOffsetY(litSpot)} * ${litSpot.cy < 0 ? -1 : 1} + 4px)`,
+              }}
+            >
+              <line
+                x1={litSpot.cx === 0 ? 50 : litSpot.cx < 0 ? 100 : 0}
+                y1={litSpot.cy === 0 ? 50 : litSpot.cy < 0 ? 100 : 0}
+                x2={litSpot.cx === 0 ? 50 : litSpot.cx < 0 ? 0 : 100}
+                y2={litSpot.cy === 0 ? 50 : litSpot.cy < 0 ? 0 : 100}
+                stroke="currentColor"
+                strokeWidth="4"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          ) : null}
+          <div
+            aria-hidden="true"
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+          >
+            <span className="flex size-hub items-center justify-center rounded-full border-8 border-primary bg-background text-primary motion-safe:animate-pulse-ring">
+              <span className="kk-icon-hub flex">
+                <MicIcon />
+              </span>
+            </span>
+          </div>
+          <ul>
+            {languages.map((language, index) => (
+              <li
+                key={language.id}
+                className="absolute h-language w-pad"
+                style={{
+                  left: `calc(50% + ${ringOffsetX(spots[index])})`,
+                  top: `calc(50% + ${ringOffsetY(spots[index])})`,
+                  transform: "translate(-50%, -50%)",
+                }}
               >
-                {language.label}
-                {index === litIndex ? <SoundBars /> : <SpeakerIcon />}
-              </button>
-            </li>
-          ))}
-        </ul>
+                <button
+                  type="button"
+                  onClick={() => void choose(index)}
+                  className={`flex size-full flex-col items-center justify-center gap-xs rounded-action px-xs text-title font-bold ${languageClasses[languageColorAt(index)]} ${
+                    index === litIndex ? "outline-solid outline-4 outline-offset-2 outline-focus" : ""
+                  }`}
+                >
+                  {language.label}
+                  {index === litIndex ? <SoundBars /> : <SpeakerIcon />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </main>
     </PageShell>
   );
