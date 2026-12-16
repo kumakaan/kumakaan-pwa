@@ -200,13 +200,18 @@ export default function ListenPage() {
             <MissionCard mission={mission} />
           )}
           <div className="flex flex-col gap-md max-web:flex-1">
-            <section className="flex flex-col items-center gap-md rounded-card border border-border bg-background p-lg">
+            <section
+              // With a mission picture above, the phone gets a compact row so Oui / Non stay on screen.
+              className={`flex flex-col items-center gap-md rounded-card border border-border bg-background p-lg ${
+                mission ? "max-web:flex-row max-web:justify-center max-web:p-md" : ""
+              }`}
+            >
               <button
                 type="button"
                 disabled={!audioUrl}
                 aria-label="Réécouter la voix"
                 onClick={() => audioUrl && void listen(() => voice.manual.playAudioUrl(audioUrl))}
-                className="flex size-mic items-center justify-center rounded-card bg-primary text-on-primary disabled:opacity-60"
+                className={`flex size-mic items-center justify-center rounded-card bg-primary text-on-primary disabled:opacity-60 ${mission ? "max-web:size-key" : ""}`}
               >
                 <LargeIcon>
                   <PlayIcon />

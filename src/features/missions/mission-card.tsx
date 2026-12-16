@@ -14,8 +14,9 @@ export function MissionCard({ mission, onReplay }: { mission: Mission; onReplay?
     return (
       <section className="overflow-hidden rounded-card border border-border bg-background">
         {mission.imageUrl && (
+          // Flatter than on Parler: on a phone the voice to judge and Oui / Non must stay close to the picture.
           // eslint-disable-next-line @next/next/no-img-element -- picture kept on the phone, no resizing needed
-          <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-4/3 w-full object-cover" />
+          <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-16/9 w-full object-cover web:aspect-4/3" />
         )}
         {mission.text && <p className="p-md text-center text-title font-bold">{mission.text}</p>}
       </section>

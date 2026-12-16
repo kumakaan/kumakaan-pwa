@@ -12,7 +12,8 @@ export function PointsPill() {
     <Link
       href="/challenger"
       aria-label={`Mes points, ${count} ${count > 1 ? "points" : "point"}`}
-      className="flex min-h-touch shrink-0 items-center gap-sm whitespace-nowrap rounded-pill bg-accent px-md text-label font-bold text-on-accent"
+      // Phone: caption size, like the "Gagner des points" pill, so the logo and the pill fit on 360 px.
+      className="flex min-h-touch shrink-0 items-center gap-xs whitespace-nowrap rounded-pill bg-accent px-md text-caption font-bold text-on-accent web:gap-sm web:text-label"
     >
       <StarIcon />
       <span className="font-semibold web:max-wide:sr-only">Mes points</span>

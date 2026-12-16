@@ -109,7 +109,7 @@ export function Leaderboard({ onRecord }: { onRecord: () => void }) {
                 }`}
               >
                 <span className="w-key shrink-0 text-label font-bold text-accent-text">{rankLabel(entry.rank)}</span>
-                <span className="min-w-0 flex-1 truncate text-hint font-semibold">
+                <span className="min-w-0 flex-1 break-words text-hint font-semibold">
                   {entry.name}
                   {entry.isMe && (
                     <span className="ml-sm rounded-pill bg-primary px-sm text-caption font-bold text-on-primary">Vous</span>
