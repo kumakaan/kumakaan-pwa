@@ -127,13 +127,13 @@ export default function Home() {
     <PageShell width="wide">
       <AppHeader />
 
-      <main className="flex flex-1 flex-col justify-center gap-md web:justify-start web:pt-lg">
+      <main className="flex flex-1 flex-col justify-center gap-lg">
         {languageGone ? (
           <p role="status" className="text-center text-hint">
             {voicePhrases["language-gone"]}
           </p>
         ) : null}
-        <h1 className="text-title font-bold">Choisissez votre langue</h1>
+        <h1 className="text-center text-title font-bold">Choisissez votre langue</h1>
         {/* Microphone in the middle, languages around it: the lit one is linked to the microphone. */}
         <div
           className="relative mx-auto w-full max-w-ring"
@@ -160,16 +160,23 @@ export default function Home() {
                 x2={litSpot.cx === 0 ? 50 : litSpot.cx < 0 ? 0 : 100}
                 y2={litSpot.cy === 0 ? 50 : litSpot.cy < 0 ? 0 : 100}
                 stroke="currentColor"
-                strokeWidth="4"
+                strokeWidth="3"
                 vectorEffect="non-scaling-stroke"
               />
             </svg>
           ) : null}
           <div
             aria-hidden="true"
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+            className="absolute left-1/2 top-1/2 size-hub -translate-x-1/2 -translate-y-1/2"
           >
-            <span className="flex size-hub items-center justify-center rounded-full border-8 border-primary bg-background text-primary motion-safe:animate-pulse-ring">
+            {/* Two thin rings leave the microphone while a name is said; they start again with each name. */}
+            {litSpot ? (
+              <span key={litId} className="hidden motion-safe:block">
+                <span className="absolute inset-none rounded-full border-2 border-primary opacity-0 motion-safe:animate-ripple" />
+                <span className="kk-ripple-late absolute inset-none rounded-full border-2 border-primary opacity-0 motion-safe:animate-ripple" />
+              </span>
+            ) : null}
+            <span className="kk-hub relative flex size-full items-center justify-center rounded-full border-primary bg-background text-primary">
               <span className="kk-icon-hub flex">
                 <MicIcon />
               </span>
