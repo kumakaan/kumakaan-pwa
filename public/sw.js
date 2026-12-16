@@ -6,12 +6,15 @@
  *
  * Strategies:
  * - pages: network first, the last copy is served when offline;
- * - built assets (/_next/static), icons and audios: cache first.
+ * - built assets (/_next/static), icons and audios: cache first;
+ * - audios served by the API (/media/...): downloaded whole with a CORS fetch
+ *   (a plain <audio> request is opaque or partial, so it can never be cached),
+ *   then served from the cache, including for Range requests.
  *
  * Change CACHE_VERSION to drop every older cache on the next visit.
  */
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const APP_CACHE = `app-${CACHE_VERSION}`;
 const AUDIO_CACHE = `audio-${CACHE_VERSION}`;
 
@@ -45,9 +48,54 @@ self.addEventListener("message", (event) => {
   event.waitUntil(
     caches
       .open(AUDIO_CACHE)
-      .then((cache) => Promise.allSettled(event.data.urls.map((url) => cache.add(url)))),
+      .then((cache) => Promise.allSettled(event.data.urls.map((url) => precacheOne(cache, url)))),
   );
 });
+
+// Complete 200 response only: the API allows our origin (CORS), so the body is readable and cacheable.
+// Other origins and non-200 answers (opaque, 206, errors) are never stored.
+async function precacheOne(cache, url) {
+  if (await cache.match(url)) return;
+  const sameOrigin = new URL(url, self.location.href).origin === self.location.origin;
+  const response = await fetch(url, sameOrigin ? undefined : { mode: "cors" });
+  if (response.status === 200) await cache.put(url, response);
+}
+
+function isApiMedia(url) {
+  return url.pathname.startsWith("/media/languages/") || url.pathname.startsWith("/media/guides/");
+}
+
+// Serves an API audio from the cache. An <audio> element asks with "Range": answer with the
+// matching 206 slice (or the whole file when the range is not understood). Not cached: use the network.
+async function apiMedia(request) {
+  const cached = await caches.match(request.url, { ignoreVary: true });
+  if (!cached) return fetch(request);
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") ?? "");
+  if (!range || (range[1] === "" && range[2] === "")) return cached;
+  const blob = await cached.blob();
+  const size = blob.size;
+  let start;
+  let end;
+  if (range[1] === "") {
+    start = Math.max(0, size - Number(range[2]));
+    end = size - 1;
+  } else {
+    start = Number(range[1]);
+    end = range[2] === "" ? size - 1 : Math.min(Number(range[2]), size - 1);
+  }
+  if (start > end || start >= size) {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  }
+  return new Response(blob.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      "Content-Type": cached.headers.get("Content-Type") ?? "audio/mpeg",
+      "Content-Range": `bytes ${start}-${end}/${size}`,
+      "Content-Length": String(end - start + 1),
+      "Accept-Ranges": "bytes",
+    },
+  });
+}
 
 async function cacheFirst(request, cacheName) {
   const cached = await caches.match(request);
@@ -80,11 +128,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   // The name audio of a language and its voice guides (language pack) are served by
   // the API, on another origin: they are kept like the local audios so the app speaks offline.
-  if (
-    request.method === "GET" &&
-    (url.pathname.startsWith("/media/languages/") || url.pathname.startsWith("/media/guides/"))
-  ) {
-    event.respondWith(cacheFirst(request, AUDIO_CACHE));
+  if (request.method === "GET" && isApiMedia(url)) {
+    event.respondWith(apiMedia(request));
     return;
   }
   // API calls and other origins are left to the page.
