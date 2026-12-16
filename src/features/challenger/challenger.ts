@@ -10,6 +10,7 @@ import { pointsStorageKey, registerContributor } from "@/features/contributor/co
 import { api } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { db } from "@/lib/db/database";
+import type { ProfileDraft } from "@/features/challenger/profile";
 
 type Schemas = components["schemas"];
 
@@ -80,7 +81,16 @@ export async function requestCode(
 export async function confirmCode(
   target: Target,
   code: string,
-): Promise<{ ok: true; joinedExistingAccount: boolean } | { ok: false; problem: Problem }> {
+): Promise<
+  | {
+      ok: true;
+      joinedExistingAccount: boolean;
+      profileComplete: boolean;
+      /** What the account already knows, to pre-fill the profile step. */
+      known: ProfileDraft;
+    }
+  | { ok: false; problem: Problem }
+> {
   let result;
   try {
     result = await api.POST("/api/v1/me/challenger/confirm", { body: { ...target, code } });
@@ -96,7 +106,18 @@ export async function confirmCode(
       emailMasked: result.data.contributor.emailMasked ?? undefined,
     });
   }
-  return { ok: true, joinedExistingAccount: result.data.joinedExistingAccount };
+  const { contributor: account } = result.data;
+  return {
+    ok: true,
+    joinedExistingAccount: result.data.joinedExistingAccount,
+    profileComplete: result.data.profileComplete,
+    known: {
+      name: account.name ?? "",
+      ageRange: account.ageRange ?? "",
+      gender: account.gender ?? "",
+      region: account.region ?? "",
+    },
+  };
 }
 
 /** The mode kept on the phone: where the screen starts. */

@@ -64,6 +64,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Invitation
+         * @description Vérifie un lien d'invitation et dit à qui il est destiné (public, 10 appels par minute et par IP au plus).
+         */
+        get: operations["get_invitation_api_v1_auth_invitation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/invitation/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Invitation
+         * @description Enregistre le mot de passe choisi et ouvre la session (même réponse que la connexion).
+         */
+        post: operations["accept_invitation_api_v1_auth_invitation_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -324,6 +364,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Challenger Profile
+         * @description Enregistre le nom, la tranche d'âge, le genre et la région du compte Challenger.
+         *
+         *     Le profil suit la personne sur ses autres téléphones. Les valeurs de `ageRange`, `gender` et `region` sont
+         *     celles de `GET /profile-options`. Un téléphone sans compte reçoit `compte_requis` (403).
+         */
+        put: operations["save_challenger_profile_api_v1_me_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/points": {
         parameters: {
             query?: never;
@@ -415,7 +478,7 @@ export interface paths {
         };
         /**
          * List Validation Tasks
-         * @description Voix d'autres personnes à écouter puis juger d'un geste (oui / non).
+         * @description Voix d'autres personnes à écouter puis juger d'un geste (oui / non). Réservé aux comptes Challenger.
          */
         get: operations["list_validation_tasks_api_v1_validation_tasks_get"];
         put?: never;
@@ -435,7 +498,7 @@ export interface paths {
         };
         /**
          * Get Recording Audio
-         * @description Audio d'une voix : pour son auteur, ou pour une écoute de validation dans la même langue.
+         * @description Audio d'une voix : pour son auteur, ou pour un compte Challenger qui l'écoute dans la même langue.
          */
         get: operations["get_recording_audio_api_v1_recordings__recording_id__audio_get"];
         put?: never;
@@ -489,6 +552,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dataset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Dataset
+         * @description Voix du jeu de données, les plus récentes d'abord : les colonnes du CSV d'export, en JSON.
+         *
+         *     Mêmes filtres et même droit que les exports CSV et ZIP, qui contiennent exactement ces lignes. Les voix retirées
+         *     n'apparaissent jamais. `audioUrl` est l'adresse d'écoute (avec le jeton du back-office).
+         */
+        get: operations["list_dataset_api_v1_admin_dataset_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/exports/dataset.csv": {
         parameters: {
             query?: never;
@@ -500,9 +586,34 @@ export interface paths {
          * Export Dataset
          * @description Manifeste CSV du jeu de données (« ; », UTF-8) : une ligne par voix, chemin du fichier et profil du locuteur.
          *
-         *     Les voix retirées ne sont jamais exportées. Chaque export est tracé au journal (Avertissement).
+         *     Filtres : langue, statut, jours d'enregistrement et recherche (les mêmes que `GET /admin/dataset`). Les voix retirées
+         *     ne sont jamais exportées. Chaque export est tracé au journal (Avertissement).
          */
         get: operations["export_dataset_api_v1_admin_exports_dataset_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exports/dataset.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Dataset Archive
+         * @description Jeu de données en ZIP : `audio/` (fichiers des voix), `metadata.csv` et `README.md`.
+         *
+         *     `metadata.csv` est un CSV standard (« , », UTF-8) : le manifeste du CSV précédé de la colonne `file_name`
+         *     (chemin du fichier dans l'archive, format « audiofolder » de Hugging Face). Un fichier audio absent du disque est
+         *     ignoré et compté dans `README.md`. Les voix retirées ne sont jamais exportées. Chaque export est tracé au journal.
+         */
+        get: operations["export_dataset_archive_api_v1_admin_exports_dataset_zip_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -836,9 +947,29 @@ export interface paths {
         put?: never;
         /**
          * Create User
-         * @description Crée un compte du back-office.
+         * @description Crée un compte du back-office sans mot de passe et envoie à la personne un lien pour le choisir (72 h).
          */
         post: operations["create_user_api_v1_admin_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renvoyer l'invitation
+         * @description Renvoie l'email d'invitation (nouveau lien, les précédents deviennent invalides).
+         */
+        post: operations["resend_invitation_api_v1_admin_users__user_id__invitation_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1176,6 +1307,25 @@ export interface components {
              * @description Vrai si ce téléphone a rejoint un compte qui existait déjà (ses points s'ajoutent à ceux du compte).
              */
             joinedExistingAccount: boolean;
+            /**
+             * Profilecomplete
+             * @description Vrai si le compte a déjà son nom, sa tranche d'âge, son genre et sa région (inutile de les redemander).
+             */
+            profileComplete: boolean;
+        };
+        /**
+         * ChallengerProfileIn
+         * @description Profil complet d'un compte Challenger : nom, tranche d'âge, genre et région.
+         */
+        ChallengerProfileIn: {
+            /**
+             * Name
+             * @example Mariama Diallo
+             */
+            name: string;
+            ageRange: components["schemas"]["AgeRange"];
+            gender: components["schemas"]["Gender"];
+            region: components["schemas"]["Region"];
         };
         /**
          * ChallengerTargetIn
@@ -1272,6 +1422,17 @@ export interface components {
             /** @default simple */
             mode: components["schemas"]["ContributorMode"];
             /**
+             * Name
+             * @description Nom donné au compte Challenger, pour saluer la personne.
+             */
+            name?: string | null;
+            /**
+             * Profilecomplete
+             * @description Vrai quand le compte a son nom, sa tranche d'âge, son genre et sa région.
+             * @default false
+             */
+            profileComplete: boolean;
+            /**
              * Phonemasked
              * @description Numéro du compte Challenger, masqué.
              */
@@ -1335,6 +1496,17 @@ export interface components {
             hasConsentAudio: boolean;
             /** @default simple */
             mode: components["schemas"]["ContributorMode"];
+            /**
+             * Name
+             * @description Nom donné au compte Challenger, pour saluer la personne.
+             */
+            name?: string | null;
+            /**
+             * Profilecomplete
+             * @description Vrai quand le compte a son nom, sa tranche d'âge, son genre et sa région.
+             * @default false
+             */
+            profileComplete: boolean;
             /**
              * Phonemasked
              * @description Numéro du compte Challenger, masqué.
@@ -1402,6 +1574,24 @@ export interface components {
             appVersion?: string | null;
         };
         /**
+         * DailyStats
+         * @description Volumes d'une journée, selon la date de création des voix.
+         */
+        DailyStats: {
+            /**
+             * Date
+             * Format: date
+             * @description Jour (AAAA-MM-JJ).
+             */
+            date: string;
+            /** Recordings */
+            recordings: number;
+            /** Hoursrecorded */
+            hoursRecorded: number;
+            /** Hoursvalidated */
+            hoursValidated: number;
+        };
+        /**
          * DashboardOut
          * @description Vue d'ensemble : volumes et équilibre des voix (âge, genre, région).
          */
@@ -1441,6 +1631,67 @@ export interface components {
             };
             /** @description Enregistrements et heures (collectées, validées) par ligne. */
             breakdowns: components["schemas"]["Breakdowns"];
+            /**
+             * Daily
+             * @description Les 30 derniers jours, du plus ancien à aujourd'hui, jours sans voix compris (à 0).
+             */
+            daily: components["schemas"]["DailyStats"][];
+        };
+        /**
+         * DatasetRowOut
+         * @description Une voix du jeu de données : les colonnes du CSV d'export (même ordre) et l'adresse d'écoute.
+         */
+        DatasetRowOut: {
+            /** Id */
+            id: string;
+            /** Idconsigne */
+            idConsigne: string | null;
+            /** Motfr */
+            motFr: string | null;
+            /** Phrasefr */
+            phraseFr: string | null;
+            /** Langue */
+            langue: string;
+            /** Fichier */
+            fichier: string | null;
+            /** Dureems */
+            dureeMs: number;
+            /** Format */
+            format: string;
+            /** Typeconsigne */
+            typeConsigne: string | null;
+            /** Theme */
+            theme: string | null;
+            /** Textelangue */
+            texteLangue: string | null;
+            /** Textefr */
+            texteFr: string | null;
+            /** Transcription */
+            transcription: string | null;
+            /** Age */
+            age: string | null;
+            /** Genre */
+            genre: string | null;
+            /** Region */
+            region: string | null;
+            /** Variante */
+            variante: string | null;
+            /** Votesoui */
+            votesOui: number;
+            /** Votesnon */
+            votesNon: number;
+            /**
+             * Enregistrele
+             * Format: date-time
+             */
+            enregistreLe: string;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Audiourl
+             * @description Adresse de l'écoute (GET, jeton du back-office requis, droit « Écouter les enregistrements »).
+             */
+            audioUrl: string | null;
         };
         /**
          * ErrorDetail
@@ -1486,6 +1737,26 @@ export interface components {
          * @enum {string}
          */
         Gender: "femme" | "homme" | "non_precise";
+        /**
+         * InvitationAccept
+         * @description Choix du mot de passe à partir du lien reçu par email.
+         */
+        InvitationAccept: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * InvitationInfo
+         * @description Personne à qui l'invitation est destinée (affichée sur la page de choix du mot de passe).
+         */
+        InvitationInfo: {
+            /** Email */
+            email: string;
+            /** Fullname */
+            fullName: string;
+        };
         /**
          * LanguageAdminOut
          * @description Langue vue par le back-office (`nameAudioUrl` est vide tant que l'audio n'est pas envoyé).
@@ -1675,6 +1946,11 @@ export interface components {
             /** Lastloginat */
             lastLoginAt?: string | null;
             /**
+             * Invitationpending
+             * @description Vrai tant que la personne n'a pas choisi son mot de passe.
+             */
+            invitationPending: boolean;
+            /**
              * Permissions
              * @default []
              */
@@ -1741,6 +2017,26 @@ export interface components {
         Page_ContributorAdminOut_: {
             /** Items */
             items: components["schemas"]["ContributorAdminOut"][];
+            /**
+             * Total
+             * @description Nombre total d'éléments, toutes pages confondues.
+             */
+            total: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Limit
+             * @default 12
+             */
+            limit: number;
+        };
+        /** Page[DatasetRowOut] */
+        Page_DatasetRowOut_: {
+            /** Items */
+            items: components["schemas"]["DatasetRowOut"][];
             /**
              * Total
              * @description Nombre total d'éléments, toutes pages confondues.
@@ -2347,8 +2643,34 @@ export interface components {
             fullName: string;
             /** Role */
             role: string;
-            /** Password */
-            password: string;
+        };
+        /**
+         * UserInvitedOut
+         * @description Compte créé ou réinvité, avec le résultat de l'envoi de l'email d'invitation.
+         */
+        UserInvitedOut: {
+            /** Id */
+            id: string;
+            /** Email */
+            email: string;
+            /** Fullname */
+            fullName: string;
+            /** Role */
+            role: string;
+            /** Isactive */
+            isActive: boolean;
+            /** Lastloginat */
+            lastLoginAt?: string | null;
+            /**
+             * Invitationpending
+             * @description Vrai tant que la personne n'a pas choisi son mot de passe.
+             */
+            invitationPending: boolean;
+            /**
+             * Invitationemailsent
+             * @description Faux si l'email n'a pas pu partir : renvoyez l'invitation.
+             */
+            invitationEmailSent: boolean;
         };
         /**
          * UserOut
@@ -2367,6 +2689,11 @@ export interface components {
             isActive: boolean;
             /** Lastloginat */
             lastLoginAt?: string | null;
+            /**
+             * Invitationpending
+             * @description Vrai tant que la personne n'a pas choisi son mot de passe.
+             */
+            invitationPending: boolean;
         };
         /**
          * UserUpdate
@@ -2599,6 +2926,124 @@ export interface operations {
             };
             /** @description Compte verrouillé temporairement. */
             423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_invitation_api_v1_auth_invitation_get: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationInfo"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_invitation_api_v1_auth_invitation_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationAccept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3447,6 +3892,75 @@ export interface operations {
             };
         };
     };
+    save_challenger_profile_api_v1_me_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengerProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributorOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_my_points_api_v1_me_points_get: {
         parameters: {
             query?: never;
@@ -3740,6 +4254,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
             422: {
                 headers: {
@@ -3876,6 +4399,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
             422: {
                 headers: {
@@ -3970,11 +4502,97 @@ export interface operations {
             };
         };
     };
+    list_dataset_api_v1_admin_dataset_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+                /** @description Code de la langue (toutes si absent). */
+                languageCode?: string | null;
+                /** @description Statut des voix (valide par défaut). */
+                status?: components["schemas"]["RecordingStatus"];
+                /** @description Premier jour enregistré (AAAA-MM-JJ). */
+                dateFrom?: string | null;
+                /** @description Dernier jour enregistré, inclus (AAAA-MM-JJ). */
+                dateTo?: string | null;
+                /** @description Texte cherché dans l'identifiant, la transcription et la consigne. */
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DatasetRowOut_"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     export_dataset_api_v1_admin_exports_dataset_csv_get: {
         parameters: {
             query?: {
+                /** @description Code de la langue (toutes si absent). */
                 languageCode?: string | null;
+                /** @description Statut des voix (valide par défaut). */
                 status?: components["schemas"]["RecordingStatus"];
+                /** @description Premier jour enregistré (AAAA-MM-JJ). */
+                dateFrom?: string | null;
+                /** @description Dernier jour enregistré, inclus (AAAA-MM-JJ). */
+                dateTo?: string | null;
+                /** @description Texte cherché dans l'identifiant, la transcription et la consigne. */
+                q?: string | null;
             };
             header?: never;
             path?: never;
@@ -3989,6 +4607,82 @@ export interface operations {
                 };
                 content: {
                     "text/csv": unknown;
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_dataset_archive_api_v1_admin_exports_dataset_zip_get: {
+        parameters: {
+            query?: {
+                /** @description Code de la langue (toutes si absent). */
+                languageCode?: string | null;
+                /** @description Statut des voix (valide par défaut). */
+                status?: components["schemas"]["RecordingStatus"];
+                /** @description Premier jour enregistré (AAAA-MM-JJ). */
+                dateFrom?: string | null;
+                /** @description Dernier jour enregistré, inclus (AAAA-MM-JJ). */
+                dateTo?: string | null;
+                /** @description Texte cherché dans l'identifiant, la transcription et la consigne. */
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
                 };
             };
             /** @description Authentification absente, invalide ou expirée. */
@@ -5761,7 +6455,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["UserInvitedOut"];
                 };
             };
             /** @description Authentification absente, invalide ou expirée. */
@@ -5775,6 +6469,91 @@ export interface operations {
             };
             /** @description Droits insuffisants pour cette action. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resend_invitation_api_v1_admin_users__user_id__invitation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserInvitedOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
