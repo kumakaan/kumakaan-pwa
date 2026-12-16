@@ -4,11 +4,11 @@
  * redefines every size for a wider screen class. Components never set a
  * size themselves: they use the utilities mapped in tailwind.css.
  *
- * Mobile (below 768px): big, warm, voice first. Every tappable target is at
- * least 3.5rem (56px) high and the main action of a screen is much larger
- * (main, choice, mic).
+ * Mobile (below 768px): compact but easy to hit, voice first. Every tappable
+ * target is at least 3rem (48px) high and wide, on every screen class, and the
+ * main action of a screen stays the most visible one (main, choice, mic).
  * Web (from 768px, tablet and desktop): compact layout made for a mouse and a
- * pointer: smaller buttons and texts (targets stay at 2.75rem, 44px), the
+ * pointer: smaller buttons and texts (targets stay at 3rem, 48px), the
  * tabs give way to a floating navbar at the top, buttons keep a normal width,
  * grids use several columns.
  *
@@ -37,31 +37,31 @@
 
 /* Small phone. */
 :root {
-  --kk-size-touch: 3.5rem;
-  --kk-size-key: 4rem;
-  --kk-size-main: 4.5rem;
-  --kk-size-choice: 7rem;
-  --kk-size-mic: 7.5rem;
-  --kk-size-language: 4.5rem;
-  --kk-size-pad: 8.5rem;
-  --kk-size-hub: 7.5rem;
+  --kk-size-touch: 3rem;
+  --kk-size-key: 3rem;
+  --kk-size-main: 3.5rem;
+  --kk-size-choice: 5.25rem;
+  --kk-size-mic: 6rem;
+  --kk-size-language: 3.5rem;
+  --kk-size-pad: 7rem;
+  --kk-size-hub: 6rem;
   --kk-size-ring: 20rem;
   /* Language choice: 0 = languages stretched to fit a narrow phone, 1 = true circle of radius orbit. */
   --kk-ring-circle: 0;
-  --kk-size-orbit: 12rem;
-  --kk-size-icon: 1.5rem;
-  --kk-size-icon-lg: 3rem;
+  --kk-size-orbit: 10rem;
+  --kk-size-icon: 1.25rem;
+  --kk-size-icon-lg: 2.25rem;
   --kk-size-content: 28rem;
   --kk-size-wide: 28rem;
   --kk-size-form: 26rem;
   --kk-size-button: 0rem;
-  --kk-size-logo: 16rem;
-  --kk-size-wordmark: 9rem;
+  --kk-size-logo: 12rem;
+  --kk-size-wordmark: 8rem;
 
   --kk-text-hint: 1rem;
-  --kk-text-label: 1.25rem;
-  --kk-text-title: 1.5rem;
-  --kk-text-display: 2.5rem;
+  --kk-text-label: 1.125rem;
+  --kk-text-title: 1.25rem;
+  --kk-text-display: 2rem;
 
   --kk-space-xs: 0.25rem;
   --kk-space-sm: 0.5rem;
@@ -72,22 +72,22 @@
 /* Phone. */
 @media (min-width: 360px) {
   :root {
-    --kk-size-main: 5rem;
-    --kk-size-choice: 8rem;
-    --kk-size-mic: 8.5rem;
-    --kk-size-language: 5rem;
-    --kk-size-pad: 9.5rem;
-    --kk-size-hub: 8rem;
-    --kk-size-ring: 22rem;
-    --kk-size-icon: 1.75rem;
-    --kk-size-icon-lg: 3.5rem;
-    --kk-size-logo: 18rem;
-    --kk-size-wordmark: 10rem;
+    --kk-size-main: 3.75rem;
+    --kk-size-choice: 6rem;
+    --kk-size-mic: 6.5rem;
+    --kk-size-language: 3.75rem;
+    --kk-size-pad: 7.5rem;
+    --kk-size-hub: 6.5rem;
+    --kk-size-ring: 20rem;
+    --kk-size-icon: 1.5rem;
+    --kk-size-icon-lg: 2.5rem;
+    --kk-size-logo: 14rem;
+    --kk-size-wordmark: 9rem;
 
     --kk-text-hint: 1.0625rem;
-    --kk-text-label: 1.375rem;
-    --kk-text-title: 1.75rem;
-    --kk-text-display: 3rem;
+    --kk-text-label: 1.25rem;
+    --kk-text-title: 1.5rem;
+    --kk-text-display: 2.25rem;
 
     --kk-space-sm: 0.75rem;
     --kk-space-md: 1.25rem;
@@ -98,29 +98,29 @@
 /* Web: tablet and desktop, compact. */
 @media (min-width: 768px) {
   :root {
-    --kk-size-touch: 2.75rem;
-    --kk-size-key: 3.25rem;
-    --kk-size-main: 3.5rem;
-    --kk-size-choice: 6rem;
-    --kk-size-mic: 7rem;
-    --kk-size-language: 4rem;
-    --kk-size-hub: 8rem;
-    --kk-size-pad: 9rem;
-    --kk-size-ring: 32rem;
+    --kk-size-touch: 3rem;
+    --kk-size-key: 3rem;
+    --kk-size-main: 3.25rem;
+    --kk-size-choice: 4.75rem;
+    --kk-size-mic: 5.5rem;
+    --kk-size-language: 3.5rem;
+    --kk-size-hub: 6.5rem;
+    --kk-size-pad: 7rem;
+    --kk-size-ring: 28rem;
     --kk-ring-circle: 1;
-    --kk-size-icon: 1.375rem;
-    --kk-size-icon-lg: 2.5rem;
+    --kk-size-icon: 1.25rem;
+    --kk-size-icon-lg: 2rem;
     --kk-size-content: 44rem;
     --kk-size-wide: 60rem;
     --kk-size-form: 28rem;
-    --kk-size-button: 14rem;
-    --kk-size-logo: 22rem;
-    --kk-size-wordmark: 9rem;
+    --kk-size-button: 12rem;
+    --kk-size-logo: 16rem;
+    --kk-size-wordmark: 8rem;
 
     --kk-text-hint: 1rem;
-    --kk-text-label: 1.125rem;
-    --kk-text-title: 1.5rem;
-    --kk-text-display: 3rem;
+    --kk-text-label: 1.0625rem;
+    --kk-text-title: 1.375rem;
+    --kk-text-display: 2.5rem;
 
     --kk-space-xs: 0.25rem;
     --kk-space-sm: 0.5rem;
@@ -134,12 +134,12 @@
   :root {
     --kk-size-content: 48rem;
     --kk-size-wide: 64rem;
-    --kk-size-ring: 34rem;
-    --kk-size-logo: 26rem;
-    --kk-size-wordmark: 10rem;
+    --kk-size-ring: 28rem;
+    --kk-size-logo: 18rem;
+    --kk-size-wordmark: 8.5rem;
 
-    --kk-text-title: 1.625rem;
-    --kk-text-display: 3.5rem;
+    --kk-text-title: 1.5rem;
+    --kk-text-display: 3rem;
   }
 }
 

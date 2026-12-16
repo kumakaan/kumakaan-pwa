@@ -48,7 +48,7 @@ export function AppHeader({ back, title, hidePoints, hideBrand, hideOnWeb }: App
     <header
       className={`flex min-h-touch w-full items-center justify-between gap-sm ${back || title ? "" : "web:hidden"} ${hideOnWeb ? "web:hidden" : ""}`}
     >
-      <div className="flex min-w-0 items-center gap-sm">
+      <div className={`flex items-center gap-sm ${back || title || hideBrand ? "min-w-0" : "shrink-0"}`}>
         {back ? (
           <BackButton back={back} />
         ) : title || hideBrand ? null : (
@@ -60,7 +60,7 @@ export function AppHeader({ back, title, hidePoints, hideBrand, hideOnWeb }: App
       </div>
       {hidePoints || mode === "loading" ? null : (
         // The web navbar already shows the points or the invitation.
-        <span className="web:hidden">{mode === "challenger" ? <PointsPill /> : <ChallengerButton />}</span>
+        <span className="flex min-w-0 web:hidden">{mode === "challenger" ? <PointsPill /> : <ChallengerButton />}</span>
       )}
     </header>
   );
