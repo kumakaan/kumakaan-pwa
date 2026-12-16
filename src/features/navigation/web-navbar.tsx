@@ -16,8 +16,9 @@ const linkClasses =
 /**
  * Navbar of the web (768px and more; below 1024px the icons and the long label are dropped to fit): floating at the top, detached from the
  * edges, same width as the content. Logo, the screens, the language in use
- * (always there, leads to the language choice), then the points or the
- * invitation to earn some. The phone has the tabs at the bottom instead.
+ * (always there, leads to the language choice), then one gold button: "Mes points"
+ * once signed in, "Gagner des points" before. The menu has no separate points
+ * link: that button leads there. The phone has the tabs at the bottom instead.
  */
 export function WebNavbar() {
   const pathname = usePathname();
@@ -34,21 +35,23 @@ export function WebNavbar() {
         </Link>
         <ul className="flex flex-1 items-center gap-xs">
           {language &&
-            menuScreens.map((screen) => {
-              const active = screen.href === pathname;
-              return (
-                <li key={screen.href}>
-                  <Link
-                    href={screen.href}
-                    aria-current={active ? "page" : undefined}
-                    className={`${linkClasses} ${active ? "bg-surface font-bold text-primary" : "text-muted"}`}
-                  >
-                    <span className="max-wide:hidden">{screen.icon}</span>
-                    {screen.label}
-                  </Link>
-                </li>
-              );
-            })}
+            menuScreens
+              .filter((screen) => screen.href !== "/challenger")
+              .map((screen) => {
+                const active = screen.href === pathname;
+                return (
+                  <li key={screen.href}>
+                    <Link
+                      href={screen.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`${linkClasses} ${active ? "bg-surface font-bold text-primary" : "text-muted"}`}
+                    >
+                      <span className="max-wide:hidden">{screen.icon}</span>
+                      {screen.label}
+                    </Link>
+                  </li>
+                );
+              })}
         </ul>
         {language && (
           <Link
