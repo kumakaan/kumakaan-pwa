@@ -3,18 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { EarIcon, LanguageIcon, MicIcon } from "@/components/ui/icons";
+import { EarIcon, LanguageIcon, MicIcon, UserIcon } from "@/components/ui/icons";
 import { useChallengerProfile } from "@/features/challenger/challenger";
 import { useStoredLanguage } from "@/features/contributor/contributor";
-import { InstallTabButton } from "@/features/install/install-button";
 
 const screens: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/mission", label: "Parler", icon: <MicIcon /> },
   { href: "/ecouter", label: "Écouter", icon: <EarIcon /> },
 ];
 
-/** Screens that keep the tabs without being in them: the points, reached by the gold button of the header. */
-const otherTabScreens = ["/challenger"];
+/** Screens that keep the tabs without being in them: the points (gold button of the header) and the profile. */
+const otherTabScreens = ["/challenger", "/profil"];
 
 /** The screens of the menu, shared by the tabs of the phone and the navbar of the web. */
 export const menuScreens = screens;
@@ -24,15 +23,15 @@ export function hasTabs(pathname: string): boolean {
   return screens.some((screen) => screen.href === pathname) || otherTabScreens.includes(pathname);
 }
 
-/** Shared look of the tabs (links and the install button). */
+/** Shared look of the tabs. */
 const tabClasses =
   "flex min-h-key flex-col items-center justify-center gap-xs truncate border-t-4 px-xs text-caption";
 
 /**
  * Bottom navigation of the phone (below 768px; the web has the navbar at the
  * top). After the screens, a tab shows the language in use and leads to the
- * language choice, then an "Installer" tab while the app is not installed. The active tab differs by color, by a bar above it and by a bolder
- * word, never by color alone.
+ * language choice. The active tab differs by color, by a bar above it and by a
+ * bolder word, never by color alone.
  */
 export function TabBar() {
   const pathname = usePathname();
@@ -41,7 +40,9 @@ export function TabBar() {
   if (!hasTabs(pathname)) return null;
   // Listening is for signed-in people only.
   const visibleScreens = screens.filter((screen) => screen.href !== "/ecouter" || mode === "challenger");
-  const tabs = [...visibleScreens, { href: "/langue", label: language?.label ?? "Langue", icon: <LanguageIcon /> }];
+  // The profile is for signed-in people only.
+  const profileTab = mode === "challenger" ? [{ href: "/profil", label: "Profil", icon: <UserIcon /> }] : [];
+  const tabs = [...visibleScreens, ...profileTab, { href: "/langue", label: language?.label ?? "Langue", icon: <LanguageIcon /> }];
   return (
     <nav
       aria-label="Menu"
@@ -64,7 +65,6 @@ export function TabBar() {
             </li>
           );
         })}
-        <InstallTabButton className={`${tabClasses} w-full border-transparent font-semibold text-muted`} />
       </ul>
     </nav>
   );

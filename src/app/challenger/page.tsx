@@ -180,7 +180,7 @@ export default function ChallengerPage() {
   if (step === "points") {
     return (
       <PageShell width="wide">
-        <AppHeader title="Mon espace" hidePoints />
+        <AppHeader title="Mes points" hidePoints />
         <main className="flex flex-1 flex-col">
           <PointsView language={language} justJoined={justJoined} name={name} />
         </main>

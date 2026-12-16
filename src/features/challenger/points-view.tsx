@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { BigButton } from "@/components/ui/big-button";
@@ -10,27 +9,22 @@ import {
   ClockIcon,
   EarIcon,
   FlameIcon,
-  LanguageIcon,
   LargeIcon,
   MicIcon,
   RetryIcon,
   SpeakerIcon,
   StarIcon,
   TimerIcon,
-  UserIcon,
 } from "@/components/ui/icons";
 import type { Language } from "@/config/languages";
 import { voicePhrases } from "@/config/voice";
 import {
   pointsSentence,
-  useChallengerProfile,
   usePoints,
   type Points,
 } from "@/features/challenger/challenger";
 import { spokenTimeLabel, statsSentence, useStats, type Stats } from "@/features/challenger/stats";
-import { useDeleteAccount } from "@/features/challenger/delete-account-panel";
-import { useSignOut } from "@/features/challenger/sign-out-panel";
-import { ThemeSwitch } from "@/features/theme/theme-switch";
+import { Leaderboard } from "@/features/challenger/leaderboard";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 type PointsViewProps = {
@@ -47,31 +41,6 @@ function isEmpty(points: Points): boolean {
 
 function pointsLabel(count: number): string {
   return count > 1 ? "points" : "point";
-}
-
-/** One line of the profile list: icon, small label, value. */
-function ProfileRow({
-  icon,
-  label,
-  action,
-  children,
-}: {
-  icon: ReactNode;
-  label: string;
-  /** Optional link on the right, such as "Changer". */
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <li className="flex min-h-key items-center gap-sm px-md py-sm">
-      {icon}
-      <span className="flex flex-1 flex-col">
-        <span className="text-hint text-muted">{label}</span>
-        <span className="text-hint font-semibold">{children}</span>
-      </span>
-      {action}
-    </li>
-  );
 }
 
 /** One figure of the contribution: icon, big number, short label. */
@@ -109,15 +78,12 @@ function StatsSection({ stats }: { stats: Stats }) {
   );
 }
 
-/** Personal space (D52): points, points waiting, streak and its bonus (kept apart, never added to the total), contact, language, dark mode. */
+/** Points space (D52): points, points waiting, streak and its bonus (kept apart, never added to the total), contribution and ranking. The personal information is on /profil. */
 export function PointsView({ language, justJoined, name }: PointsViewProps) {
   const router = useRouter();
   const voice = useScreenVoice();
   const { points, status, reload } = usePoints();
-  const { contact } = useChallengerProfile();
   const stats = useStats();
-  const signOut = useSignOut();
-  const deleteAccount = useDeleteAccount();
   const hasPoints = points !== null && !isEmpty(points);
 
   // Say the welcome once, then the points as soon as they are known.
@@ -231,32 +197,7 @@ export function PointsView({ language, justJoined, name }: PointsViewProps) {
         </div>
 
         <div className="flex flex-col gap-md">
-          <ul className="divide-y divide-border rounded-card border border-border">
-            {contact && (
-              <ProfileRow icon={<UserIcon />} label="Contact">
-                {contact}
-              </ProfileRow>
-            )}
-            <ProfileRow
-              icon={<LanguageIcon />}
-              label="Langue"
-              action={
-                <Link
-                  href="/langue"
-                  className="flex min-h-touch items-center text-hint font-semibold text-primary underline"
-                >
-                  Changer
-                </Link>
-              }
-            >
-              {language.label}
-            </ProfileRow>
-            <li className="flex min-h-key items-center px-md">
-              <ThemeSwitch />
-            </li>
-          </ul>
-
-          {/* Phone: the main action above, the three icons under it. Web: one row, main on the left. */}
+          {/* Phone: the main action above, the listen icon under it. Web: one row, main on the left. */}
           <div className="flex flex-col gap-md web:flex-row web:items-center">
             <button
               type="button"
@@ -276,12 +217,9 @@ export function PointsView({ language, justJoined, name }: PointsViewProps) {
                   }
                 />
               )}
-              {signOut.trigger}
-              {deleteAccount.trigger}
             </div>
           </div>
-          {signOut.panel}
-          {deleteAccount.panel}
+          <Leaderboard onRecord={() => router.push("/mission")} />
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { languageColorAt, type LanguageColor } from "@/config/languages";
-import { voicePhrases } from "@/config/voice";
+import { guideUrl, voicePhrases } from "@/config/voice";
 import { BigButton } from "@/components/ui/big-button";
 import { PageShell } from "@/components/ui/page-shell";
 import { MicIcon, RetryIcon, SpeakerIcon } from "@/components/ui/icons";
@@ -15,7 +15,8 @@ import {
   useLanguageGone,
   storeLanguage,
 } from "@/features/contributor/contributor";
-import { syncLanguagePack } from "@/features/languages/language-pack";
+import { readStoredMode } from "@/features/challenger/challenger";
+import { ensureLanguageGuides, syncLanguagePack } from "@/features/languages/language-pack";
 import { refreshLanguages, useLanguages } from "@/features/languages/languages";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
 import { ringHeight, ringOffsetX, ringOffsetY, ringSpots } from "./ring-layout";
@@ -65,13 +66,39 @@ export default function Home() {
   }, [languageGone, voice]);
 
   // Keyed on the id: a fresh list from the api replaces the objects but must not repeat the name.
-  const sayLitName = useEffectEvent(() => {
-    if (lit && !chosen.current) void voice.auto.speak("language-name", lit, lit.spokenName);
+  // The lit language invites to choose it with its "choisir_langue" guide (said in that language);
+  // without the guide, or if it fails, its name audio is said as before.
+  const litIdRef = useRef<string | undefined>(undefined);
+  const sayLitName = useEffectEvent(async () => {
+    if (!lit || chosen.current) return;
+    const target = lit;
+    await ensureLanguageGuides(target.id);
+    if (chosen.current || litIdRef.current !== target.id) return;
+    const guide = guideUrl("language-invite", target);
+    if (guide && (await voice.auto.playAudioUrl(guide)) !== "failed") return;
+    if (chosen.current || litIdRef.current !== target.id) return;
+    await voice.auto.speak("language-name", target, target.spokenName);
   });
   const litId = lit?.id;
   useEffect(() => {
+    litIdRef.current = litId;
+  }, [litId]);
+  // The other languages get their guides ready while the first one speaks
+  // (not for a signed-in person: automatic voices are silent for them).
+  const languageIds = languages.map((language) => language.id).join(",");
+  useEffect(() => {
+    let cancelled = false;
+    void readStoredMode().then((mode) => {
+      if (cancelled || mode === "challenger") return;
+      languageIds.split(",").filter(Boolean).forEach((code) => void ensureLanguageGuides(code));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [languageIds]);
+  useEffect(() => {
     if (languageGone && !warningSaid) return;
-    sayLitName();
+    void sayLitName();
   }, [litId, languageGone, warningSaid]);
 
   // No list on the phone and no way to get one: say what to do instead of showing nothing.
