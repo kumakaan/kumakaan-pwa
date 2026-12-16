@@ -2,8 +2,25 @@ import { BigButton } from "@/components/ui/big-button";
 import { SpeakerIcon } from "@/components/ui/icons";
 import type { Mission } from "@/features/missions/missions";
 
-/** Picture, text and instruction of a mission, with a button to hear the instruction again. Shared by the Parler and Écouter screens. */
-export function MissionCard({ mission, onReplay }: { mission: Mission; onReplay: () => void }) {
+/**
+ * Picture, text and instruction of a mission, with a button to hear the instruction again. Shared by the
+ * Parler and Écouter screens. Without `onReplay` (Écouter: the person only listens and judges), only the
+ * picture and the text are shown: no "speak" instruction and no second listen button.
+ */
+export function MissionCard({ mission, onReplay }: { mission: Mission; onReplay?: () => void }) {
+  if (!onReplay) {
+    // A mission with neither picture nor text (listen and repeat) has nothing to show here.
+    if (!mission.imageUrl && !mission.text) return null;
+    return (
+      <section className="overflow-hidden rounded-card border border-border bg-background">
+        {mission.imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- picture kept on the phone, no resizing needed
+          <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-4/3 w-full object-cover" />
+        )}
+        {mission.text && <p className="p-md text-center text-title font-bold">{mission.text}</p>}
+      </section>
+    );
+  }
   return (
     <section className="overflow-hidden rounded-card border border-border bg-background">
       {mission.imageUrl && (

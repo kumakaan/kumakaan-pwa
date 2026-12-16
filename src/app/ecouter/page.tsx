@@ -17,7 +17,6 @@ import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { useChallengerProfile } from "@/features/challenger/challenger";
 import { MissionCard } from "@/features/missions/mission-card";
-import { sayMission } from "@/features/missions/missions";
 import type { VoiceResult } from "@/lib/voice/speak";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import {
@@ -198,10 +197,7 @@ export default function ListenPage() {
           }`}
         >
           {mission && (
-            <MissionCard
-              mission={mission}
-              onReplay={() => void listen(() => sayMission(mission, voice.manual))}
-            />
+            <MissionCard mission={mission} />
           )}
           <div className="flex flex-col gap-md max-web:flex-1">
             <section className="flex flex-col items-center gap-md rounded-card border border-border bg-background p-lg">
