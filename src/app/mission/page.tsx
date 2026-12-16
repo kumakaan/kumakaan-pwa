@@ -15,7 +15,7 @@ import { SoundBars } from "@/components/ui/waves";
 import { sendPending } from "@/features/sync/send-queue";
 import { voicePhrases } from "@/config/voice";
 import { db } from "@/lib/db/database";
-import { playAudioUrl, speak, speakText, stopSpeaking } from "@/lib/voice/speak";
+import { useScreenVoice, type VoiceChannel } from "@/features/voice/use-screen-voice";
 
 type Phase =
   | { name: "ready" }
@@ -31,14 +31,15 @@ const micMessages = {
 } as const;
 
 /** Says the instruction of a mission: its audio, or the French instruction and text when there is none. */
-async function sayMission(mission: Mission): Promise<void> {
-  const played = mission.audioUrl ? await playAudioUrl(mission.audioUrl) : false;
-  if (!played) await speakText([mission.instruction, mission.text].filter(Boolean).join(" "));
+async function sayMission(mission: Mission, channel: VoiceChannel): Promise<void> {
+  const result = mission.audioUrl ? await channel.playAudioUrl(mission.audioUrl) : "failed";
+  if (result === "failed") await channel.speakText([mission.instruction, mission.text].filter(Boolean).join(" "));
 }
 
 /** Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry. */
 export default function MissionPage() {
   const router = useRouter();
+  const voice = useScreenVoice();
   const language = useStoredLanguage();
   const { status, mission, next, reload } = useMissions(language);
   const typed = useTypedInput();
@@ -55,13 +56,13 @@ export default function MissionPage() {
 
   // Say the instruction when a mission appears.
   useEffect(() => {
-    if (language && mission) void sayMission(mission);
-    return stopSpeaking;
-  }, [language, mission]);
+    if (language && mission) void sayMission(mission, voice.auto);
+    return voice.stop;
+  }, [language, mission, voice]);
 
   useEffect(() => {
-    if (status === "empty") void speakText(voicePhrases["no-mission"]);
-  }, [status]);
+    if (status === "empty") void voice.auto.speakText(voicePhrases["no-mission"]);
+  }, [status, voice]);
 
   // Play the recording back, then ask to keep or retry (SIM-07).
   useEffect(() => {
@@ -69,18 +70,17 @@ export default function MissionPage() {
     const url = URL.createObjectURL(take.blob);
     let cancelled = false;
     void (async () => {
-      await speak("listen-to-your-voice", language);
-      if (cancelled) return;
-      await playAudioUrl(url);
-      if (cancelled) return;
-      await speak("keep-or-retry", language);
+      if ((await voice.auto.speak("listen-to-your-voice", language)) === "cancelled" || cancelled) return;
+      // The person's own voice: heard back even without guidance.
+      if ((await voice.manual.playAudioUrl(url)) === "cancelled" || cancelled) return;
+      await voice.auto.speak("keep-or-retry", language);
     })();
     return () => {
       cancelled = true;
-      stopSpeaking();
+      voice.stop();
       URL.revokeObjectURL(url);
     };
-  }, [take, language]);
+  }, [take, language, voice]);
 
   // Computer keyboard: Space or Enter starts and stops the recording (not while a button has the focus).
   const toggleWithKey = useEffectEvent((event: KeyboardEvent) => {
@@ -132,10 +132,10 @@ export default function MissionPage() {
 
   async function startMicrophone() {
     if (!language) return;
-    stopSpeaking();
+    voice.stop();
     if (!localStorage.getItem(micAnnouncedKey)) {
       localStorage.setItem(micAnnouncedKey, "yes");
-      await speak("allow-microphone", language);
+      if ((await voice.auto.speak("allow-microphone", language)) === "cancelled") return;
     }
     try {
       recorder.current = await startRecording((finished) => setPhase({ name: "review", take: finished }));
@@ -144,13 +144,13 @@ export default function MissionPage() {
       const reason = error instanceof MicrophoneError ? error.reason : "unavailable";
       const message = micMessages[reason];
       setPhase({ name: "error", message });
-      void speakText(message);
+      void voice.auto.speakText(message);
     }
   }
 
   async function keep() {
     if (!take || !language || !mission) return;
-    stopSpeaking();
+    voice.stop();
     await db.recording.add({
       id: crypto.randomUUID(),
       promptId: mission.id,
@@ -165,8 +165,8 @@ export default function MissionPage() {
       attempts: 0,
     });
     void sendPending();
-    await speak("saved", language);
-    if (!navigator.onLine) await speak("no-connection", language);
+    await voice.auto.speak("saved", language);
+    if (!navigator.onLine) await voice.auto.speak("no-connection", language);
     setPhase({ name: "ready" });
     next();
   }
@@ -179,7 +179,7 @@ export default function MissionPage() {
   }
 
   function retry() {
-    stopSpeaking();
+    voice.stop();
     setPhase({ name: "ready" });
   }
 
@@ -210,7 +210,7 @@ export default function MissionPage() {
                 <p className="flex-1 text-label font-bold">{mission.instruction}</p>
                 <button
                   type="button"
-                  onClick={() => void sayMission(mission)}
+                  onClick={() => void sayMission(mission, voice.manual)}
                   aria-label="Réécouter la consigne"
                   className="flex size-touch shrink-0 items-center justify-center rounded-control bg-primary text-on-primary"
                 >
@@ -225,7 +225,7 @@ export default function MissionPage() {
                   shape="wide"
                   icon={<SpeakerIcon />}
                   label="Écouter"
-                  onClick={() => void sayMission(mission)}
+                  onClick={() => void sayMission(mission, voice.manual)}
                 />
               </>
             )}

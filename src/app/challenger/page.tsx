@@ -22,7 +22,7 @@ import { useTypedInput } from "@/features/challenger/use-typed-input";
 import { RegionStep } from "@/features/challenger/region-step";
 import { PointsView } from "@/features/challenger/points-view";
 import { useStoredLanguage } from "@/features/contributor/contributor";
-import { speak, speakText, stopSpeaking } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 type Step = "entry" | "code" | "region" | "points";
 type Channel = "phone" | "email";
@@ -63,6 +63,7 @@ function PendingNote() {
 /** Challenger screen (CHA-01 to CHA-07): number or email, code, then points and streak. */
 export default function ChallengerPage() {
   const router = useRouter();
+  const voice = useScreenVoice();
   const language = useStoredLanguage();
   const typed = useTypedInput();
   const [mode, setMode] = useState<"loading" | "simple" | "challenger">("loading");
@@ -107,26 +108,26 @@ export default function ChallengerPage() {
   // Say what to do at each step.
   useEffect(() => {
     if (!language || mode === "loading") return;
-    if (step === "entry") void speak(channel === "phone" ? "challenger-phone" : "challenger-email", language);
-    if (step === "code") void speak("challenger-code", language);
-    return stopSpeaking;
-  }, [step, channel, mode, language]);
+    if (step === "entry") void voice.auto.speak(channel === "phone" ? "challenger-phone" : "challenger-email", language);
+    if (step === "code") void voice.auto.speak("challenger-code", language);
+    return voice.stop;
+  }, [step, channel, mode, language, voice]);
 
   if (!language || mode === "loading") return null;
   const spokenIn = language;
 
   function leave() {
     spoken.current = null;
-    stopSpeaking();
+    voice.stop();
     if (window.history.length > 1) router.back();
     else router.push("/mission");
   }
 
   async function sayProblem(found: Problem) {
-    await speak(found.phrase, spokenIn);
+    const result = await voice.auto.speak(found.phrase, spokenIn);
     // Stopped by a new tap or by leaving: do not go on talking.
-    if (spoken.current !== found) return;
-    if (found.remainingAttempts !== undefined) await speakText(attemptsSentence(found.remainingAttempts));
+    if (result === "cancelled" || spoken.current !== found) return;
+    if (found.remainingAttempts !== undefined) await voice.auto.speakText(attemptsSentence(found.remainingAttempts));
   }
 
   function showProblem(found: Problem) {
@@ -154,7 +155,7 @@ export default function ChallengerPage() {
     setBusy(true);
     spoken.current = null;
     setProblem(null);
-    stopSpeaking();
+    voice.stop();
     const outcome = await requestCode(from);
     setBusy(false);
     if (!outcome.ok) {
@@ -176,7 +177,7 @@ export default function ChallengerPage() {
     setBusy(true);
     spoken.current = null;
     setProblem(null);
-    stopSpeaking();
+    voice.stop();
     const outcome = await confirmCode(target, code);
     setBusy(false);
     if (!outcome.ok) {

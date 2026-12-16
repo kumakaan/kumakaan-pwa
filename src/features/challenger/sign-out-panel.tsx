@@ -6,7 +6,7 @@ import { BigButton } from "@/components/ui/big-button";
 import { CrossIcon, LogoutIcon } from "@/components/ui/icons";
 import { IconButton } from "@/components/ui/icon-button";
 import { signOut, signOutQuestion, waitingSentence } from "@/features/challenger/sign-out";
-import { speakText, stopSpeaking } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 /**
  * "Se déconnecter" with a confirmation first; the question is said out loud and shown.
@@ -14,6 +14,7 @@ import { speakText, stopSpeaking } from "@/lib/voice/speak";
  */
 export function useSignOut(): { trigger: ReactNode; panel: ReactNode } {
   const router = useRouter();
+  const voice = useScreenVoice();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -21,16 +22,16 @@ export function useSignOut(): { trigger: ReactNode; panel: ReactNode } {
   function ask() {
     setNotice(null);
     setAsking(true);
-    void speakText(signOutQuestion);
+    void voice.auto.speakText(signOutQuestion);
   }
 
   function cancel() {
-    stopSpeaking();
+    voice.stop();
     setAsking(false);
   }
 
   async function confirm() {
-    stopSpeaking();
+    voice.stop();
     setBusy(true);
     const outcome = await signOut();
     setBusy(false);
@@ -41,7 +42,7 @@ export function useSignOut(): { trigger: ReactNode; panel: ReactNode } {
     const sentence = waitingSentence(outcome.waiting);
     setNotice(sentence);
     setAsking(false);
-    void speakText(sentence);
+    void voice.auto.speakText(sentence);
   }
 
   const trigger = <IconButton icon={<LogoutIcon />} label="Se déconnecter" onClick={ask} />;

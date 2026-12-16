@@ -4,18 +4,23 @@ import { useRouter } from "next/navigation";
 import { StarIcon } from "@/components/ui/icons";
 import { voicePhrases } from "@/config/voice";
 import { useStoredLanguage } from "@/features/contributor/contributor";
-import { speak, speakText, unlockSound } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
+import { unlockSound } from "@/lib/voice/speak";
 
 /** Gold pill inviting to the Challenger mode, shown in the header of the journey screens (CHA-01). */
 export function ChallengerButton() {
   const router = useRouter();
+  const voice = useScreenVoice();
   const language = useStoredLanguage();
 
   // Says the invitation out loud first, then opens the Challenger screen.
   async function open() {
     unlockSound();
-    if (language) await speak("challenger-invite", language);
-    else await speakText(voicePhrases["challenger-invite"]);
+    const result = language
+      ? await voice.auto.speak("challenger-invite", language)
+      : await voice.auto.speakText(voicePhrases["challenger-invite"]);
+    // Cancelled by a screen change: do not drag the person to the Challenger screen.
+    if (result === "cancelled") return;
     router.push("/challenger");
   }
 

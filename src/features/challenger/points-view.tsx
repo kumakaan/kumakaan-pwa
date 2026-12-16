@@ -31,7 +31,7 @@ import { spokenTimeLabel, statsSentence, useStats, type Stats } from "@/features
 import { useDeleteAccount } from "@/features/challenger/delete-account-panel";
 import { useSignOut } from "@/features/challenger/sign-out-panel";
 import { ThemeSwitch } from "@/features/theme/theme-switch";
-import { speak, speakText, stopSpeaking } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 type PointsViewProps = {
   language: Language;
@@ -110,6 +110,7 @@ function StatsSection({ stats }: { stats: Stats }) {
 /** Personal space (D52): points, points waiting, streak and its bonus (kept apart, never added to the total), contact, language, dark mode. */
 export function PointsView({ language, justJoined }: PointsViewProps) {
   const router = useRouter();
+  const voice = useScreenVoice();
   const { points, status, reload } = usePoints();
   const { contact } = useChallengerProfile();
   const stats = useStats();
@@ -128,17 +129,15 @@ export function PointsView({ language, justJoined }: PointsViewProps) {
     void (async () => {
       if (justJoined && !welcomed.current) {
         welcomed.current = true;
-        await speak("challenger-welcome", language);
-        if (cancelled) return;
-        if (joined) await speak("challenger-linked", language);
-        if (cancelled) return;
+        if ((await voice.auto.speak("challenger-welcome", language)) === "cancelled" || cancelled) return;
+        if (joined && ((await voice.auto.speak("challenger-linked", language)) === "cancelled" || cancelled)) return;
       }
-      if (points && hasPoints) await speakText(pointsSentence(points));
-      else await speak("challenger-no-points", language);
+      if (points && hasPoints) await voice.auto.speakText(pointsSentence(points));
+      else await voice.auto.speak("challenger-no-points", language);
     })();
     return () => {
       cancelled = true;
-      stopSpeaking();
+      voice.stop();
     };
     // Said again only when the numbers change, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -270,7 +269,7 @@ export function PointsView({ language, justJoined }: PointsViewProps) {
                   icon={<SpeakerIcon />}
                   label="Réécouter mes chiffres"
                   onClick={() =>
-                    void speakText([pointsSentence(points), stats ? statsSentence(stats) : ""].join(" ").trim())
+                    void voice.manual.speakText([pointsSentence(points), stats ? statsSentence(stats) : ""].join(" ").trim())
                   }
                 />
               )}

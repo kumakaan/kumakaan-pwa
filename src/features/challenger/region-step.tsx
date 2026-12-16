@@ -6,7 +6,7 @@ import { RetryIcon } from "@/components/ui/icons";
 import type { Language } from "@/config/languages";
 import { voicePhrases } from "@/config/voice";
 import { loadRegions, readSavedRegion, saveRegion, type RegionChoice } from "@/features/challenger/regions";
-import { speak, speakText, stopSpeaking } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 type RegionStepProps = {
   language: Language;
@@ -19,6 +19,7 @@ type RegionStepProps = {
  * A person who already has a region (returning account) goes straight on.
  */
 export function RegionStep({ language, onDone }: RegionStepProps) {
+  const voice = useScreenVoice();
   const [regions, setRegions] = useState<RegionChoice[] | null | "loading">("loading");
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -34,12 +35,12 @@ export function RegionStep({ language, onDone }: RegionStepProps) {
         return;
       }
       setRegions(list);
-      if (list) await speak("challenger-region", language);
-      else await speakText(voicePhrases["judge-offline"]);
+      if (list) await voice.auto.speak("challenger-region", language);
+      else await voice.auto.speakText(voicePhrases["judge-offline"]);
     })();
     return () => {
       cancelled = true;
-      stopSpeaking();
+      voice.stop();
     };
     // Run again only on a new attempt: onDone and language do not change meaning during the step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,7 +48,7 @@ export function RegionStep({ language, onDone }: RegionStepProps) {
 
   async function choose(code: string) {
     if (saving) return;
-    stopSpeaking();
+    voice.stop();
     setSaving(true);
     setFailed(false);
     const saved = await saveRegion(code);
@@ -57,7 +58,7 @@ export function RegionStep({ language, onDone }: RegionStepProps) {
       return;
     }
     setFailed(true);
-    void speakText(voicePhrases["challenger-failed"]);
+    void voice.auto.speakText(voicePhrases["challenger-failed"]);
   }
 
   function retry() {

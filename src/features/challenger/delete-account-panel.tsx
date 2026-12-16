@@ -12,7 +12,7 @@ import {
   deleteAccountQuestion,
   deleteAccountSure,
 } from "@/features/challenger/delete-account";
-import { speakText, stopSpeaking } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 /**
  * "Supprimer mon compte": two confirmations in a row, each said out loud and shown, then the phone is wiped.
@@ -20,6 +20,7 @@ import { speakText, stopSpeaking } from "@/lib/voice/speak";
  */
 export function useDeleteAccount(): { trigger: ReactNode; panel: ReactNode } {
   const router = useRouter();
+  const voice = useScreenVoice();
   const [step, setStep] = useState<"idle" | "first" | "second">("idle");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -27,24 +28,24 @@ export function useDeleteAccount(): { trigger: ReactNode; panel: ReactNode } {
   function goTo(next: "idle" | "first" | "second", sentence?: string) {
     setNotice(null);
     setStep(next);
-    if (sentence) void speakText(sentence);
-    else stopSpeaking();
+    if (sentence) void voice.auto.speakText(sentence);
+    else voice.stop();
   }
 
   async function confirm() {
-    stopSpeaking();
+    voice.stop();
     setBusy(true);
     const outcome = await deleteAccount();
     setBusy(false);
     if (outcome === "deleted") {
+      // Said before leaving: a voice started after the screen is left would speak over the next one.
+      await voice.auto.speakText(deleteAccountDone);
       router.replace("/");
-      // After the screen is left: leaving it stops any voice still playing.
-      setTimeout(() => void speakText(deleteAccountDone), 400);
       return;
     }
     setNotice(deleteAccountFailed);
     setStep("idle");
-    void speakText(deleteAccountFailed);
+    void voice.auto.speakText(deleteAccountFailed);
   }
 
   const trigger = (

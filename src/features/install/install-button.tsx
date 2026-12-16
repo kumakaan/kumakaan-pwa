@@ -5,7 +5,7 @@ import { BigButton } from "@/components/ui/big-button";
 import { DownloadIcon, MenuDotsIcon, PlusSquareIcon, ShareIcon } from "@/components/ui/icons";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { promptInstall, useInstallState } from "@/features/install/install";
-import { speak, speakText, stopSpeaking } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
 import { voicePhrases } from "@/config/voice";
 
 /** One step of the guide: a big picture, then a short sentence. */
@@ -34,6 +34,7 @@ function Step({ number, icon, children }: { number: number; icon: ReactNode; chi
  */
 export function InstallButton({ quiet = false }: { quiet?: boolean }) {
   const state = useInstallState();
+  const voice = useScreenVoice();
   const language = useStoredLanguage();
   const [guideOpen, setGuideOpen] = useState(false);
   const guide = useRef<HTMLDivElement>(null);
@@ -51,12 +52,12 @@ export function InstallButton({ quiet = false }: { quiet?: boolean }) {
       return;
     }
     setGuideOpen(true);
-    if (language) void speak("install", language);
-    else void speakText(voicePhrases.install);
+    if (language) void voice.auto.speak("install", language);
+    else void voice.auto.speakText(voicePhrases.install);
   }
 
   function close() {
-    stopSpeaking();
+    voice.stop();
     setGuideOpen(false);
   }
 

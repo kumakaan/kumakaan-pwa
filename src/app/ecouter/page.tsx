@@ -23,13 +23,14 @@ import {
   type VoiceToJudge,
 } from "@/features/validation/validation";
 import { voicePhrases } from "@/config/voice";
-import { playAudioUrl, speak, stopSpeaking } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 type Phase = "loading" | "offline" | "none" | "judging" | "done";
 
 /** Listen and judge screen (SIM-09): hear someone else's voice, answer with two big thumbs. */
 export default function ListenPage() {
   const router = useRouter();
+  const voice = useScreenVoice();
   const language = useStoredLanguage();
   const [phase, setPhase] = useState<Phase>("loading");
   const [voices, setVoices] = useState<VoiceToJudge[]>([]);
@@ -100,32 +101,31 @@ export default function ListenPage() {
       }
       heard.current += 1;
       setAudioUrl(url);
-      await playAudioUrl(url);
-      if (cancelled || introSaid.current) return;
+      if ((await voice.auto.playAudioUrl(url)) === "cancelled" || cancelled || introSaid.current) return;
       introSaid.current = true;
-      await speak("judge-voice", spoken);
+      await voice.auto.speak("judge-voice", spoken);
     })();
     return () => {
       cancelled = true;
       setAudioUrl(null);
-      stopSpeaking();
+      voice.stop();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [current, index, goNext]);
+  }, [current, index, goNext, voice]);
 
   // Say the end phrases out loud.
   useEffect(() => {
     if (!language) return;
-    if (phase === "none") void speak("judge-none", language);
-    if (phase === "done") void speak("judge-thanks", language);
-    if (phase === "offline") void speak("judge-offline", language);
-    return stopSpeaking;
-  }, [phase, language]);
+    if (phase === "none") void voice.auto.speak("judge-none", language);
+    if (phase === "done") void voice.auto.speak("judge-thanks", language);
+    if (phase === "offline") void voice.auto.speak("judge-offline", language);
+    return voice.stop;
+  }, [phase, language, voice]);
 
   async function judge(approved: boolean) {
     if (!current || busy.current) return;
     busy.current = true;
-    stopSpeaking();
+    voice.stop();
     try {
       await giveVerdict(current.id, approved);
       goNext(index);
@@ -164,7 +164,7 @@ export default function ListenPage() {
               type="button"
               disabled={!audioUrl}
               aria-label="Réécouter la voix"
-              onClick={() => audioUrl && void playAudioUrl(audioUrl)}
+              onClick={() => audioUrl && void voice.manual.playAudioUrl(audioUrl)}
               className="flex size-mic items-center justify-center rounded-card bg-primary text-on-primary disabled:opacity-60"
             >
               <LargeIcon>

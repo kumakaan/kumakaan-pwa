@@ -9,7 +9,7 @@ import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { acceptConsent, useStoredLanguage } from "@/features/contributor/contributor";
 import { voicePhrases } from "@/config/voice";
-import { speak, stopSpeaking } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 /** A press on the green button longer than this repeats the explanation. */
 const longPressMs = 600;
@@ -17,6 +17,7 @@ const longPressMs = 600;
 /** Consent screen (SIM-02): spoken explanation, green to accept, red to refuse. */
 export default function ConsentPage() {
   const router = useRouter();
+  const voice = useScreenVoice();
   const language = useStoredLanguage();
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasLongPress = useRef(false);
@@ -28,9 +29,17 @@ export default function ConsentPage() {
       return;
     }
     if (!language) return;
-    void speak("consent", language);
-    return stopSpeaking;
-  }, [language, router]);
+    void voice.auto.speak("consent", language);
+    return voice.stop;
+  }, [language, router, voice]);
+
+  // A press still counting when the screen goes away must not say anything.
+  useEffect(
+    () => () => {
+      if (pressTimer.current) clearTimeout(pressTimer.current);
+    },
+    [],
+  );
 
   if (!language) return null;
 
@@ -38,7 +47,8 @@ export default function ConsentPage() {
     wasLongPress.current = false;
     pressTimer.current = setTimeout(() => {
       wasLongPress.current = true;
-      if (language) void speak("consent", language);
+      // The person asked for it with a long press.
+      if (language) void voice.manual.speak("consent", language);
     }, longPressMs);
   }
 
@@ -48,23 +58,25 @@ export default function ConsentPage() {
 
   async function accept() {
     if (wasLongPress.current || !language) return;
-    stopSpeaking();
+    voice.stop();
     setProblem(null);
     const outcome = await acceptConsent(language.id);
     if (outcome === "refused") {
       const message = voicePhrases["register-refused"];
       setProblem(message);
-      void speak("register-refused", language, message);
+      void voice.auto.speak("register-refused", language, message);
       return;
     }
     // Without a connection the registration is replayed later: the person goes on.
-    if (outcome === "later") await speak("no-connection", language);
+    if (outcome === "later") await voice.auto.speak("no-connection", language);
+    if (!voice.isAlive()) return;
     router.push("/mission");
   }
 
   async function refuse() {
     if (!language) return;
-    await speak("consent-refused", language);
+    await voice.auto.speak("consent-refused", language);
+    if (!voice.isAlive()) return;
     router.push("/langue");
   }
 

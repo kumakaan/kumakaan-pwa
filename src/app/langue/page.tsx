@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { languageColorAt, type LanguageColor } from "@/config/languages";
 import { voicePhrases } from "@/config/voice";
 import { BigButton } from "@/components/ui/big-button";
@@ -17,7 +17,7 @@ import {
 } from "@/features/contributor/contributor";
 import { syncLanguagePack } from "@/features/languages/language-pack";
 import { refreshLanguages, useLanguages } from "@/features/languages/languages";
-import { speak, speakText, stopSpeaking } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 // Full class names, so Tailwind finds them in the source.
 const languageClasses: Record<LanguageColor, string> = {
@@ -33,9 +33,11 @@ const litDurationMs = 2_000;
 /** Home screen (SIM-01): buttons light up in turn and say their name, a tap picks the language. */
 export default function Home() {
   const router = useRouter();
+  const voice = useScreenVoice();
   const { list: languages, settled } = useLanguages();
   const [litIndex, setLitIndex] = useState(0);
   const languageGone = useLanguageGone();
+  const chosen = useRef(false);
   const [warningSaid, setWarningSaid] = useState(false);
   const lit = languages.length > 0 ? languages[litIndex % languages.length] : null;
 
@@ -51,17 +53,17 @@ export default function Home() {
   useEffect(() => {
     if (!languageGone) return;
     let cancelled = false;
-    void speakText(voicePhrases["language-gone"]).then(() => {
+    void voice.auto.speakText(voicePhrases["language-gone"]).then(() => {
       if (!cancelled) setWarningSaid(true);
     });
     return () => {
       cancelled = true;
     };
-  }, [languageGone]);
+  }, [languageGone, voice]);
 
   // Keyed on the id: a fresh list from the api replaces the objects but must not repeat the name.
   const sayLitName = useEffectEvent(() => {
-    if (lit) void speak("language-name", lit, lit.spokenName);
+    if (lit && !chosen.current) void voice.auto.speak("language-name", lit, lit.spokenName);
   });
   const litId = lit?.id;
   useEffect(() => {
@@ -72,14 +74,13 @@ export default function Home() {
   // No list on the phone and no way to get one: say what to do instead of showing nothing.
   const noList = settled && languages.length === 0;
   useEffect(() => {
-    if (noList) void speakText(voicePhrases["languages-offline"]);
-  }, [noList]);
-
-  useEffect(() => stopSpeaking, []);
+    if (noList) void voice.auto.speakText(voicePhrases["languages-offline"]);
+  }, [noList, voice]);
 
   async function choose(index: number) {
     const language = languages[index];
-    stopSpeaking();
+    chosen.current = true;
+    voice.stop();
     // A person who already has a session keeps it: only the language changes.
     if (readSession()) {
       await changeLanguage(language.id);
@@ -108,7 +109,7 @@ export default function Home() {
             icon={<RetryIcon />}
             label="Réessayer"
             onClick={() => {
-              void speakText(voicePhrases["languages-offline"]);
+              void voice.auto.speakText(voicePhrases["languages-offline"]);
               void refreshLanguages();
             }}
           />

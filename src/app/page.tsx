@@ -14,7 +14,8 @@ import { MicrophoneError, requestMicrophoneAccess } from "@/features/recording/r
 import { joinLanguageLabels } from "@/config/languages";
 import { useLanguages } from "@/features/languages/languages";
 import { voicePhrases } from "@/config/voice";
-import { speak, speakText, stopSpeaking, unlockSound } from "@/lib/voice/speak";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
+import { unlockSound } from "@/lib/voice/speak";
 
 const micMessages = {
   denied:
@@ -29,6 +30,7 @@ const micMessages = {
  */
 export default function StartPage() {
   const router = useRouter();
+  const voice = useScreenVoice();
   const language = useStoredLanguage();
   const { list: languages } = useLanguages();
   const [busy, setBusy] = useState(false);
@@ -42,18 +44,19 @@ export default function StartPage() {
     try {
       await requestMicrophoneAccess(async () => {
         // Said just before the browser asks (MOB-08), in the language when it is known.
-        if (language) await speak("allow-microphone", language);
-        else await speakText(voicePhrases["allow-microphone"]);
+        if (language) await voice.auto.speak("allow-microphone", language);
+        else await voice.auto.speakText(voicePhrases["allow-microphone"]);
       });
     } catch (error) {
       const reason = error instanceof MicrophoneError ? error.reason : "unavailable";
       const message = micMessages[reason];
       setProblem(message);
       setBusy(false);
-      void speakText(message);
+      void voice.auto.speakText(message);
       return;
     }
-    stopSpeaking();
+    if (!voice.isAlive()) return;
+    voice.stop();
     router.push(await nextRoute());
   }
 

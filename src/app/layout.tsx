@@ -5,6 +5,7 @@ import { browserColors } from "@/theme/browser-colors";
 import { themeInitScript } from "@/features/theme/theme";
 import { AppFrame } from "@/features/navigation/app-frame";
 import { SendOnReconnect } from "@/features/sync/send-on-reconnect";
+import { VoiceGuard } from "@/features/voice/voice-guard";
 import { ServiceWorkerRegistration } from "./service-worker-registration";
 import "./globals.css";
 
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AppFrame>{children}</AppFrame>
         <ServiceWorkerRegistration />
         <SendOnReconnect />
+        <VoiceGuard />
       </body>
     </html>
   );
