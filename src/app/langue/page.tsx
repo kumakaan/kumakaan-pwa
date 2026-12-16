@@ -189,7 +189,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => void choose(index)}
-                  className={`flex size-full flex-col items-center justify-center gap-xs rounded-action px-xs text-title font-bold ${languageClasses[languageColorAt(index)]} ${
+                  className={`flex size-full flex-col items-center justify-center gap-xs rounded-action px-xs text-label font-bold ${languageClasses[languageColorAt(index)]} ${
                     index === litIndex ? "outline-solid outline-4 outline-offset-2 outline-focus" : ""
                   }`}
                 >
