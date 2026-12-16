@@ -8,6 +8,7 @@ import { ChallengerButton } from "@/features/challenger/challenger-button";
 import { PointsPill } from "@/features/challenger/points-pill";
 import { useChallengerProfile } from "@/features/challenger/challenger";
 import { useStoredLanguage } from "@/features/contributor/contributor";
+import { InstallNavButton } from "@/features/install/install-button";
 import { menuScreens } from "@/features/navigation/tab-bar";
 
 const linkClasses =
@@ -15,7 +16,8 @@ const linkClasses =
 
 /**
  * Navbar of the web (768px and more; below 1024px the icons and the long label are dropped to fit): floating at the top, detached from the
- * edges, same width as the content. Logo, the screens, the language in use
+ * edges, same width as the content. Logo on the left; on the right the screens
+ * (Écouter only once signed in), "Installer" (until the app is installed), the language in use
  * (always there, leads to the language choice), then one gold button: "Mes points"
  * once signed in, "Gagner des points" before. The menu has no separate points
  * link: that button leads there. The phone has the tabs at the bottom instead.
@@ -28,14 +30,16 @@ export function WebNavbar() {
     <div className="sticky top-none z-10 hidden px-md pt-md web:block">
       <nav
         aria-label="Menu"
-        className="mx-auto flex w-full max-w-wide items-center gap-md rounded-card border border-border bg-background px-md py-sm"
+        className="relative mx-auto flex w-full max-w-wide items-center gap-md rounded-card border border-border bg-background px-md py-sm"
       >
         <Link href="/" aria-label="Accueil" className="shrink-0">
           <BrandLogo variant="wordmark" />
         </Link>
-        <ul className="flex flex-1 items-center gap-xs">
+        <ul className="ml-auto flex items-center gap-xs">
           {language &&
-            menuScreens.map((screen) => {
+            menuScreens
+              .filter((screen) => screen.href !== "/ecouter" || mode === "challenger")
+              .map((screen) => {
               const active = screen.href === pathname;
               return (
                 <li key={screen.href}>
@@ -51,6 +55,7 @@ export function WebNavbar() {
               );
             })}
         </ul>
+        <InstallNavButton className={`${linkClasses} text-muted`} />
         {language && (
           <Link
             href="/langue"

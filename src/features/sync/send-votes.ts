@@ -21,6 +21,12 @@ const maxBatch = 100;
 
 type ApiResult = "accepte" | "deja_recu" | "refuse";
 
+/** True for the refusal "403 compte_requis": listening needs a Challenger account. */
+export function isAccountRequired(status: number, error: unknown): boolean {
+  const code = (error as { error?: { code?: string } } | undefined)?.error?.code;
+  return status === 403 && code === "compte_requis";
+}
+
 async function waitingVotes(): Promise<ValidationRow[]> {
   return db.validation.where("uploadStatus").anyOf("local", "pending").sortBy("createdAt");
 }
@@ -74,8 +80,8 @@ async function run(): Promise<VoteSendOutcome> {
   if (!result.data) {
     const status = result.response.status;
     // 401: verifySession deals with it. 5xx, 429 and the rest: tried again later.
-    if (status === 422) {
-      // The API will never accept this batch as it is: do not loop on it.
+    if (status === 422 || isAccountRequired(status, result.error)) {
+      // The API will never accept this batch as it is (or this phone has no Challenger account): do not loop on it.
       await db.validation.bulkUpdate(rows.map((row) => ({ key: row.id, changes: { uploadStatus: "refused" as const } })));
       outcome.refused = rows.length;
       return outcome;
