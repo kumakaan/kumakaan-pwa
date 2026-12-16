@@ -4,7 +4,7 @@
  * one at a time, and a verdict is written on the phone before it is sent.
  */
 import { registerContributor } from "@/features/contributor/contributor";
-import { sendPendingVotes } from "@/features/sync/send-votes";
+import { isAccountRequired, sendPendingVotes } from "@/features/sync/send-votes";
 import { api, apiFileUrl } from "@/lib/api/client";
 import { db } from "@/lib/db/database";
 
@@ -14,7 +14,11 @@ export type VoiceToJudge = {
 };
 
 /** "offline": the API could not be reached (or does not know the phone), try again later. */
-export type VoiceList = { status: "ready"; voices: VoiceToJudge[] } | { status: "offline" };
+export type VoiceList =
+  | { status: "ready"; voices: VoiceToJudge[] }
+  | { status: "offline" }
+  /** The API wants a Challenger account (403 compte_requis). */
+  | { status: "account-required" };
 
 /** Voices to judge, without those already judged on this phone and not yet known by the API. */
 export async function loadVoicesToJudge(): Promise<VoiceList> {
@@ -25,7 +29,9 @@ export async function loadVoicesToJudge(): Promise<VoiceList> {
   } catch {
     return { status: "offline" };
   }
-  if (!result.data) return { status: "offline" };
+  if (!result.data) {
+    return isAccountRequired(result.response.status, result.error) ? { status: "account-required" } : { status: "offline" };
+  }
   const judged = new Set((await db.validation.toArray()).map((row) => row.recordingId));
   const voices = result.data
     .filter((task) => !judged.has(task.id))

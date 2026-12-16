@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 import { ChallengerButton } from "@/features/challenger/challenger-button";
 import { useChallengerProfile } from "@/features/challenger/challenger";
 import { PointsPill } from "@/features/challenger/points-pill";
+import { InstallHeaderButton } from "@/features/install/install-button";
 
 type AppHeaderProps = {
   /** A back button replaces the brand name; give a link or an action. */
@@ -46,7 +47,7 @@ export function AppHeader({ back, title, hidePoints, hideBrand, hideOnWeb }: App
   const { mode } = useChallengerProfile();
   return (
     <header
-      className={`flex min-h-touch w-full items-center justify-between gap-sm ${back || title ? "" : "web:hidden"} ${hideOnWeb ? "web:hidden" : ""}`}
+      className={`relative flex min-h-touch w-full items-center justify-between gap-sm ${back || title ? "" : "web:hidden"} ${hideOnWeb ? "web:hidden" : ""}`}
     >
       <div className={`flex items-center gap-sm ${back || title || hideBrand ? "min-w-0" : "shrink-0"}`}>
         {back ? (
@@ -60,7 +61,10 @@ export function AppHeader({ back, title, hidePoints, hideBrand, hideOnWeb }: App
       </div>
       {hidePoints || mode === "loading" ? null : (
         // The web navbar already shows the points or the invitation.
-        <span className="flex min-w-0 web:hidden">{mode === "challenger" ? <PointsPill /> : <ChallengerButton />}</span>
+        <span className="flex min-w-0 items-center gap-sm web:hidden">
+          <InstallHeaderButton />
+          {mode === "challenger" ? <PointsPill /> : <ChallengerButton />}
+        </span>
       )}
     </header>
   );

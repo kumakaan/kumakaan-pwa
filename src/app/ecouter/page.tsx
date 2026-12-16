@@ -65,6 +65,11 @@ export default function ListenPage() {
     void (async () => {
       const list = await loadVoicesToJudge();
       if (cancelled) return;
+      // Stale local mode: the API says this phone has no account, so go and sign in.
+      if (list.status === "account-required") {
+        router.replace("/challenger");
+        return;
+      }
       heard.current = 0;
       setIndex(0);
       setVoices(list.status === "ready" ? list.voices : []);
@@ -73,7 +78,7 @@ export default function ListenPage() {
     return () => {
       cancelled = true;
     };
-  }, [languageId, signedIn, reloadKey]);
+  }, [languageId, signedIn, reloadKey, router]);
 
   // The next voice, or the end of the list. A list where no voice could be heard counts as a cut.
   const goNext = useCallback(

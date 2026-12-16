@@ -17,7 +17,7 @@ type InstallPromptEvent = Event & {
 };
 
 /** What the screen offers: the real install prompt, a guide, or nothing. */
-export type InstallState = "none" | "prompt" | "guide-ios" | "guide-firefox";
+export type InstallState = "none" | "prompt" | "guide-ios" | "guide-firefox" | "guide-menu";
 
 /** Set by installCaptureScript (install-capture.ts) when the events came before this module. */
 type CaptureWindow = Window & { __kkInstallPrompt?: InstallPromptEvent | null; __kkInstalled?: boolean };
@@ -60,7 +60,8 @@ function currentState(): InstallState {
   const ios = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
   if (ios) return "guide-ios";
   if (/Android/.test(agent) && /Firefox/.test(agent)) return "guide-firefox";
-  return "none";
+  // No prompt came (already installed in this profile, dismissed, other browser): point to the menu.
+  return "guide-menu";
 }
 
 function subscribe(listener: () => void): () => void {

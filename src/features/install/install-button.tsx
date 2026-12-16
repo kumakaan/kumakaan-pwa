@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { DownloadIcon, MenuDotsIcon, PlusSquareIcon, ShareIcon } from "@/components/ui/icons";
 import { useStoredLanguage } from "@/features/contributor/contributor";
-import { promptInstall, useInstallState } from "@/features/install/install";
+import { promptInstall, useInstallState, type InstallState } from "@/features/install/install";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
 import { voicePhrases } from "@/config/voice";
 
@@ -27,24 +27,15 @@ function Step({ number, icon, children }: { number: number; icon: ReactNode; chi
 }
 
 /**
- * "Installer l'application". Opens the real install window where the browser
- * allows it, a guide in pictures on iOS Safari and Firefox on Android, and
- * shows nothing when the app is already installed or cannot be. `quiet`
- * makes it a small text action, for a screen where another action leads.
+ * Shared by the home screen, the web navbar and the phone header: the state,
+ * the guide open or not, and what a tap does. The real install window opens
+ * where the browser allows it, a guide opens otherwise (with its voice).
  */
-export function InstallButton({ quiet = false }: { quiet?: boolean }) {
+function useInstall() {
   const state = useInstallState();
   const voice = useScreenVoice();
   const language = useStoredLanguage();
   const [guideOpen, setGuideOpen] = useState(false);
-  const guide = useRef<HTMLDivElement>(null);
-
-  // The guide opens below the button: bring it into view.
-  useEffect(() => {
-    if (guideOpen) guide.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [guideOpen]);
-
-  if (state === "none") return null;
 
   function open() {
     if (state === "prompt") {
@@ -60,6 +51,102 @@ export function InstallButton({ quiet = false }: { quiet?: boolean }) {
     voice.stop();
     setGuideOpen(false);
   }
+
+  return { state, guideOpen, open, close };
+}
+
+/** The guide in pictures, with its "Fermer" button (Escape closes it too). */
+function InstallGuide({
+  state,
+  onClose,
+  className,
+  guideRef,
+}: {
+  state: InstallState;
+  onClose: () => void;
+  className: string;
+  guideRef?: Ref<HTMLDivElement>;
+}) {
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div ref={guideRef} role="dialog" aria-label="Installer l'application" className={className}>
+      <p className="text-hint font-semibold">
+        {state === "guide-menu" ? "Installez Koumakaan sur cet appareil :" : "Ajoutez Koumakaan à l'écran d'accueil :"}
+      </p>
+      {state === "guide-ios" ? (
+        <ol className="flex flex-col gap-md">
+          <Step number={1} icon={<ShareIcon />}>
+            Touchez « Partager », en bas de l&apos;écran.
+          </Step>
+          <Step number={2} icon={<PlusSquareIcon />}>
+            Choisissez « Sur l&apos;écran d&apos;accueil ».
+          </Step>
+          <Step number={3} icon={<DownloadIcon />}>
+            Touchez « Ajouter ».
+          </Step>
+        </ol>
+      ) : state === "guide-menu" ? (
+        <>
+          <ol className="flex flex-col gap-md">
+            <Step number={1} icon={<MenuDotsIcon />}>
+              Ouvrez le menu du navigateur (trois points).
+            </Step>
+            <Step number={2} icon={<DownloadIcon />}>
+              Choisissez « Installer Koumakaan » ou « Installer l&apos;application ». Sur ordinateur, Chrome peut la
+              ranger sous « Caster, enregistrer et partager ».
+            </Step>
+          </ol>
+          <p className="text-hint text-muted">
+            Si Koumakaan est déjà installé sur cet appareil, ouvrez-le depuis vos applications.
+          </p>
+        </>
+      ) : (
+        <ol className="flex flex-col gap-md">
+          <Step number={1} icon={<MenuDotsIcon />}>
+            Touchez le menu du navigateur (trois points).
+          </Step>
+          <Step number={2} icon={<DownloadIcon />}>
+            Choisissez « Installer ».
+          </Step>
+        </ol>
+      )}
+      <button
+        type="button"
+        onClick={onClose}
+        className="flex min-h-touch items-center justify-center rounded-pill px-md text-hint font-semibold text-muted"
+      >
+        Fermer
+      </button>
+    </div>
+  );
+}
+
+const panelClasses =
+  "absolute right-none top-full z-20 mt-sm flex max-w-full flex-col gap-md rounded-card border border-border bg-background p-md";
+
+/**
+ * "Installer l'application". Opens the real install window where the browser
+ * allows it, a guide in pictures otherwise, and shows nothing when the app is
+ * already installed. `quiet` makes it a small text action, for a screen where
+ * another action leads.
+ */
+export function InstallButton({ quiet = false }: { quiet?: boolean }) {
+  const { state, guideOpen, open, close } = useInstall();
+  const guide = useRef<HTMLDivElement>(null);
+
+  // The guide opens below the button: bring it into view.
+  useEffect(() => {
+    if (guideOpen) guide.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [guideOpen]);
+
+  if (state === "none") return null;
 
   return (
     <div className="flex flex-col gap-md">
@@ -82,44 +169,53 @@ export function InstallButton({ quiet = false }: { quiet?: boolean }) {
         />
       )}
       {guideOpen && (
-        <div
-          ref={guide}
-          role="dialog"
-          aria-label="Installer l'application"
+        <InstallGuide
+          state={state}
+          onClose={close}
+          guideRef={guide}
           className="flex flex-col gap-md rounded-card border border-border p-md"
-        >
-          <p className="text-hint font-semibold">Ajoutez Koumakaan à l&apos;écran d&apos;accueil :</p>
-          {state === "guide-ios" ? (
-            <ol className="flex flex-col gap-md">
-              <Step number={1} icon={<ShareIcon />}>
-                Touchez « Partager », en bas de l&apos;écran.
-              </Step>
-              <Step number={2} icon={<PlusSquareIcon />}>
-                Choisissez « Sur l&apos;écran d&apos;accueil ».
-              </Step>
-              <Step number={3} icon={<DownloadIcon />}>
-                Touchez « Ajouter ».
-              </Step>
-            </ol>
-          ) : (
-            <ol className="flex flex-col gap-md">
-              <Step number={1} icon={<MenuDotsIcon />}>
-                Touchez le menu du navigateur (trois points).
-              </Step>
-              <Step number={2} icon={<DownloadIcon />}>
-                Choisissez « Installer ».
-              </Step>
-            </ol>
-          )}
-          <button
-            type="button"
-            onClick={close}
-            className="flex min-h-touch items-center justify-center rounded-pill px-md text-hint font-semibold text-muted"
-          >
-            Fermer
-          </button>
-        </div>
+        />
       )}
     </div>
+  );
+}
+
+/**
+ * Permanent "Installer" link of the web navbar. The guide is a panel under the
+ * navbar (the navbar is its positioned parent), never pushed into its flow.
+ */
+export function InstallNavButton({ className }: { className: string }) {
+  const { state, guideOpen, open, close } = useInstall();
+  if (state === "none") return null;
+  return (
+    <>
+      <button type="button" onClick={guideOpen ? close : open} aria-label="Installer l'application" className={className}>
+        <DownloadIcon />
+        <span className="max-wide:sr-only">Installer</span>
+      </button>
+      {guideOpen && <InstallGuide state={state} onClose={close} className={`${panelClasses} w-form`} />}
+    </>
+  );
+}
+
+/**
+ * Icon-only install button of the phone header, next to the points. The guide
+ * is a panel under the header (the header is its positioned parent).
+ */
+export function InstallHeaderButton() {
+  const { state, guideOpen, open, close } = useInstall();
+  if (state === "none") return null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={guideOpen ? close : open}
+        aria-label="Installer l'application"
+        className="flex size-touch shrink-0 items-center justify-center rounded-control bg-surface text-text"
+      >
+        <DownloadIcon />
+      </button>
+      {guideOpen && <InstallGuide state={state} onClose={close} className={`${panelClasses} left-none`} />}
+    </>
   );
 }
