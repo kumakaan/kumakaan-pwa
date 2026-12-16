@@ -26,6 +26,8 @@ type ProfileStepProps = {
   initial: ProfileDraft;
   /** Called with the saved name when the profile is complete. */
   onDone: (name: string) => void;
+  /** Editing an existing profile: starts at the first step and offers to cancel. */
+  editing?: { onCancel: () => void };
 };
 
 type Field = keyof ProfileDraft;
@@ -74,9 +76,9 @@ function messageOf(failure: "offline" | "invalid" | "failed"): string {
  * (a phone of 360 px cannot hold the six regions and the name together without
  * crowding). Silent: the person reads the big labels and icons.
  */
-export function ProfileStep({ initial, onDone }: ProfileStepProps) {
+export function ProfileStep({ initial, onDone, editing }: ProfileStepProps) {
   const [draft, setDraft] = useState<ProfileDraft>({ ...emptyDraft, ...initial });
-  const [step, setStep] = useState(() => firstOpenStep(initial));
+  const [step, setStep] = useState(() => (editing ? 0 : firstOpenStep(initial)));
   const [options, setOptions] = useState<ProfileOptions | null | "loading">("loading");
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -158,7 +160,7 @@ export function ProfileStep({ initial, onDone }: ProfileStepProps) {
     <div className={cardClasses}>
       <div className="flex flex-col gap-xs">
         <p className="text-hint font-semibold text-muted">
-          Complétez votre compte : étape {step + 1} sur {fields.length}
+          {editing ? "Modifier mes informations" : "Complétez votre compte"} : étape {step + 1} sur {fields.length}
         </p>
         <div role="presentation" className="grid grid-cols-4 gap-xs">
           {fields.map((name, index) => (
@@ -242,6 +244,18 @@ export function ProfileStep({ initial, onDone }: ProfileStepProps) {
           disabled={saving || !allFilled}
           onClick={() => void submit()}
         />
+      )}
+
+      {editing && step === 0 && (
+        <button
+          type="button"
+          disabled={saving}
+          onClick={editing.onCancel}
+          className="flex min-h-touch items-center justify-center gap-sm rounded-pill px-md text-hint font-semibold text-muted"
+        >
+          <BackIcon />
+          Annuler
+        </button>
       )}
 
       {step > 0 && (

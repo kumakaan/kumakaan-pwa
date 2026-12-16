@@ -14,7 +14,7 @@ Police : Poppins (400 textes, 600 boutons, 700 titres), chargée par `next/font/
 
 ## Les couleurs de la charte (D54)
 
-Palette officielle du logo Koumakaan. La page est **blanche et claire par défaut, même quand le téléphone est en sombre**. Le mode sombre n'existe que sur choix explicite (interrupteur dans « Mon espace », `data-theme="dark"` sur `<html>`, `features/theme/theme.ts`).
+Palette officielle du logo Koumakaan. La page est **blanche et claire par défaut, même quand le téléphone est en sombre**. Le mode sombre n'existe que sur choix explicite (interrupteur dans « Mon profil », `data-theme="dark"` sur `<html>`, `features/theme/theme.ts`).
 
 Valeurs brutes, identiques en clair et en sombre : vert foncé `#0B6B12` (action principale), vert clair `#229C17` (contours, icônes, barre de l'onglet actif), vert surlignage `#29AD20`, jaune or `#FECF06`, orange `#FDA604`, encre `#052E0A` (texte sur fond clair, et texte posé sur jaune, orange ou vert clair), rouge Guinée `#CE1126` (erreurs, « non »), rouge REC `#E0142E`, texte doré sur clair `#7A5414`, crème `#F7F4EC`, blanc. En sombre, le vert s'éclaircit (`#3FBF4A`) avec de l'encre dessus.
 

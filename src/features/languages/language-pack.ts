@@ -5,7 +5,7 @@
  * connection. The pack is fetched when a language is chosen, at every start
  * and when the connection returns; what is already on the phone is used first.
  */
-import { setPackGuides } from "@/config/voice";
+import { hasPackGuides, setPackGuides } from "@/config/voice";
 import { api, apiFileUrl } from "@/lib/api/client";
 import { db } from "@/lib/db/database";
 
@@ -41,4 +41,38 @@ export async function syncLanguagePack(code: string): Promise<void> {
   } catch {
     // No connection: the pack on the phone stays.
   }
+}
+
+const ensuring = new Map<string, Promise<void>>();
+
+/**
+ * Makes the voice guides of a language available without keeping a full
+ * offline pack: the copy on the phone, else one fetch of the pack (no audio
+ * warming). Used by the language screen, where no language is chosen yet.
+ */
+export function ensureLanguageGuides(code: string): Promise<void> {
+  if (hasPackGuides(code)) return Promise.resolve();
+  let pending = ensuring.get(code);
+  if (!pending) {
+    pending = (async () => {
+      const kept = await db.languagePack.get(code).catch(() => undefined);
+      if (kept) {
+        setPackGuides(code, kept.voiceGuides);
+        return;
+      }
+      try {
+        const { data } = await api.GET("/api/v1/languages/{code}/pack", { params: { path: { code } } });
+        if (data) {
+          setPackGuides(
+            code,
+            Object.fromEntries(Object.entries(data.voiceGuides).map(([key, path]) => [key, apiFileUrl(path)])),
+          );
+        }
+      } catch {
+        // No connection: the name audio is used.
+      }
+    })().finally(() => ensuring.delete(code));
+    ensuring.set(code, pending);
+  }
+  return pending;
 }
