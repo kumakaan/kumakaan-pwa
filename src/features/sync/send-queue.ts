@@ -49,6 +49,11 @@ function failedFields(error: unknown): string[] {
   return fields.filter((field): field is string => typeof field === "string");
 }
 
+/** Machine code of an error body of the API, when there is one. */
+function errorCode(error: unknown): string | undefined {
+  return (error as { error?: { code?: string } } | undefined)?.error?.code;
+}
+
 async function sendRow(row: RecordingRow): Promise<RowResult> {
   if (!row.audio) return "sent";
   const fields = {
@@ -87,9 +92,22 @@ async function sendRow(row: RecordingRow): Promise<RowResult> {
   const status = result.response.status;
   if (status === 401) return "unauthorized";
   if (status === 409) {
-    // The id belongs to another phone: send the same voice again under a new id.
-    await db.recording.delete(row.id);
-    await db.recording.add({ ...row, id: crypto.randomUUID(), uploadStatus: "pending", attempts: row.attempts + 1 });
+    if (errorCode(result.error) === "mission_deja_faite") {
+      // The person already did this mission (another voice, maybe on another phone): never retry, never offer it again.
+      await db.recording.update(row.id, {
+        uploadStatus: "refused",
+        attempts: row.attempts + 1,
+        audio: undefined,
+        missionAlreadyDone: true,
+      });
+      await db.prompt.delete(row.promptId);
+      return "refused";
+    }
+    // The id belongs to another phone: send the same voice again under a new id (one step, so the mission is never free in between).
+    await db.transaction("rw", db.recording, async () => {
+      await db.recording.delete(row.id);
+      await db.recording.add({ ...row, id: crypto.randomUUID(), uploadStatus: "pending", attempts: row.attempts + 1 });
+    });
     return "retry";
   }
   // Includes a missing or unknown promptId: the API will never accept this voice.

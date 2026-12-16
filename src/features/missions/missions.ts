@@ -173,8 +173,15 @@ export function useMissions(language: Language | null | undefined): MissionsStat
   }, []);
 
   const next = useCallback(() => {
-    if (missions && index + 1 < missions.length) setIndex(index + 1);
-    else reload();
+    void (async () => {
+      if (!missions) return;
+      // Skip any mission recorded meanwhile (another tab, a late kept voice): a mission is offered once.
+      const recorded = new Set((await db.recording.toArray()).map((recording) => recording.promptId));
+      let following = index + 1;
+      while (following < missions.length && recorded.has(missions[following].id)) following += 1;
+      if (following < missions.length) setIndex(following);
+      else reload();
+    })();
   }, [missions, index, reload]);
 
   if (!missions) return { status: "loading", mission: null, next, reload };

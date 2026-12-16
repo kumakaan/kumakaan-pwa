@@ -43,6 +43,10 @@ export default function MissionPage() {
   const [phase, setPhase] = useState<Phase>({ name: "ready" });
   const recorder = useRef<{ stop: () => void } | null>(null);
   const take = phase.name === "review" ? phase.take : null;
+  // True from the tap on "Garder" until the next mission: a second tap must not keep the mission twice.
+  const keeping = useRef(false);
+  // A voice the API refused because the mission was already done is nothing to show or redo.
+  const shownRecording = lastRecording?.missionAlreadyDone ? null : lastRecording;
 
   useEffect(() => {
     // undefined means not known yet (hydration): only a real "none" leads back to the language.
@@ -160,26 +164,35 @@ export default function MissionPage() {
   }
 
   async function keep() {
-    if (!take || !language || !mission) return;
+    if (!take || !language || !mission || keeping.current) return;
+    keeping.current = true;
     voice.stop();
-    await db.recording.add({
-      id: crypto.randomUUID(),
-      promptId: mission.id,
-      language: language.id,
-      audio: take.blob,
-      mimeType: take.mimeType,
-      durationMs: take.durationMs,
-      // TODO(MOB-02): measure the loudness once the local check exists.
-      loudnessDb: 0,
-      recordedAt: new Date().toISOString(),
-      uploadStatus: "local",
-      attempts: 0,
-    });
-    void sendPending();
-    await voice.auto.speak("saved", language);
-    if (!navigator.onLine) await voice.auto.speak("no-connection", language);
-    setPhase({ name: "ready" });
-    next();
+    try {
+      // A mission is done once: the check and the write are one step.
+      await db.transaction("rw", db.recording, async () => {
+        if ((await db.recording.where("promptId").equals(mission.id).count()) > 0) return;
+        await db.recording.add({
+          id: crypto.randomUUID(),
+          promptId: mission.id,
+          language: language.id,
+          audio: take.blob,
+          mimeType: take.mimeType,
+          durationMs: take.durationMs,
+          // TODO(MOB-02): measure the loudness once the local check exists.
+          loudnessDb: 0,
+          recordedAt: new Date().toISOString(),
+          uploadStatus: "local",
+          attempts: 0,
+        });
+      });
+      void sendPending();
+      await voice.auto.speak("saved", language);
+      if (!navigator.onLine) await voice.auto.speak("no-connection", language);
+      setPhase({ name: "ready" });
+      next();
+    } finally {
+      keeping.current = false;
+    }
   }
 
   // The API will never accept this voice: drop it and offer the mission again.
@@ -211,14 +224,14 @@ export default function MissionPage() {
         )}
         <MissionCard mission={mission} onReplay={() => void sayMission(mission, voice.manual)} />
         <div className="flex flex-col gap-md max-web:mt-auto">
-          {lastRecording && <SendStatus status={lastRecording.uploadStatus} />}
+          {shownRecording && <SendStatus status={shownRecording.uploadStatus} />}
           <div className="flex flex-col items-center gap-md">
             {phase.name === "review" ? (
               <>
                 <BigButton tone="success" shape="main" icon={<CheckIcon />} label="Garder" onClick={keep} />
                 <BigButton tone="light" shape="wide" icon={<RetryIcon />} label="Refaire" onClick={retry} />
               </>
-            ) : lastRecording?.uploadStatus === "refused" ? (
+            ) : shownRecording?.uploadStatus === "refused" ? (
               <>
                 <p role="alert" className="text-center text-hint font-semibold text-error-text">
                   {voicePhrases["send-refused"]}

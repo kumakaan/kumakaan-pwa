@@ -75,6 +75,8 @@ export type RecordingRow = {
   uploadStatus: UploadStatus;
   /** Number of sending attempts already made (MOB-03). */
   attempts: number;
+  /** The API refused it because the person already did this mission: nothing to redo, the mission stays hidden. */
+  missionAlreadyDone?: boolean;
 };
 
 export type ValidationRow = {
