@@ -122,17 +122,24 @@ export function unlockSound(): void {
   audio.play().catch(() => undefined);
 }
 
+const AUDIO_START_TIMEOUT_MS = 8000;
+
 function playMarked(url: string, mark: VoiceMark): Promise<VoiceResult> {
   if (!isVoiceLive(mark)) return Promise.resolve("cancelled");
   replaceCurrent();
   return new Promise((resolve) => {
     const audio = new Audio(url);
     let settled = false;
+    // A file stuck loading (slow network, no error event) must not keep the
+    // screen waiting forever: treat it as failed if it has not started in time.
+    const startTimeout = setTimeout(() => playing.end("failed"), AUDIO_START_TIMEOUT_MS);
+    audio.onplaying = () => clearTimeout(startTimeout);
     const playing: Playing = {
       scope: mark.scope,
       end: (result) => {
         if (settled) return;
         settled = true;
+        clearTimeout(startTimeout);
         audio.pause();
         if (current === playing) current = null;
         resolve(result);
