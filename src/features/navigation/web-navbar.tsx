@@ -15,7 +15,8 @@ const linkClasses =
 
 /**
  * Navbar of the web (768px and more; below 1024px the icons and the long label are dropped to fit): floating at the top, detached from the
- * edges, same width as the content. Logo, the screens, the language in use
+ * edges, same width as the content. Logo on the left; on the right the screens
+ * (Écouter only once signed in), the language in use
  * (always there, leads to the language choice), then one gold button: "Mes points"
  * once signed in, "Gagner des points" before. The menu has no separate points
  * link: that button leads there. The phone has the tabs at the bottom instead.
@@ -33,9 +34,11 @@ export function WebNavbar() {
         <Link href="/" aria-label="Accueil" className="shrink-0">
           <BrandLogo variant="wordmark" />
         </Link>
-        <ul className="flex flex-1 items-center gap-xs">
+        <ul className="ml-auto flex items-center gap-xs">
           {language &&
-            menuScreens.map((screen) => {
+            menuScreens
+              .filter((screen) => screen.href !== "/ecouter" || mode === "challenger")
+              .map((screen) => {
               const active = screen.href === pathname;
               return (
                 <li key={screen.href}>

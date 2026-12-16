@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { EarIcon, LanguageIcon, MicIcon } from "@/components/ui/icons";
+import { useChallengerProfile } from "@/features/challenger/challenger";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 
 const screens: { href: string; label: string; icon: ReactNode }[] = [
@@ -31,8 +32,11 @@ export function hasTabs(pathname: string): boolean {
 export function TabBar() {
   const pathname = usePathname();
   const language = useStoredLanguage();
+  const { mode } = useChallengerProfile();
   if (!hasTabs(pathname)) return null;
-  const tabs = [...screens, { href: "/langue", label: language?.label ?? "Langue", icon: <LanguageIcon /> }];
+  // Listening is for signed-in people only.
+  const visibleScreens = screens.filter((screen) => screen.href !== "/ecouter" || mode === "challenger");
+  const tabs = [...visibleScreens, { href: "/langue", label: language?.label ?? "Langue", icon: <LanguageIcon /> }];
   return (
     <nav
       aria-label="Menu"

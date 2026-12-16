@@ -15,6 +15,7 @@ import {
 import { SoundBars } from "@/components/ui/waves";
 import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
+import { useChallengerProfile } from "@/features/challenger/challenger";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import {
   downloadVoice,
@@ -32,6 +33,7 @@ export default function ListenPage() {
   const router = useRouter();
   const voice = useScreenVoice();
   const language = useStoredLanguage();
+  const { mode } = useChallengerProfile();
   const [phase, setPhase] = useState<Phase>("loading");
   const [voices, setVoices] = useState<VoiceToJudge[]>([]);
   const [index, setIndex] = useState(0);
@@ -48,11 +50,17 @@ export default function ListenPage() {
     if (language === null) router.replace("/langue");
   }, [language, router]);
 
+  // Listening is for signed-in people only: the others go where they can sign in.
+  useEffect(() => {
+    if (mode === "simple") router.replace("/challenger");
+  }, [mode, router]);
+
   const languageId = language?.id;
+  const signedIn = mode === "challenger";
 
   // Load the list of voices to judge.
   useEffect(() => {
-    if (!languageId) return;
+    if (!languageId || !signedIn) return;
     let cancelled = false;
     void (async () => {
       const list = await loadVoicesToJudge();
@@ -65,7 +73,7 @@ export default function ListenPage() {
     return () => {
       cancelled = true;
     };
-  }, [languageId, reloadKey]);
+  }, [languageId, signedIn, reloadKey]);
 
   // The next voice, or the end of the list. A list where no voice could be heard counts as a cut.
   const goNext = useCallback(
@@ -139,7 +147,7 @@ export default function ListenPage() {
     setReloadKey((key) => key + 1);
   }
 
-  if (!language || phase === "loading") return null;
+  if (!signedIn || !language || phase === "loading") return null;
 
   if (phase === "judging") {
     return (
