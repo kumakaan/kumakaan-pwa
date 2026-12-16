@@ -3,6 +3,7 @@ import { Poppins } from "next/font/google";
 import { appConfig } from "@/config/app";
 import { browserColors } from "@/theme/browser-colors";
 import { themeInitScript } from "@/features/theme/theme";
+import { installCaptureScript } from "@/features/install/install-capture";
 import { AppFrame } from "@/features/navigation/app-frame";
 import { SendOnReconnect } from "@/features/sync/send-on-reconnect";
 import { VoiceGuard } from "@/features/voice/voice-guard";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="fr" suppressHydrationWarning className={`${brandFont.variable} h-full antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: installCaptureScript }} />
       </head>
       <body className="font-sans">
         <AppFrame>{children}</AppFrame>
