@@ -16,7 +16,7 @@ import { WebNavbar } from "@/features/navigation/web-navbar";
 export function AppFrame({ children }: { children: ReactNode }) {
   const tabs = hasTabs(usePathname());
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-screen flex-col supports-[height:1dvh]:h-dvh">
       <div
         data-tabs={tabs ? "" : undefined}
         className="kk-screen flex min-w-0 flex-1 flex-col overflow-y-auto"

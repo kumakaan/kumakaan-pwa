@@ -189,7 +189,7 @@ export function InstallNavButton({ className }: { className: string }) {
   if (state === "none") return null;
   return (
     <>
-      <button type="button" onClick={guideOpen ? close : open} aria-label="Installer l'application" className={className}>
+      <button type="button" onClick={guideOpen ? close : open} aria-label="Installer l'application" className={`${className} min-w-touch justify-center`}>
         <DownloadIcon />
         <span className="max-wide:sr-only">Installer</span>
       </button>
