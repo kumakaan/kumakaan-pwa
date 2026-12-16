@@ -3,19 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import { CheckIcon, LanguageIcon, MicIcon, RetryIcon, SpeakerIcon, StopIcon } from "@/components/ui/icons";
+import { CheckIcon, LanguageIcon, MicIcon, RetryIcon, StopIcon } from "@/components/ui/icons";
 import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { useTypedInput } from "@/features/challenger/use-typed-input";
 import { useStoredLanguage } from "@/features/contributor/contributor";
-import { useMissions, type Mission } from "@/features/missions/missions";
+import { MissionCard } from "@/features/missions/mission-card";
+import { sayMission, useMissions } from "@/features/missions/missions";
 import { MicrophoneError, startRecording, type Take } from "@/features/recording/recorder";
 import { SendStatus, useLastRecording, useRecordingsToday } from "@/features/sync/send-status";
 import { SoundBars } from "@/components/ui/waves";
 import { sendPending } from "@/features/sync/send-queue";
 import { guideUrl, voicePhrases } from "@/config/voice";
 import { db } from "@/lib/db/database";
-import { useScreenVoice, type VoiceChannel } from "@/features/voice/use-screen-voice";
+import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 type Phase =
   | { name: "ready" }
@@ -29,12 +30,6 @@ const micMessages = {
   denied: "Le téléphone n'entend pas votre voix. Autorisez le micro dans les réglages, puis réessayez.",
   unavailable: "Le micro ne marche pas sur ce téléphone. Essayez avec un autre téléphone.",
 } as const;
-
-/** Says the instruction of a mission: its audio, or the French instruction and text when there is none. */
-async function sayMission(mission: Mission, channel: VoiceChannel): Promise<void> {
-  const result = mission.audioUrl ? await channel.playAudioUrl(mission.audioUrl) : "failed";
-  if (result === "failed") await channel.speakText([mission.instruction, mission.text].filter(Boolean).join(" "));
-}
 
 /** Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry. */
 export default function MissionPage() {
@@ -209,39 +204,7 @@ export default function MissionPage() {
             {keptToday} {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
           </p>
         )}
-        <section className="overflow-hidden rounded-card border border-border bg-background">
-          {mission.imageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- picture kept on the phone, no resizing needed
-            <img src={mission.imageUrl} alt={mission.imageAlt} className="aspect-4/3 w-full object-cover" />
-          )}
-          <div className={`flex flex-col gap-md ${mission.imageUrl ? "p-md" : "items-center p-lg text-center"}`}>
-            {mission.text && <p className="text-title font-bold">{mission.text}</p>}
-            {mission.imageUrl ? (
-              <div className="flex items-center gap-md">
-                <p className="flex-1 text-label font-bold">{mission.instruction}</p>
-                <button
-                  type="button"
-                  onClick={() => void sayMission(mission, voice.manual)}
-                  aria-label="Réécouter la consigne"
-                  className="flex size-touch shrink-0 items-center justify-center rounded-control bg-primary text-on-primary"
-                >
-                  <SpeakerIcon />
-                </button>
-              </div>
-            ) : (
-              <>
-                <p className="text-label font-bold">{mission.instruction}</p>
-                <BigButton
-                  tone="primary"
-                  shape="wide"
-                  icon={<SpeakerIcon />}
-                  label="Écouter"
-                  onClick={() => void sayMission(mission, voice.manual)}
-                />
-              </>
-            )}
-          </div>
-        </section>
+        <MissionCard mission={mission} onReplay={() => void sayMission(mission, voice.manual)} />
         <div className="flex flex-col gap-md max-web:mt-auto">
           {lastRecording && <SendStatus status={lastRecording.uploadStatus} />}
           <div className="flex flex-col items-center gap-md">

@@ -4,6 +4,7 @@
  * one at a time, and a verdict is written on the phone before it is sent.
  */
 import { registerContributor } from "@/features/contributor/contributor";
+import { missionFromTask, type Mission } from "@/features/missions/missions";
 import { isAccountRequired, sendPendingVotes } from "@/features/sync/send-votes";
 import { api, apiFileUrl } from "@/lib/api/client";
 import { db } from "@/lib/db/database";
@@ -11,6 +12,8 @@ import { db } from "@/lib/db/database";
 export type VoiceToJudge = {
   id: string;
   audioUrl: string;
+  /** The mission this voice answered, when the API knows it. */
+  mission: Mission | null;
 };
 
 /** "offline": the API could not be reached (or does not know the phone), try again later. */
@@ -35,7 +38,11 @@ export async function loadVoicesToJudge(): Promise<VoiceList> {
   const judged = new Set((await db.validation.toArray()).map((row) => row.recordingId));
   const voices = result.data
     .filter((task) => !judged.has(task.id))
-    .map((task) => ({ id: task.id, audioUrl: task.audioUrl }));
+    .map((task) => ({
+      id: task.id,
+      audioUrl: task.audioUrl,
+      mission: task.prompt ? missionFromTask(task.prompt) : null,
+    }));
   return { status: "ready", voices };
 }
 
