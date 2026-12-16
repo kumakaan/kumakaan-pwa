@@ -35,8 +35,6 @@ export const voicePhrases = {
   "judge-offline": "Pas de connexion. Essayez encore quand le réseau revient.",
   /** Said just before the browser asks for the microphone (MOB-08). */
   "allow-microphone": "Appuyez sur « Autoriser » pour que le téléphone entende votre voix.",
-  /** Install on the home screen (MOB-07). */
-  install: "Ajoutez Koumakaan à l'écran d'accueil de votre téléphone.",
   /** First opening without a connection: no language list has ever been received. */
   "languages-offline": "Pas de connexion. Connectez-vous à internet pour choisir votre langue.",
   /** The API answered but offers no language yet (nothing activated in the back office). */

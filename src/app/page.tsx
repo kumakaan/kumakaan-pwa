@@ -7,7 +7,6 @@ import { BigButton } from "@/components/ui/big-button";
 import { LanguageIcon, PlayIcon, RetryIcon } from "@/components/ui/icons";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { PageShell } from "@/components/ui/page-shell";
-import { InstallButton } from "@/features/install/install-button";
 import { AppHeader } from "@/features/challenger/app-header";
 import { nextRoute, useStoredLanguage } from "@/features/contributor/contributor";
 import { MicrophoneError, requestMicrophoneAccess } from "@/features/recording/recorder";
@@ -84,18 +83,15 @@ export default function StartPage() {
             disabled={busy}
           />
         </div>
-        <div className="flex flex-col items-center gap-xs">
-          {language && (
-            <Link
-              href="/langue"
-              className="flex min-h-touch items-center gap-sm px-md text-hint font-semibold text-primary underline"
-            >
-              <LanguageIcon />
-              Langue : {language.label}. Changer
-            </Link>
-          )}
-          <InstallButton quiet />
-        </div>
+        {language && (
+          <Link
+            href="/langue"
+            className="flex min-h-touch items-center gap-sm px-md text-hint font-semibold text-primary underline"
+          >
+            <LanguageIcon />
+            Langue : {language.label}. Changer
+          </Link>
+        )}
       </main>
     </PageShell>
   );

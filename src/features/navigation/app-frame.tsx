@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import "@/features/install/install";
+import { InstallPopup } from "@/features/install/install-popup";
 import { hasTabs, TabBar } from "@/features/navigation/tab-bar";
 import { SiteFooter } from "@/features/navigation/site-footer";
 import { WebNavbar } from "@/features/navigation/web-navbar";
@@ -25,6 +25,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         {children}
         <SiteFooter />
       </div>
+      <InstallPopup />
       <TabBar />
     </div>
   );

@@ -229,35 +229,6 @@ export function DownloadIcon() {
   );
 }
 
-/** The "Share" button of iOS Safari: a box with an arrow going up. */
-export function ShareIcon() {
-  return (
-    <Icon>
-      <path d="M12 15V4M8 8l4-4 4 4" />
-      <path d="M7 11H5v9h14v-9h-2" />
-    </Icon>
-  );
-}
-
-export function PlusSquareIcon() {
-  return (
-    <Icon>
-      <rect x="4" y="4" width="16" height="16" rx="3" />
-      <path d="M12 8v8M8 12h8" />
-    </Icon>
-  );
-}
-
-/** The menu of a browser: three dots. */
-export function MenuDotsIcon() {
-  return (
-    <Icon>
-      <circle cx="12" cy="5" r="1" />
-      <circle cx="12" cy="12" r="1" />
-      <circle cx="12" cy="19" r="1" />
-    </Icon>
-  );
-}
 
 export function VenusIcon() {
   return (
