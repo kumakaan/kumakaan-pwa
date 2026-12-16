@@ -32,7 +32,7 @@ export function WebNavbar() {
         aria-label="Menu"
         className="relative mx-auto flex w-full max-w-wide items-center gap-md rounded-card border border-border bg-background px-md py-sm"
       >
-        <Link href="/" aria-label="Accueil" className="shrink-0">
+        <Link href="/" aria-label="Accueil" className="inline-flex min-h-touch shrink-0 items-center">
           <BrandLogo variant="wordmark" />
         </Link>
         <ul className="ml-auto flex items-center gap-xs">
