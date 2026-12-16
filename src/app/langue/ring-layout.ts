@@ -11,7 +11,8 @@ export type RingSpot = { x: number; y: number; cx: number; cy: number };
  * where it would touch the center. On phones each axis is stretched so the outermost items reach
  * the edges of the box (the caller keeps them inside by subtracting their own size), and the
  * horizontal axis is stretched further and clamped, so items of the same side line up at the
- * edges instead of overlapping on a narrow screen.
+ * edges instead of overlapping on a narrow screen. An item alone on its side goes to the top or
+ * bottom row, so the ring stays as short as possible (three items: a triangle around the microphone).
  */
 export function ringSpots(count: number): RingSpot[] {
   const start = (-90 - (count % 4 === 0 ? 180 / count : 0)) * (Math.PI / 180);
@@ -24,11 +25,15 @@ export function ringSpots(count: number): RingSpot[] {
   });
   const reachX = Math.max(0, ...spots.map((spot) => Math.abs(spot.cx))) || 1;
   const reachY = Math.max(0, ...spots.map((spot) => Math.abs(spot.cy))) || 1;
-  return spots.map((spot) => ({
+  const stretched = spots.map((spot) => ({
     ...spot,
     x: Math.max(-1, Math.min(1, (spot.cx / reachX) * 1.7)),
     y: spot.cy / reachY,
   }));
+  const onSide = (x: number) => stretched.filter((spot) => Math.sign(spot.x) === Math.sign(x) && Math.abs(spot.x) > 0.5).length;
+  return stretched.map((spot) =>
+    Math.abs(spot.x) > 0.5 && spot.y !== 0 && onSide(spot.x) === 1 ? { ...spot, y: Math.sign(spot.y) } : spot,
+  );
 }
 
 /**
@@ -59,9 +64,9 @@ export function ringOffsetY(spot: RingSpot): string {
 
 /**
  * Height of the box. On the circle: the circle and one item. Stretched: room for one item, plus
- * the pulsing microphone (radius times 1.12 = 0.56 of its width) and a gap on each side, times the factor.
+ * the room kept clear around the microphone (its waves and a gap, see sizes.css) on each side, times the factor.
  */
 export function ringHeight(spots: RingSpot[]): string {
-  const stretched = `var(--kk-size-language) + (var(--kk-size-hub) * 0.56 + 0.5rem + var(--kk-size-language) / 2) * 2 * ${ringHeightFactor(spots)}`;
+  const stretched = `var(--kk-size-language) + (var(--kk-size-hub-reach) + var(--kk-size-language) / 2) * 2 * ${ringHeightFactor(spots)}`;
   return `calc(${circle} * (2 * var(--kk-size-orbit) + var(--kk-size-language)) + ${stretch} * (${stretched}))`;
 }

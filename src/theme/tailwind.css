@@ -101,4 +101,5 @@
   --animate-wave: kk-wave 1s ease-in-out infinite;
   --animate-pulse-ring: kk-pulse-ring 1.2s ease-in-out infinite;
   --animate-pop: kk-pop 0.5s ease-out;
+  --animate-ripple: kk-ripple 1.6s ease-out infinite;
 }
