@@ -2,8 +2,7 @@
  * Rewards of the signed-in person: the offers points can be exchanged for
  * (GET /rewards) and the exchange request (POST /redemptions). The request
  * carries an id created on the phone, so sending it again never debits twice.
- * The API has no list of the person's own requests: only the receipt of the
- * current visit is known.
+ * The person's own requests come from GET /me/redemptions.
  */
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
@@ -107,4 +106,44 @@ const operatorNames: Record<NonNullable<Offer["operator"]>, string> = {
 /** Name of the operator that serves the offer, or null when it has none. */
 export function operatorName(offer: Offer): string | null {
   return offer.operator ? operatorNames[offer.operator] : null;
+}
+
+export type Redemption = Schemas["RedemptionOut"];
+
+export type RedemptionsState =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; items: Redemption[] };
+
+/** The person's own exchange requests (whole account, newest first), with a way to ask again. */
+export function useRedemptions(): { state: RedemptionsState; reload: () => void } {
+  const [state, setState] = useState<RedemptionsState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      let next: RedemptionsState;
+      try {
+        const { data } = await api.GET("/api/v1/me/redemptions");
+        next = data ? { status: "ready", items: data } : { status: "error" };
+      } catch {
+        next = { status: "error" };
+      }
+      if (!cancelled) setState(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+  const reload = useCallback(() => {
+    // Keep the current list on screen while refreshing; only the first load shows a spinner.
+    setState((current) => (current.status === "ready" ? current : { status: "loading" }));
+    setAttempt((count) => count + 1);
+  }, []);
+  return { state, reload };
+}
+
+/** "16 déc." : day and short month in French. */
+export function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 }

@@ -6,6 +6,7 @@ import { BigButton } from "@/components/ui/big-button";
 import {
   BackIcon,
   CheckIcon,
+  ClockIcon,
   CrossIcon,
   GiftIcon,
   LargeIcon,
@@ -21,9 +22,12 @@ import {
   operatorName,
   pointsText,
   requestExchange,
+  shortDate,
   useOffers,
+  useRedemptions,
   type ExchangeProblem,
   type Offer,
+  type Redemption,
 } from "@/features/rewards/rewards";
 
 const kindIcons: Record<Offer["kind"], ReactNode> = {
@@ -101,6 +105,81 @@ function OfferCard({ offer, balance, onExchange }: { offer: Offer; balance: numb
   );
 }
 
+const statusLooks: Record<Redemption["status"], { label: string; icon: ReactNode; className: string }> = {
+  en_attente: { label: "En cours", icon: <ClockIcon />, className: "bg-accent text-on-accent" },
+  servie: { label: "Reçue", icon: <CheckIcon />, className: "bg-success text-on-success" },
+  refusee: {
+    label: "Refusée, points rendus",
+    icon: <CrossIcon />,
+    className: "border border-border bg-surface text-error-text",
+  },
+};
+
+/** Status of a request: an icon and words, never the color alone. */
+function StatusBadge({ status }: { status: Redemption["status"] }) {
+  const look = statusLooks[status];
+  return (
+    <span
+      className={`flex w-fit items-center gap-xs rounded-pill px-sm py-xs text-hint font-semibold ${look.className}`}
+    >
+      {look.icon}
+      {look.label}
+    </span>
+  );
+}
+
+function RedemptionCard({ item }: { item: Redemption }) {
+  return (
+    <li className="flex flex-col gap-sm rounded-card border border-border bg-background p-md">
+      <div className="flex items-start justify-between gap-md">
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-title font-bold">{item.displayValue}</p>
+          <p className="break-words text-hint text-muted">{item.offerTitle}</p>
+        </div>
+        <p className="shrink-0 text-hint text-muted">{shortDate(item.createdAt)}</p>
+      </div>
+      <p className="flex items-center gap-xs text-label font-bold">
+        <span className="text-accent-text">
+          <StarIcon />
+        </span>
+        {pointsText(item.points)}
+      </p>
+      <StatusBadge status={item.status} />
+    </li>
+  );
+}
+
+/** "Mes demandes": what the person asked for before and where each request stands. Never blocks the offers. */
+function Redemptions({ state, onRetry }: { state: ReturnType<typeof useRedemptions>["state"]; onRetry: () => void }) {
+  if (state.status === "loading") return null;
+  if (state.status === "error") {
+    return (
+      <section aria-label="Mes demandes" className="flex flex-col gap-sm">
+        <p role="alert" className="text-center text-hint font-semibold text-error-text">
+          Vos demandes n&apos;ont pas pu s&apos;afficher.
+        </p>
+        <BigButton tone="light" shape="wide" icon={<RetryIcon />} label="Réessayer" onClick={onRetry} />
+      </section>
+    );
+  }
+  return (
+    <section aria-labelledby="my-requests-title" className="flex flex-col gap-md">
+      <h2 id="my-requests-title" className="text-label font-bold">
+        Mes demandes
+      </h2>
+      {state.items.length === 0 ? (
+        <p className="text-hint text-muted">Vous n&apos;avez encore rien échangé.</p>
+      ) : (
+        <ul className="flex flex-col gap-md web:grid web:grid-cols-2 web:items-start">
+          {state.items.map((item) => (
+            <RedemptionCard key={item.id} item={item} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** Words for each way an exchange can fail: what happened, then what to do. */
 function problemText(problem: ExchangeProblem): string {
   switch (problem.kind) {
@@ -129,6 +208,7 @@ export function RewardsView() {
   const router = useRouter();
   const { points, reload: reloadPoints } = usePoints();
   const { state, reload: reloadOffers } = useOffers();
+  const { state: requests, reload: reloadRequests } = useRedemptions();
   const [step, setStep] = useState<Step>({ name: "list" });
   const [sending, setSending] = useState(false);
   // Set at once on tap: a second tap in the same frame cannot send a second request.
@@ -150,6 +230,7 @@ export function RewardsView() {
     if (outcome.ok) {
       reloadPoints();
       reloadOffers();
+      reloadRequests();
       setStep({ name: "done", offer: current.offer });
       return;
     }
@@ -242,6 +323,9 @@ export function RewardsView() {
     );
   }
 
+  const hasPending = requests.status === "ready" && requests.items.some((item) => item.status === "en_attente");
+  const requestsSection = <Redemptions state={requests} onRetry={reloadRequests} />;
+
   return (
     <div className="flex flex-1 flex-col gap-md">
       <section
@@ -256,6 +340,9 @@ export function RewardsView() {
           <p className="text-hint text-muted">{balance > 1 ? "points confirmés" : "point confirmé"}</p>
         </div>
       </section>
+
+      {/* A pending request goes first: it is what the person came to check. Otherwise the offers stay first. */}
+      {hasPending && requestsSection}
 
       {state.status === "loading" ? (
         <p role="status" className="py-md text-center text-hint text-muted">
@@ -284,6 +371,8 @@ export function RewardsView() {
           ))}
         </ul>
       )}
+
+      {!hasPending && requestsSection}
     </div>
   );
 }

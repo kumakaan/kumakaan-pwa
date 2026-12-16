@@ -418,7 +418,7 @@ export interface paths {
          * Get Leaderboard
          * @description Classement des Challengers par points confirmés : les 10 premiers et votre place.
          *
-         *     Seuls les comptes avec des points sur la période apparaissent. Les noms sont raccourcis (« Mariama D. »).
+         *     Tous les comptes Challenger sont classés, y compris avec 0 point. Les noms sont raccourcis (« Mariama D. »).
          *     Un téléphone sans compte reçoit `compte_requis` (403).
          */
         get: operations["get_leaderboard_api_v1_me_leaderboard_get"];
@@ -564,6 +564,29 @@ export interface paths {
          * @description Offers that points can be exchanged for, in display order (`inStock: false` once the stock is used up).
          */
         get: operations["list_rewards_api_v1_rewards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Redemptions
+         * @description My last 50 exchange requests (all the phones of my account), newest first.
+         *
+         *     `status`: en_attente, servie or refusee (see the exchange statuses). The administrator's note is not shown.
+         *     A phone without account gets `compte_requis` (403).
+         */
+        get: operations["list_my_redemptions_api_v1_me_redemptions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2271,10 +2294,10 @@ export interface components {
             period: string;
             /**
              * Entries
-             * @description Les 10 premiers, seulement des comptes avec des points.
+             * @description Les 10 premiers (les comptes sans point sont aussi classés, après les autres).
              */
             entries: components["schemas"]["LeaderboardEntryOut"][];
-            /** @description Votre place, ou null si vous n'avez aucun point sur la période. */
+            /** @description Votre place, toujours donnée (0 point possible) ; null seulement pour compatibilité. */
             me: components["schemas"]["LeaderboardMeOut"] | null;
         };
         /**
@@ -2573,7 +2596,7 @@ export interface components {
             confirmedPoints: number;
             /**
              * Pendingpoints
-             * @description Points d'un téléphone sans compte : confirmés dès qu'il passe Challenger.
+             * @description Points pas encore décidés : voix à valider et avis donnés sur des voix encore en attente. Un téléphone sans compte y ajoute les points déjà gagnés, confirmés dès qu'il passe Challenger.
              */
             pendingPoints: number;
             /**
@@ -5274,6 +5297,71 @@ export interface operations {
             };
             /** @description Authentification absente, invalide ou expirée. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_my_redemptions_api_v1_me_redemptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedemptionOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
