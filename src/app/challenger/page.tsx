@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { PageShell } from "@/components/ui/page-shell";
 import { CheckIcon, MailIcon, PhoneIcon, RetryIcon } from "@/components/ui/icons";
@@ -97,43 +97,19 @@ export default function ChallengerPage() {
     };
   }, []);
 
-  // The problem being said out loud; cleared when the person acts or leaves, so the voice stops there.
-  const spoken = useRef<Problem | null>(null);
-  useEffect(() => {
-    return () => {
-      spoken.current = null;
-    };
-  }, []);
-
-  // Say what to do at each step.
-  useEffect(() => {
-    if (!language || mode === "loading") return;
-    if (step === "entry") void voice.auto.speak(channel === "phone" ? "challenger-phone" : "challenger-email", language);
-    if (step === "code") void voice.auto.speak("challenger-code", language);
-    return voice.stop;
-  }, [step, channel, mode, language, voice]);
+  // This screen stays silent: the person chose to come here and reads the form (decision of 2026-12-16).
 
   if (!language || mode === "loading") return null;
   const spokenIn = language;
 
   function leave() {
-    spoken.current = null;
     voice.stop();
     if (window.history.length > 1) router.back();
     else router.push("/mission");
   }
 
-  async function sayProblem(found: Problem) {
-    const result = await voice.auto.speak(found.phrase, spokenIn);
-    // Stopped by a new tap or by leaving: do not go on talking.
-    if (result === "cancelled" || spoken.current !== found) return;
-    if (found.remainingAttempts !== undefined) await voice.auto.speakText(attemptsSentence(found.remainingAttempts));
-  }
-
   function showProblem(found: Problem) {
-    spoken.current = found;
     setProblem(found);
-    void sayProblem(found);
   }
 
   function chooseChannel(next: Channel) {
@@ -143,7 +119,6 @@ export default function ChallengerPage() {
 
   function typeDigit(digit: string, length: number, set: (update: (digits: string) => string) => void) {
     // Typing a different contact clears the problem, so a refused number can be replaced.
-    spoken.current = null;
     setProblem(null);
     set((digits) => (digits.length < length ? digits + digit : digits));
   }
@@ -153,7 +128,6 @@ export default function ChallengerPage() {
   async function askCode(from: Target) {
     if (busy) return;
     setBusy(true);
-    spoken.current = null;
     setProblem(null);
     voice.stop();
     const outcome = await requestCode(from);
@@ -175,7 +149,6 @@ export default function ChallengerPage() {
   async function validate() {
     if (busy || !target) return;
     setBusy(true);
-    spoken.current = null;
     setProblem(null);
     voice.stop();
     const outcome = await confirmCode(target, code);
@@ -264,8 +237,7 @@ export default function ChallengerPage() {
                 autoFocus
                 value={code}
                 onChange={(event) => {
-                  spoken.current = null;
-                  setProblem(null);
+                                setProblem(null);
                   setCode(digitsOf(event.target.value).slice(0, codeLength));
                 }}
                 onKeyDown={(event) => {
@@ -385,8 +357,7 @@ export default function ChallengerPage() {
                   autoFocus
                   value={formatPhone(phone)}
                   onChange={(event) => {
-                    spoken.current = null;
-                    setProblem(null);
+                                    setProblem(null);
                     const digits = phoneDigitsOf(event.target.value);
                     // Erasing a space only removes the digit before it, so the field never gets stuck.
                     const erasedSpace = digits === phone && event.target.value.length < formatPhone(phone).length;
@@ -434,7 +405,7 @@ export default function ChallengerPage() {
             <BigButton
               tone="primary"
               shape="main"
-              icon={<PhoneIcon />}
+              icon={channel === "phone" ? <PhoneIcon /> : <MailIcon />}
               label="Recevoir mon code"
               disabled={busy || !entryReady}
               onClick={askFromEntry}
