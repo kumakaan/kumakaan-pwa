@@ -91,18 +91,18 @@ async function sendRow(row: RecordingRow): Promise<RowResult> {
   }
   const status = result.response.status;
   if (status === 401) return "unauthorized";
+  // The API answers 422 with this code (a 409 is also accepted): the person already did this mission.
+  if ((status === 422 || status === 409) && errorCode(result.error) === "mission_deja_faite") {
+    await db.recording.update(row.id, {
+      uploadStatus: "refused",
+      attempts: row.attempts + 1,
+      audio: undefined,
+      missionAlreadyDone: true,
+    });
+    await db.prompt.delete(row.promptId);
+    return "refused";
+  }
   if (status === 409) {
-    if (errorCode(result.error) === "mission_deja_faite") {
-      // The person already did this mission (another voice, maybe on another phone): never retry, never offer it again.
-      await db.recording.update(row.id, {
-        uploadStatus: "refused",
-        attempts: row.attempts + 1,
-        audio: undefined,
-        missionAlreadyDone: true,
-      });
-      await db.prompt.delete(row.promptId);
-      return "refused";
-    }
     // The id belongs to another phone: send the same voice again under a new id (one step, so the mission is never free in between).
     await db.transaction("rw", db.recording, async () => {
       await db.recording.delete(row.id);
