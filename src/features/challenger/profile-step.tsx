@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import {
   BackIcon,
@@ -81,6 +81,15 @@ export function ProfileStep({ initial, onDone }: ProfileStepProps) {
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // Moving to another step unmounts the tapped button: bring the focus to the new title
+  // (not on the first step shown, where the name field takes it).
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    heading.current?.focus();
+  }, [step]);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,7 +166,9 @@ export function ProfileStep({ initial, onDone }: ProfileStepProps) {
           ))}
         </div>
       </div>
-      <h1 className="text-title font-bold">{titles[field]}</h1>
+      <h1 ref={heading} tabIndex={-1} className="text-title font-bold outline-none">
+        {titles[field]}
+      </h1>
 
       {field === "name" ? (
         <>
