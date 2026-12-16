@@ -13,11 +13,14 @@ const SNOOZE_MS = 10 * 60 * 60 * 1000;
  * app is not installed: no written guide, no voice. "Plus tard" hides it; it
  * comes back after SNOOZE_MS, or as soon as the person leaves the app and
  * returns (page hidden then visible again). Nothing is kept between visits, so
- * a new visit shows it again. It sits right above the tab bar on the phone.
+ * a new visit shows it again. On the phone it takes its own room right above the
+ * tab bar (the screen above shrinks, so it never hides the microphone); on the
+ * web it floats at the bottom left.
  */
 export function InstallPopup() {
   const canInstall = useCanInstall();
   const [snoozed, setSnoozed] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     if (!snoozed) return;
@@ -33,20 +36,24 @@ export function InstallPopup() {
   }, [snoozed]);
 
   async function install() {
+    // One browser window at a time: a second tap would reuse a consumed event.
+    if (asking) return;
+    setAsking(true);
     // Accepted: the install state hides the card for good. Dismissed in the
-    // browser window: same as "Plus tard".
-    const accepted = await promptInstall();
+    // browser window (or refused by the browser): same as "Plus tard".
+    const accepted = await promptInstall().catch(() => false);
+    setAsking(false);
     if (!accepted) setSnoozed(true);
   }
 
   if (!canInstall || snoozed) return null;
 
-  // Zero-height anchor between the screen and the tab bar: the card sits on the tab bar's top edge.
+  // Phone: a block between the screen and the tab bar, so the screen above shrinks instead of being covered.
   return (
-    <div className="relative z-20 h-none">
+    <div className="shrink-0 px-md pb-sm web:p-none">
       <aside
         aria-label="Installer Koumakaan"
-        className="absolute inset-x-md bottom-sm flex flex-col gap-sm rounded-card border border-border-strong bg-background p-md web:inset-x-auto web:bottom-md web:left-md web:w-full web:max-w-form"
+        className="flex flex-col gap-sm rounded-card border border-border-strong bg-background p-md web:fixed web:bottom-md web:left-md web:z-20 web:w-full web:max-w-form"
       >
         <p className="flex items-center gap-sm text-hint font-semibold">
           <span aria-hidden="true" className="shrink-0 text-primary">
@@ -58,6 +65,7 @@ export function InstallPopup() {
           <button
             type="button"
             onClick={() => void install()}
+            disabled={asking}
             className="flex min-h-touch flex-1 items-center justify-center rounded-action bg-primary px-md text-hint font-bold text-on-primary"
           >
             Installer
