@@ -53,7 +53,8 @@ export type ExchangeProblem =
   | { kind: "unavailable" }
   | { kind: "account-required" }
   /** Nothing reached the API, or a temporary failure: the same request can be sent again. */
-  | { kind: "retry"; offline: boolean };
+  /** `freshId`: the API refused this request id (409 conflict): the next try must use a new one. */
+  | { kind: "retry"; offline: boolean; freshId?: boolean };
 
 export type ExchangeOutcome = { ok: true; receipt: Receipt } | { ok: false; problem: ExchangeProblem };
 
@@ -83,6 +84,8 @@ export async function requestExchange(requestId: string, offerId: string): Promi
   if (status === 404 || (status === 409 && code === "offre_indisponible")) {
     return { ok: false, problem: { kind: "unavailable" } };
   }
+  // Another 409 (request id already taken): nothing was debited, a new id lets the next try go through.
+  if (status === 409) return { ok: false, problem: { kind: "retry", offline: false, freshId: true } };
   return { ok: false, problem: { kind: "retry", offline: false } };
 }
 

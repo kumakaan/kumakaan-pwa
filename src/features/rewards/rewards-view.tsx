@@ -156,7 +156,9 @@ export function RewardsView() {
     // The balance or the stock changed behind our back: show the truth again.
     if (outcome.problem.kind === "not-enough") reloadPoints();
     if (outcome.problem.kind === "unavailable") reloadOffers();
-    setStep({ ...current, problem: outcome.problem });
+    const problem = outcome.problem;
+    const requestId = problem.kind === "retry" && problem.freshId ? crypto.randomUUID() : current.requestId;
+    setStep({ ...current, requestId, problem });
   }
 
   if (step.name === "done") {
