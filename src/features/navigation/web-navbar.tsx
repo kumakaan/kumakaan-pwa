@@ -35,23 +35,21 @@ export function WebNavbar() {
         </Link>
         <ul className="flex flex-1 items-center gap-xs">
           {language &&
-            menuScreens
-              .filter((screen) => screen.href !== "/challenger")
-              .map((screen) => {
-                const active = screen.href === pathname;
-                return (
-                  <li key={screen.href}>
-                    <Link
-                      href={screen.href}
-                      aria-current={active ? "page" : undefined}
-                      className={`${linkClasses} ${active ? "bg-surface font-bold text-primary" : "text-muted"}`}
-                    >
-                      <span className="max-wide:hidden">{screen.icon}</span>
-                      {screen.label}
-                    </Link>
-                  </li>
-                );
-              })}
+            menuScreens.map((screen) => {
+              const active = screen.href === pathname;
+              return (
+                <li key={screen.href}>
+                  <Link
+                    href={screen.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`${linkClasses} ${active ? "bg-surface font-bold text-primary" : "text-muted"}`}
+                  >
+                    <span className="max-wide:hidden">{screen.icon}</span>
+                    {screen.label}
+                  </Link>
+                </li>
+              );
+            })}
         </ul>
         {language && (
           <Link
