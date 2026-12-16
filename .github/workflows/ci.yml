@@ -1,0 +1,58 @@
+# Ce fichier sert à lancer l'intégration continue (types, lint, image Docker) puis le déploiement sur Dokploy.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+
+  image:
+    runs-on: ubuntu-latest
+    needs: qualite
+    steps:
+      - uses: actions/checkout@v4
+      # Adresse factice : la vraie est donnée par Dokploy au moment de son propre build
+      - run: docker build --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.org -t kumakaan-pwa:ci .
+
+  deploy:
+    # Déploiement automatique : seulement sur un push dans main, après le succès de tous les contrôles
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [image]
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Déployer sur Dokploy
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
+        run: |
+          if [ -z "$DOKPLOY_URL" ] || [ -z "$DOKPLOY_API_KEY" ] || [ -z "$DOKPLOY_APPLICATION_ID" ]; then
+            echo "::error::Secrets DOKPLOY_URL, DOKPLOY_API_KEY et DOKPLOY_APPLICATION_ID requis (voir docs/deploiement-dokploy.md, section CI/CD)."
+            exit 1
+          fi
+          curl --fail-with-body -sS -X POST "${DOKPLOY_URL%/}/api/application.deploy" \
+            -H "x-api-key: $DOKPLOY_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d "{\"applicationId\":\"$DOKPLOY_APPLICATION_ID\"}"
+          echo "Déploiement demandé à Dokploy pour le commit $GITHUB_SHA."
