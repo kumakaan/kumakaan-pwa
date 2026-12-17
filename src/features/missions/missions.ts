@@ -55,6 +55,31 @@ async function fetchBlob(path: string): Promise<Blob> {
   return response.blob();
 }
 
+/** Missions already done on this phone: every kept voice, except those whose mission the API freed again. */
+async function doneMissionIds(): Promise<Set<string>> {
+  const rows = await db.recording.toArray();
+  return new Set(rows.filter((row) => !row.missionFreed).map((row) => row.promptId));
+}
+
+/**
+ * The API offers a mission again only when the person's voice for it was rejected or removed. A voice already
+ * sent for such a mission then stops blocking it on the phone. Voices not sent yet keep blocking it.
+ */
+async function freeMissionsOfferedAgain(offered: string[]): Promise<void> {
+  if (offered.length === 0) return;
+  const ids = new Set(offered);
+  await db.transaction("rw", db.recording, async () => {
+    const rows = await db.recording.filter((row) => ids.has(row.promptId)).toArray();
+    // Only when every voice of this mission on the phone was already sent (or refused as already done).
+    const blocking = new Set(
+      rows.filter((row) => row.uploadStatus !== "sent" && !row.missionAlreadyDone).map((row) => row.promptId),
+    );
+    for (const row of rows) {
+      if (!blocking.has(row.promptId) && !row.missionFreed) await db.recording.update(row.id, { missionFreed: true });
+    }
+  });
+}
+
 /** Downloads the next batch and keeps it in Dexie. Resolves quietly when the API cannot be reached. */
 async function downloadBatch(language: LanguageId): Promise<void> {
   try {
@@ -62,10 +87,8 @@ async function downloadBatch(language: LanguageId): Promise<void> {
       params: { query: { languageCode: language, limit: appConfig.missionBatchSize } },
     });
     if (!data) return;
-    const known = new Set([
-      ...(await db.prompt.toCollection().primaryKeys()),
-      ...(await db.recording.toArray()).map((recording) => recording.promptId),
-    ]);
+    await freeMissionsOfferedAgain(data.map((task) => task.id));
+    const known = new Set([...(await db.prompt.toCollection().primaryKeys()), ...(await doneMissionIds())]);
     for (const task of data.filter((item) => !known.has(item.id))) {
       await db.prompt.put({
         id: task.id,
@@ -120,7 +143,7 @@ export function missionFromTask(task: {
 
 /** Missions on the phone not recorded yet. Object urls created are added to `urls` so the caller can release them. */
 async function loadLocalMissions(language: LanguageId, urls: string[]): Promise<Mission[]> {
-  const recorded = new Set((await db.recording.toArray()).map((recording) => recording.promptId));
+  const recorded = await doneMissionIds();
   const rows = (await db.prompt.where("language").equals(language).toArray()).filter(
     (row) => !recorded.has(row.id),
   );
@@ -176,7 +199,7 @@ export function useMissions(language: Language | null | undefined): MissionsStat
     void (async () => {
       if (!missions) return;
       // Skip any mission recorded meanwhile (another tab, a late kept voice): a mission is offered once.
-      const recorded = new Set((await db.recording.toArray()).map((recording) => recording.promptId));
+      const recorded = await doneMissionIds();
       let following = index + 1;
       while (following < missions.length && recorded.has(missions[following].id)) following += 1;
       if (following < missions.length) setIndex(following);

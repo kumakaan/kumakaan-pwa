@@ -170,7 +170,9 @@ export default function MissionPage() {
     try {
       // A mission is done once: the check and the write are one step.
       await db.transaction("rw", db.recording, async () => {
-        if ((await db.recording.where("promptId").equals(mission.id).count()) > 0) return;
+        // A voice whose mission the API freed again (rejected or removed) does not count.
+        const done = await db.recording.where("promptId").equals(mission.id).filter((row) => !row.missionFreed).count();
+        if (done > 0) return;
         await db.recording.add({
           id: crypto.randomUUID(),
           promptId: mission.id,
