@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import {
   BackIcon,
@@ -86,6 +86,8 @@ export function ProfileStep({ initial, onDone, editing }: ProfileStepProps) {
   // Moving to another step unmounts the tapped button: bring the focus to the new title
   // (not on the first step shown, where the name field takes it).
   const heading = useRef<HTMLHeadingElement>(null);
+  // The title of the name step is also the label of the field: the word is written once.
+  const titleId = useId();
   const shownStep = useRef(step);
   useEffect(() => {
     if (shownStep.current === step) return;
@@ -128,7 +130,7 @@ export function ProfileStep({ initial, onDone, editing }: ProfileStepProps) {
     if (outcome.failure === "invalid") setStep(nameReady ? 1 : 0);
   }
 
-  const cardClasses = "flex flex-col gap-md rounded-card border border-border bg-background p-md";
+  const cardClasses = "flex flex-col gap-md bg-background web:rounded-card web:border web:border-border web:p-md";
 
   if (options === "loading") return null;
 
@@ -159,39 +161,40 @@ export function ProfileStep({ initial, onDone, editing }: ProfileStepProps) {
   return (
     <div className={cardClasses}>
       <div className="flex flex-col gap-xs">
-        <p className="text-hint font-semibold text-muted">
-          {editing ? "Modifier mes informations" : "Complétez votre compte"} : étape {step + 1} sur {fields.length}
-        </p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-md">
+          <p className="text-hint font-bold">{editing ? "Modifier mes informations" : "Complétez votre compte"}</p>
+          <p className="text-hint text-muted">
+            Étape {step + 1} sur {fields.length}
+          </p>
+        </div>
         <div role="presentation" className="grid grid-cols-4 gap-xs">
           {fields.map((name, index) => (
-            <span key={name} className={`h-xs rounded-pill ${index <= step ? "bg-accent" : "bg-surface"}`} />
+            <span key={name} className={`h-xs rounded-pill ${index <= step ? "bg-accent" : "bg-border-strong"}`} />
           ))}
         </div>
       </div>
-      <h1 ref={heading} tabIndex={-1} className="text-title font-bold outline-none">
+      <h1 id={titleId} ref={heading} tabIndex={-1} className="text-title font-bold outline-none">
         {titles[field]}
       </h1>
 
       {field === "name" ? (
         <>
-          <label className="flex flex-col gap-xs">
-            <span className="text-hint font-bold">Votre nom</span>
-            <input
-              type="text"
-              autoComplete="name"
-              maxLength={nameMaxLength}
-              autoFocus
-              value={draft.name}
-              onChange={(event) => {
-                setProblem(null);
-                setDraft((current) => ({ ...current, name: event.target.value }));
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && nameReady) setStep(1);
-              }}
-              className="min-h-key rounded-control border-2 border-border-strong bg-background px-md text-label text-text"
-            />
-          </label>
+          <input
+            type="text"
+            aria-labelledby={titleId}
+            autoComplete="name"
+            maxLength={nameMaxLength}
+            autoFocus
+            value={draft.name}
+            onChange={(event) => {
+              setProblem(null);
+              setDraft((current) => ({ ...current, name: event.target.value }));
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && nameReady) setStep(1);
+            }}
+            className="min-h-key rounded-control border-2 border-border-strong bg-background px-md text-label text-text"
+          />
           <BigButton
             tone="primary"
             shape="main"
@@ -214,13 +217,17 @@ export function ProfileStep({ initial, onDone, editing }: ProfileStepProps) {
                     aria-pressed={selected}
                     disabled={saving}
                     onClick={() => choose(choice.code)}
-                    className={`flex min-h-main w-full items-center gap-sm rounded-action border-2 px-md text-left text-label font-bold text-text disabled:opacity-60 ${
-                      selected ? "border-primary bg-surface" : "border-border-strong bg-background"
+                    className={`flex min-h-main w-full items-center gap-sm rounded-card border-2 px-md text-left text-label font-bold text-text disabled:opacity-60 ${
+                      selected ? "border-primary bg-primary-soft" : "border-border-strong bg-background"
                     }`}
                   >
                     {iconOf(field, choice.code)}
                     <span className="flex-1">{choice.label}</span>
-                    {selected && <CheckIcon />}
+                    {selected && (
+                      <span className="text-primary">
+                        <CheckIcon />
+                      </span>
+                    )}
                   </button>
                 </li>
               );

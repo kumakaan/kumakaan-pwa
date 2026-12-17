@@ -54,7 +54,7 @@ function PendingNote() {
   const { points } = usePoints();
   if (!points || points.pendingPoints === 0) return null;
   return (
-    <p className="rounded-control bg-surface p-md text-hint">
+    <p className="rounded-control bg-accent-soft p-md text-hint">
       Vous avez déjà {points.pendingPoints} {points.pendingPoints > 1 ? "points" : "point"} en
       attente. Créez votre compte pour les garder.
     </p>
@@ -200,7 +200,7 @@ export default function ChallengerPage() {
   );
   const textButtonClasses =
     "flex min-h-touch items-center justify-center rounded-pill px-md text-hint font-semibold";
-  const cardClasses = "flex flex-col gap-md rounded-card border border-border bg-background p-md";
+  const cardClasses = "flex flex-col gap-md bg-background web:rounded-card web:border web:border-border web:p-md";
   /** Title of a card; on the web the back button sits in front of it instead of floating above the card. */
   const cardTitle = (title: string) => (
     <div className="flex items-center gap-sm">
@@ -310,7 +310,7 @@ export default function ChallengerPage() {
                 type="button"
                 disabled={busy || !target}
                 onClick={() => target && void askCode(target)}
-                className={textButtonClasses}
+                className={`${textButtonClasses} text-primary`}
               >
                 Renvoyer le code
               </button>
@@ -332,8 +332,8 @@ export default function ChallengerPage() {
   }
 
   const tabClasses = (active: boolean) =>
-    `flex min-h-touch min-w-0 flex-1 flex-col items-center justify-center gap-xs rounded-control px-sm text-center text-hint font-semibold web:flex-row web:gap-sm ${
-      active ? "bg-primary text-on-primary" : "text-text"
+    `flex min-h-touch min-w-0 flex-1 flex-col items-center justify-center gap-xs rounded-control border-2 px-sm text-center text-hint font-semibold text-text web:flex-row web:gap-sm ${
+      active ? "border-primary bg-primary-soft" : "border-border-strong bg-background"
     }`;
 
   return (
@@ -342,7 +342,7 @@ export default function ChallengerPage() {
       <main className="flex flex-1 flex-col justify-center">
         <div className={cardClasses}>
           {cardTitle("Se connecter")}
-          <div role="group" aria-label="Comment recevoir le code" className="flex gap-xs rounded-control bg-surface p-xs">
+          <div role="group" aria-label="Comment recevoir le code" className="flex gap-sm">
             <button
               type="button"
               aria-pressed={channel === "phone"}
