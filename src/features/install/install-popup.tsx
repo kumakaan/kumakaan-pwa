@@ -53,7 +53,7 @@ export function InstallPopup() {
     <div className="shrink-0 px-md pb-sm web:p-none">
       <aside
         aria-label="Installer Koumakaan"
-        className="flex flex-col gap-sm rounded-card border border-border bg-background p-md shadow-sm web:fixed web:bottom-md web:left-md web:z-20 web:w-full web:max-w-form"
+        className="flex flex-col gap-sm rounded-card border border-border bg-background p-md web:fixed web:shadow-sm web:bottom-md web:left-md web:z-20 web:w-full web:max-w-form"
       >
         <p className="flex items-center gap-sm text-hint font-semibold">
           <span aria-hidden="true" className="shrink-0 text-primary">
