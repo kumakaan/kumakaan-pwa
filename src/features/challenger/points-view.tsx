@@ -103,7 +103,7 @@ export function PointsView({ language, justJoined, name }: PointsViewProps) {
     };
     // Said again only when the numbers change, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [known, pointsKey, language]);
+  }, [known, pointsKey, language.id]);
 
   if (!points) {
     // Nothing known yet: wait for the answer, or guide when there is no connection.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { languageColorAt, type LanguageColor } from "@/config/languages";
 import { guideUrl, voicePhrases } from "@/config/voice";
 import { BigButton } from "@/components/ui/big-button";
@@ -43,6 +43,14 @@ export default function Home() {
   const lit = languages.length > 0 ? languages[litIndex % languages.length] : null;
   const spots = ringSpots(languages.length);
   const litSpot = lit ? spots[litIndex % languages.length] : null;
+
+  // Next.js keeps the state of a page that was left: the names must be said again on the next visit.
+  useLayoutEffect(
+    () => () => {
+      chosen.current = false;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (languages.length === 0) return;

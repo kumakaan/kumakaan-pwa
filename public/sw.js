@@ -14,20 +14,28 @@
  * Change CACHE_VERSION to drop every older cache on the next visit.
  */
 
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 const APP_CACHE = `app-${CACHE_VERSION}`;
 const AUDIO_CACHE = `audio-${CACHE_VERSION}`;
 
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/brand/koumakaan-logo-trim.png"];
+const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(APP_CACHE)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL).then(() => precacheHomeAssets(cache)))
       .then(() => self.skipWaiting()),
   );
 });
+
+// The logo, scripts and styles of the home page have hashed addresses, so they are read in the page itself.
+// The page has just loaded them: they come from the browser cache. A missing file is skipped.
+async function precacheHomeAssets(cache) {
+  const home = await cache.match("/");
+  const urls = new Set((await home.text()).match(/\/_next\/static\/[\w./~-]+/g));
+  await Promise.allSettled([...urls].map((url) => cache.add(url)));
+}
 
 self.addEventListener("activate", (event) => {
   const current = [APP_CACHE, AUDIO_CACHE];

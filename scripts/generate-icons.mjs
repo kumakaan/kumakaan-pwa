@@ -1,8 +1,8 @@
 /*
  * Builds every image derived from the official logo (public/brand/koumakaan-logo.png,
  * 1024 px on a white background):
- *   public/brand/koumakaan-logo-trim.png  logo without its empty margins (home screen)
- *   public/brand/koumakaan-wordmark.png   the word "Koumakaan" alone (headers)
+ *   src/components/ui/brand/koumakaan-logo.webp      logo without its empty margins (home screen)
+ *   src/components/ui/brand/koumakaan-wordmark.webp  the word "Koumakaan" alone (headers)
  *   public/icons/icon-192.png, icon-512.png, icon-maskable-512.png,
  *   public/icons/apple-touch-icon.png, favicon-32.png and public/favicon.ico
  * The app icon is the microphone of the logo on white. Run with `npm run icons`.
@@ -11,7 +11,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
 const logoUrl = new URL("../public/brand/koumakaan-logo.png", import.meta.url);
-const brandDir = new URL("../public/brand/", import.meta.url);
+const brandDir = new URL("../src/components/ui/brand/", import.meta.url);
 const iconsDir = new URL("../public/icons/", import.meta.url);
 const publicDir = new URL("../public/", import.meta.url);
 const white = { r: 255, g: 255, b: 255, alpha: 1 };
@@ -24,6 +24,10 @@ const regions = {
 };
 
 const crop = (area) => sharp(logoUrl.pathname.replace(/^\/([A-Za-z]:)/, "$1")).extract(area);
+
+/** An area of the logo for the screens. width is twice its largest size on screen (--kk-size-logo, --kk-size-wordmark). */
+const brandImage = (area, width) =>
+  crop(area).resize({ width }).webp({ quality: 90, smartSubsample: true, effort: 6 }).toBuffer();
 
 /** The microphone of the logo, centered on a white square. markShare is the share of the height it fills. */
 async function squareIcon(size, markShare, radius = 0) {
@@ -61,8 +65,9 @@ function ico(images) {
 }
 
 await mkdir(iconsDir, { recursive: true });
-await writeFile(new URL("koumakaan-logo-trim.png", brandDir), await crop(regions.full).png().toBuffer());
-await writeFile(new URL("koumakaan-wordmark.png", brandDir), await crop(regions.wordmark).png().toBuffer());
+await mkdir(brandDir, { recursive: true });
+await writeFile(new URL("koumakaan-logo.webp", brandDir), await brandImage(regions.full, 576));
+await writeFile(new URL("koumakaan-wordmark.webp", brandDir), await brandImage(regions.wordmark, 288));
 await writeFile(new URL("icon-192.png", iconsDir), await squareIcon(192, 0.62, 36));
 await writeFile(new URL("icon-512.png", iconsDir), await squareIcon(512, 0.62, 96));
 // Full square for the phone to cut: the K stays inside the safe circle of 40% of the width.

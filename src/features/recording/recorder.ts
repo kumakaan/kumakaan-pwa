@@ -66,6 +66,9 @@ export async function requestMicrophoneAccess(beforeAsking?: () => Promise<void>
  * Opens the microphone once and records. `beforeAsking` runs just before the
  * browser prompt, only when there is one. Once `signal` is aborted (screen
  * left) nothing is recorded, the microphone is closed and the answer is null.
+ * Aborted during the recording: the microphone is closed at once and the
+ * recording is dropped, `onFinished` is not called. A recording already stopped
+ * is still given.
  */
 export async function startRecording(
   onFinished: (take: Take) => void,
@@ -105,6 +108,13 @@ export async function startRecording(
       durationMs: Date.now() - startedAt,
     });
   };
+  signal?.addEventListener("abort", () => {
+    if (recorder.state === "inactive") return;
+    clearTimeout(limitTimer);
+    recorder.onstop = null;
+    recorder.stop();
+    closeMicrophone(stream);
+  });
   recorder.start();
   return { stop };
 }

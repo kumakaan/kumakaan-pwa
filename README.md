@@ -38,7 +38,7 @@ Une variable manquante arrête l'app au chargement avec un message qui la nomme 
 ```
 src/
   app/            routes, manifest, enregistrement du service worker
-  components/ui/  composants d'affichage partagés (créés au premier besoin réel)
+  components/ui/  composants d'affichage partagés (créés au premier besoin réel) ; brand/ : images du logo générées par scripts/generate-icons.mjs
   features/       un dossier par fonctionnalité (créé avec la fonctionnalité)
   config/         langues, phrases dites, contraintes d'enregistrement, constantes, variables
   theme/          couleurs et tailles, voir src/theme/README.md
@@ -47,7 +47,7 @@ src/
 public/
   sw.js           service worker
   icons/          icônes générées par scripts/generate-icons.mjs
-  brand/          logo officiel et ses recadrages
+  brand/          logo officiel (source)
   audio/          phrases d'interface, voir public/audio/README.md
 scripts/          scripts de développement
 ```

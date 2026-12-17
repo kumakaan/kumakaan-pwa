@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import { CheckIcon, LanguageIcon, MicIcon, RetryIcon, StopIcon } from "@/components/ui/icons";
+import { CheckIcon, LanguageIcon, LargeIcon, MicIcon, RetryIcon, StopIcon } from "@/components/ui/icons";
 import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { useTypedInput } from "@/features/challenger/use-typed-input";
@@ -21,7 +21,8 @@ import { useScreenVoice } from "@/features/voice/use-screen-voice";
 type Phase =
   | { name: "ready" }
   | { name: "recording" }
-  | { name: "review"; take: Take }
+  /** The take only counts for the mission it answers. */
+  | { name: "review"; take: Take; missionId: string }
   | { name: "error"; message: string };
 
 const micMessages = {
@@ -38,10 +39,13 @@ export default function MissionPage() {
   const typed = useTypedInput();
   const lastRecording = useLastRecording();
   const keptToday = useRecordingsToday();
-  const [phase, setPhase] = useState<Phase>({ name: "ready" });
+  const [lastPhase, setPhase] = useState<Phase>({ name: "ready" });
+  // A take waiting for "Garder" or "Refaire" is not shown on another mission (language changed meanwhile).
+  const phase: Phase =
+    lastPhase.name === "review" && lastPhase.missionId !== mission?.id ? { name: "ready" } : lastPhase;
   // True while the browser is asked for the microphone: the explanation is shown meanwhile.
   const [asking, setAsking] = useState(false);
-  // Set from the tap on "Parler" until the microphone is open or refused: a second tap must not record twice.
+  // Set from the tap on "Parler" until the recording ends or the microphone is refused: a second tap must not record twice.
   const request = useRef<AbortController | null>(null);
   const recorder = useRef<{ stop: () => void } | null>(null);
   const take = phase.name === "review" ? phase.take : null;
@@ -55,26 +59,37 @@ export default function MissionPage() {
     if (language === null) router.replace("/langue");
   }, [language, router]);
 
-  // Screen left while the microphone is asked for: no recording may start (the state outlives the screen, so reset it).
+  // Screen left while the microphone is asked for or open: it is closed and that recording is dropped (the state
+  // outlives the screen, so reset it). A take waiting for "Garder" or "Refaire" stays.
   useLayoutEffect(
     () => () => {
       request.current?.abort();
       request.current = null;
       setAsking(false);
+      setPhase((left) => (left.name === "recording" ? { name: "ready" } : left));
     },
     [],
   );
 
-  // Say the instruction when a mission appears.
+  // The sounds below are keyed on the language id: a fresh list from the api (back online) replaces the language
+  // object but must not say them again. Read right before each sound: null while the microphone is asked for or
+  // records, so no guide or instruction ever ends up in a voice.
+  const languageId = language?.id;
+  const languageToSpeak = useEffectEvent(() => (request.current ? null : (language ?? null)));
+
+  // Say the instruction when a mission appears, unless it comes back with a take to listen to.
+  const hasTake = useEffectEvent(() => take !== null);
   useEffect(() => {
     let cancelled = false;
-    if (language && mission) {
+    if (languageId && mission && !hasTake()) {
       void (async () => {
+        if (!languageToSpeak()) return;
         // Stopped (microphone tapped, mission kept, screen left): the instruction must not follow.
         if ((await sayMission(mission, voice.auto)) === "cancelled" || cancelled) return;
         // Then the instruction "press the microphone and speak", only when its guide exists.
-        if (voice.isAlive() && guideUrl("mission-instruction", language)) {
-          await voice.auto.speak("mission-instruction", language);
+        const spoken = languageToSpeak();
+        if (voice.isAlive() && spoken && guideUrl("mission-instruction", spoken)) {
+          await voice.auto.speak("mission-instruction", spoken);
         }
       })();
     }
@@ -82,31 +97,34 @@ export default function MissionPage() {
       cancelled = true;
       voice.stop();
     };
-  }, [language, mission, voice]);
+  }, [languageId, mission, voice]);
 
   useEffect(() => {
-    if (status !== "empty") return;
+    if (status !== "empty" || !languageId) return;
     // The guide of the language, when it has one.
-    if (language) void voice.auto.speak("no-mission", language);
-  }, [status, voice, language]);
+    const spoken = languageToSpeak();
+    if (spoken) void voice.auto.speak("no-mission", spoken);
+  }, [status, voice, languageId]);
 
   // Play the recording back, then ask to keep or retry (SIM-07).
   useEffect(() => {
-    if (!take || !language) return;
+    if (!take || !languageId) return;
     const url = URL.createObjectURL(take.blob);
     let cancelled = false;
     void (async () => {
-      if ((await voice.auto.speak("listen-to-your-voice", language)) === "cancelled" || cancelled) return;
+      let spoken = languageToSpeak();
+      if (!spoken || (await voice.auto.speak("listen-to-your-voice", spoken)) === "cancelled" || cancelled) return;
       // The person's own voice: heard back even without guidance.
       if ((await voice.manual.playAudioUrl(url)) === "cancelled" || cancelled) return;
-      await voice.auto.speak("keep-or-retry", language);
+      spoken = languageToSpeak();
+      if (spoken) await voice.auto.speak("keep-or-retry", spoken);
     })();
     return () => {
       cancelled = true;
       voice.stop();
       URL.revokeObjectURL(url);
     };
-  }, [take, language, voice]);
+  }, [take, languageId, voice]);
 
   // Computer keyboard: Space or Enter starts and stops the recording (not while a button has the focus).
   const toggleWithKey = useEffectEvent((event: KeyboardEvent) => {
@@ -126,7 +144,26 @@ export default function MissionPage() {
     return () => window.removeEventListener("keydown", listener);
   }, [typed]);
 
-  if (!language || status === "loading") return null;
+  // No language: being sent to the language choice.
+  if (language === null) return null;
+
+  if (!language || status === "loading") {
+    return (
+      <PageShell>
+        <AppHeader />
+        <main className="flex flex-1 flex-col items-center justify-center gap-md web:my-auto web:flex-none">
+          <span className="text-primary motion-safe:animate-pulse-ring">
+            <LargeIcon>
+              <MicIcon />
+            </LargeIcon>
+          </span>
+          <p role="status" className="text-center text-hint text-muted">
+            Chargement des missions…
+          </p>
+        </main>
+      </PageShell>
+    );
+  }
 
   if (!mission) {
     return (
@@ -157,12 +194,16 @@ export default function MissionPage() {
   }
 
   async function startMicrophone() {
-    if (!language || request.current) return;
+    if (!language || !mission || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     voice.stop();
+    const finish = (finished: Take) => {
+      if (request.current === controller) request.current = null;
+      setPhase({ name: "review", take: finished, missionId: mission.id });
+    };
     try {
-      const started = await startRecording((finished) => setPhase({ name: "review", take: finished }), {
+      const started = await startRecording(finish, {
         signal: controller.signal,
         // The explanation is shown (and said when it has audio) only when the browser is going to ask.
         beforeAsking: async () => {
@@ -177,14 +218,12 @@ export default function MissionPage() {
       setPhase({ name: "recording" });
     } catch (error) {
       if (controller.signal.aborted) return;
+      request.current = null;
       const reason = error instanceof MicrophoneError ? error.reason : "unavailable";
       setPhase({ name: "error", message: micMessages[reason] });
     } finally {
       // Aborted: the screen was left and already reset, a newer request may be running.
-      if (!controller.signal.aborted) {
-        request.current = null;
-        setAsking(false);
-      }
+      if (!controller.signal.aborted) setAsking(false);
     }
   }
 
