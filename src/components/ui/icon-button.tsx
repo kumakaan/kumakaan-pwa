@@ -8,14 +8,14 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"
   danger?: boolean;
 };
 
-/** Square button with an icon only; the keyboard focus ring comes from the global rule. */
+/** Round button with an icon only; the keyboard focus ring comes from the global rule. */
 export function IconButton({ icon, label, danger = false, ...props }: IconButtonProps) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
-      className={`flex size-touch shrink-0 items-center justify-center rounded-control border-2 border-border-strong bg-background disabled:opacity-60 ${
+      className={`flex size-touch shrink-0 items-center justify-center rounded-full border-2 border-border-strong bg-background disabled:opacity-60 ${
         danger ? "text-error-text" : "text-text"
       }`}
       {...props}

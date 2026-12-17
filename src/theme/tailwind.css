@@ -25,6 +25,7 @@
   --color-success-text: var(--kk-success-text);
   --color-primary: var(--kk-primary);
   --color-on-primary: var(--kk-on-primary);
+  --color-primary-soft: var(--kk-primary-soft);
   --color-active: var(--kk-active);
   --color-success: var(--kk-success);
   --color-on-success: var(--kk-on-success);
@@ -56,6 +57,7 @@
   --spacing-mic: var(--kk-size-mic);
   --spacing-language: var(--kk-size-language);
   --spacing-pad: var(--kk-size-pad);
+  --spacing-language-disc: var(--kk-size-language-disc);
   --spacing-hub: var(--kk-size-hub);
   --spacing-ring: var(--kk-size-ring);
   --spacing-icon: var(--kk-size-icon);
@@ -88,8 +90,10 @@
   --radius-card: var(--kk-radius-card);
   --radius-pill: var(--kk-radius-pill);
 
-  /* No shadows: only shadow-none exists. */
+  /* Three shadows: none, sm (floating elements), md (main filled button). */
   --shadow-none: var(--kk-shadow-none);
+  --shadow-sm: var(--kk-shadow-sm);
+  --shadow-md: var(--kk-shadow-md);
 
   /* Poppins: 700 titles, 600 buttons, 400 text. */
   --font-sans: var(--font-brand);
