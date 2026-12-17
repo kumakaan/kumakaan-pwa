@@ -60,6 +60,7 @@
   --spacing-language-disc: var(--kk-size-language-disc);
   --spacing-hub: var(--kk-size-hub);
   --spacing-ring: var(--kk-size-ring);
+  --spacing-ring-height: var(--kk-size-ring-height);
   --spacing-icon: var(--kk-size-icon);
   --spacing-icon-lg: var(--kk-size-icon-lg);
   --spacing-content: var(--kk-size-content);
