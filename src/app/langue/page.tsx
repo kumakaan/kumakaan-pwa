@@ -30,21 +30,31 @@ const languageClasses: Record<LanguageColor, string> = {
   leaf: "bg-lang-leaf text-on-lang-leaf",
 };
 
-/** How long each button stays lit while it says its name. */
+/** A button stays lit at least this long, and until the end of what it says. */
 const litDurationMs = 2_000;
+/** Silence between the end of a voice and the next button. */
+const litPauseMs = 500;
+/** The guides of a language not received after this long: its name is said instead. */
+const guidesWaitMs = 4_000;
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Home screen (SIM-01): buttons light up in turn and say their name, a tap picks the language. */
 export default function Home() {
   const router = useRouter();
   const voice = useScreenVoice();
   const { list: languages, settled, reached } = useLanguages();
-  const [litIndex, setLitIndex] = useState(0);
+  // Kept by id: a list that arrives late, in another order, must not move the light during a voice.
+  const [litId, setLitId] = useState<string | null>(null);
   // The touched language stays lit, with a check, while the next screen opens.
   const [chosenIndex, setChosenIndex] = useState<number | null>(null);
   const languageGone = useLanguageGone();
   const stored = useStoredLanguage();
   const chosen = useRef(false);
-  const lit = languages.length > 0 ? languages[litIndex % languages.length] : null;
+  const litIndex = Math.max(0, languages.findIndex((language) => language.id === litId));
+  const lit = languages.length > 0 ? languages[litIndex] : null;
+  // First list, or the lit language is no longer offered: the first one is lit.
+  if (lit && lit.id !== litId) setLitId(lit.id);
   const spots = ringSpots(languages.length);
   const shownIndex = chosenIndex ?? litIndex;
   const litSpot = lit ? spots[shownIndex % languages.length] : null;
@@ -58,32 +68,42 @@ export default function Home() {
     [],
   );
 
-  useEffect(() => {
-    if (languages.length === 0) return;
-    const timer = setInterval(() => {
-      setLitIndex((index) => (index + 1) % languages.length);
-    }, litDurationMs);
-    return () => clearInterval(timer);
-  }, [languages.length]);
-
-  // Keyed on the id: a fresh list from the api replaces the objects but must not repeat the name.
   // The lit language invites to choose it with its "choisir_langue" guide (said in that language);
-  // without the guide, or if it fails, its name audio is said as before.
-  const litIdRef = useRef<string | undefined>(undefined);
-  const sayLitName = useEffectEvent(async () => {
+  // without the guide, or if it fails, its name audio is said as before. Resolves once it is silent again.
+  const sayLitName = useEffectEvent(async (isLeft: () => boolean) => {
     if (!lit || chosen.current) return;
     const target = lit;
-    await ensureLanguageGuides(target.id);
-    if (chosen.current || litIdRef.current !== target.id) return;
+    // Nothing is said to a signed-in person: no guide to wait for.
+    if ((await readStoredMode().catch(() => "simple")) === "challenger") return;
+    await Promise.race([ensureLanguageGuides(target.id), wait(guidesWaitMs)]);
+    if (chosen.current || isLeft()) return;
     const guide = guideUrl("language-invite", target);
-    if (guide && (await voice.auto.playAudioUrl(guide)) !== "failed") return;
-    if (chosen.current || litIdRef.current !== target.id) return;
-    await voice.auto.speak("language-name", target);
+    // A sound that never starts or gets stuck must not stop the tour.
+    if (guide && (await voice.auto.playAudioUrl(guide, { endWhenStuck: true })) !== "failed") return;
+    if (chosen.current || isLeft() || !target.nameAudioUrl) return;
+    await voice.auto.playAudioUrl(target.nameAudioUrl, { endWhenStuck: true });
   });
-  const litId = lit?.id;
+  const lightNext = useEffectEvent(() => {
+    if (lit) setLitId(languages[(litIndex + 1) % languages.length].id);
+  });
+  // The tour: the next language is lit once the voice of this one is over. Keyed on the id: a fresh list
+  // from the api replaces the objects but must not cut the voice nor repeat it.
   useEffect(() => {
-    litIdRef.current = litId;
-  }, [litId]);
+    if (!litId) return;
+    let left = false;
+    void (async () => {
+      await Promise.all([wait(litDurationMs), sayLitName(() => left).then(() => wait(litPauseMs))]);
+      while (!left) {
+        lightNext();
+        // Still here with a single language: look again, the list may grow.
+        await wait(litDurationMs);
+      }
+    })();
+    return () => {
+      left = true;
+      voice.stop();
+    };
+  }, [litId, voice]);
   // The other languages get their guides ready while the first one speaks
   // (not for a signed-in person: automatic voices are silent for them).
   const languageIds = languages.map((language) => language.id).join(",");
@@ -97,9 +117,6 @@ export default function Home() {
       cancelled = true;
     };
   }, [languageIds]);
-  useEffect(() => {
-    void sayLitName();
-  }, [litId]);
 
   // No list on the phone and no way to get one: show what to do instead of showing nothing.
   // The API may also answer with no language at all: that is not a lost connection.
