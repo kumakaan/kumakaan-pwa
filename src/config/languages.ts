@@ -41,12 +41,3 @@ const audioFolders: Readonly<Record<LanguageId, string>> = {
 export function audioFolderOf(id: LanguageId): string | undefined {
   return audioFolders[id];
 }
-
-/** Names in a sentence, as given by the API: "Pular, soussou, malinké, kpelé". */
-export function joinLanguageLabels(languages: readonly Language[]): string {
-  return languages
-    .map((language, position) =>
-      position === 0 ? language.label : language.label.charAt(0).toLocaleLowerCase("fr") + language.label.slice(1),
-    )
-    .join(", ");
-}

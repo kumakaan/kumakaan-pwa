@@ -14,8 +14,6 @@ type AppHeaderProps = {
   title?: string;
   /** Hides the points on the right (the personal space already shows them). */
   hidePoints?: boolean;
-  /** Hides the logo on the left (the start screen already shows it large). */
-  hideBrand?: boolean;
   /** Hides the whole header on the web: the screen then carries its own back button (BackButton). */
   hideOnWeb?: boolean;
 };
@@ -42,16 +40,16 @@ export function BackButton({ back }: { back: { href: string } | { onClick: () =>
  * On the web the navbar carries the logo and the points: only the back button
  * and the title stay.
  */
-export function AppHeader({ back, title, hidePoints, hideBrand, hideOnWeb }: AppHeaderProps) {
+export function AppHeader({ back, title, hidePoints, hideOnWeb }: AppHeaderProps) {
   const { mode } = useChallengerProfile();
   return (
     <header
       className={`relative flex min-h-touch w-full items-center justify-between gap-sm ${back || title ? "" : "web:hidden"} ${hideOnWeb ? "web:hidden" : ""}`}
     >
-      <div className={`flex items-center gap-sm ${back || title || hideBrand ? "min-w-0" : "shrink-0"}`}>
+      <div className={`flex items-center gap-sm ${back || title ? "min-w-0" : "shrink-0"}`}>
         {back ? (
           <BackButton back={back} />
-        ) : title || hideBrand ? null : (
+        ) : title ? null : (
           <span className="web:hidden">
             <BrandLogo variant="wordmark" />
           </span>
