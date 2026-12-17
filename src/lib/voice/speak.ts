@@ -1,7 +1,7 @@
 /**
  * The only way screens talk to the person. Plays the audio file of a phrase
- * for the language when it exists, otherwise reads the short French text with
- * the browser voice.
+ * for the language when it exists; when it does not, nothing is said (no
+ * synthetic voice, no request).
  *
  * One sound at a time in the whole app: starting a new sound ends the previous
  * one (its promise finishes, the chain that waited for it may go on). Stopping
@@ -11,12 +11,12 @@
  * not cancelled in the meantime, so no voice starts late.
  */
 import type { Language } from "@/config/languages";
-import { voicePhrases, voiceUrl, type VoiceKey } from "@/config/voice";
+import { voiceUrl, type VoiceKey } from "@/config/voice";
 
 /**
- * How a sound ended. done: played to the end, or replaced by a newer sound.
- * failed: the audio file cannot play. cancelled: stopped on purpose, so the
- * chain that waited for it must stop too.
+ * How a sound ended. done: played to the end, replaced by a newer sound, or
+ * there was nothing to play. failed: the audio file cannot play. cancelled:
+ * stopped on purpose, so the chain that waited for it must stop too.
  */
 export type VoiceResult = "done" | "failed" | "cancelled";
 
@@ -47,7 +47,6 @@ export function isAutoVoiceSuspended(): boolean {
 
 type Playing = { scope?: VoiceScope; end: (result: VoiceResult) => void };
 let current: Playing | null = null;
-let keptUtterance: SpeechSynthesisUtterance | null = null;
 
 /** What a call remembers when it begins, to know later whether it was cancelled. */
 export type VoiceMark = { epoch: number; scope?: VoiceScope; scopeEpoch: number };
@@ -63,16 +62,11 @@ export function isVoiceLive(mark: VoiceMark): boolean {
   return typeof document === "undefined" || document.visibilityState !== "hidden";
 }
 
-function cancelBrowserVoice(): void {
-  if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
-}
-
 /** A newer sound takes over: the previous one ends and its chain may go on. */
 function replaceCurrent(): void {
   const playing = current;
   current = null;
   playing?.end("done");
-  cancelBrowserVoice();
 }
 
 /** Stops every sound of the app, and cancels the calls still waiting to start one. */
@@ -81,7 +75,6 @@ export function stopSpeaking(): void {
   const playing = current;
   current = null;
   playing?.end("cancelled");
-  cancelBrowserVoice();
 }
 
 /** The screen is shown again (strict mode mounts twice): its sounds are allowed. */
@@ -102,7 +95,6 @@ export function stopScope(scope: VoiceScope): void {
   const playing = current;
   current = null;
   playing.end("cancelled");
-  cancelBrowserVoice();
 }
 
 /**
@@ -110,11 +102,6 @@ export function stopScope(scope: VoiceScope): void {
  * synchronously from the tap handler, then every screen can speak.
  */
 export function unlockSound(): void {
-  if (typeof speechSynthesis !== "undefined") {
-    const silent = new SpeechSynthesisUtterance(" ");
-    silent.volume = 0;
-    speechSynthesis.speak(silent);
-  }
   // Shortest silent WAV file.
   const audio = new Audio(
     "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=",
@@ -152,62 +139,23 @@ function playMarked(url: string, mark: VoiceMark): Promise<VoiceResult> {
   });
 }
 
-function speakTextMarked(text: string, mark: VoiceMark): Promise<VoiceResult> {
-  if (!isVoiceLive(mark)) return Promise.resolve("cancelled");
-  if (typeof speechSynthesis === "undefined") return Promise.resolve("done");
-  replaceCurrent();
-  return new Promise((resolve) => {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "fr-FR";
-    // Kept at module level: some browsers drop the end event of an utterance nothing references.
-    keptUtterance = utterance;
-    let settled = false;
-    const playing: Playing = {
-      scope: mark.scope,
-      end: (result) => {
-        if (settled) return;
-        settled = true;
-        if (keptUtterance === utterance) keptUtterance = null;
-        if (current === playing) current = null;
-        resolve(result);
-      },
-    };
-    current = playing;
-    utterance.onend = () => playing.end("done");
-    utterance.onerror = () => playing.end("done");
-    speechSynthesis.speak(utterance);
-  });
-}
-
 /** Plays an audio url. Answers "failed" when it cannot play. */
 export function playAudioUrl(url: string, scope?: VoiceScope): Promise<VoiceResult> {
   return playMarked(url, markVoice(scope));
 }
 
-/** Reads a French text with the browser voice. */
-export function speakText(text: string, scope?: VoiceScope): Promise<VoiceResult> {
-  return speakTextMarked(text, markVoice(scope));
-}
-
 /**
- * Says a phrase of the catalogue in the language. `fallbackText` replaces
- * the catalogue text when the audio file is missing. The browser voice only
- * takes over when nothing was cancelled or replaced while the audio failed.
+ * Says a phrase of the catalogue in the language. Without an audio file the
+ * call ends at once, silently, with "done" so the chain waiting on it goes on.
+ * An audio that cannot play ends in silence too ("failed").
  */
 export async function speak(
   key: VoiceKey,
   language: Language,
-  fallbackText: string = voicePhrases[key],
   scope?: VoiceScope,
 ): Promise<VoiceResult> {
   const mark = markVoice(scope);
   const url = voiceUrl(key, language);
-  if (url) {
-    const result = await playMarked(url, mark);
-    if (result !== "failed") return result;
-    // A newer sound took over while the audio was failing: leave it alone.
-    if (current !== null) return "done";
-    if (!isVoiceLive(mark)) return "cancelled";
-  }
-  return speakTextMarked(fallbackText, mark);
+  if (!url) return isVoiceLive(mark) ? "done" : "cancelled";
+  return playMarked(url, mark);
 }

@@ -221,17 +221,6 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count > 1 ? "s" : ""}`;
 }
 
-/** French sentence read by the browser voice: the numbers change, so there is no audio file. */
-export function pointsSentence(points: Points): string {
-  const parts = [`Vous avez ${plural(points.confirmedPoints, "point")}.`];
-  if (points.pendingPoints > 0) parts.push(`${plural(points.pendingPoints, "point")} en attente.`);
-  if (points.streakDays > 0) parts.push(`Votre série est de ${plural(points.streakDays, "jour")}.`);
-  if (points.streakBonusPoints > 0) {
-    parts.push(`En plus, ${plural(points.streakBonusPoints, "point")} de bonus pour votre série.`);
-  }
-  return parts.join(" ");
-}
-
 /** French sentence for a wrong code: how many tries are left. */
 export function attemptsSentence(remainingAttempts: number): string {
   return remainingAttempts > 0

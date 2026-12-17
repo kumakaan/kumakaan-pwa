@@ -2,7 +2,7 @@ import { clearSession } from "@/features/contributor/contributor";
 import { api } from "@/lib/api/client";
 import { db } from "@/lib/db/database";
 
-/** First question: what is lost, said out loud and shown. */
+/** First question: what is lost. */
 export const deleteAccountQuestion =
   "Voulez-vous supprimer votre compte ? Toutes vos voix et vos points seront effacés. On ne peut pas revenir en arrière.";
 
@@ -31,9 +31,10 @@ async function wipeLocalData(): Promise<void> {
  * Deletes the account on the API (the voices leave the server and the token
  * stops working), then wipes the phone. Without a connection nothing is
  * deleted anywhere. A 401 means the API no longer knows this phone: there is
- * nothing left to delete there, the phone is wiped all the same.
+ * nothing left to delete there, the phone is wiped all the same. `onDeleted`
+ * runs just before the wipe, which makes the profile screen redirect.
  */
-export async function deleteAccount(): Promise<"deleted" | "failed"> {
+export async function deleteAccount(onDeleted: () => void): Promise<"deleted" | "failed"> {
   let status: number;
   try {
     status = (await api.DELETE("/api/v1/me")).response.status;
@@ -41,6 +42,7 @@ export async function deleteAccount(): Promise<"deleted" | "failed"> {
     return "failed";
   }
   if (status !== 401 && (status < 200 || status >= 300)) return "failed";
+  onDeleted();
   await wipeLocalData();
   return "deleted";
 }

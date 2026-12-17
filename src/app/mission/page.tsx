@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CheckIcon, LanguageIcon, MicIcon, RetryIcon, StopIcon } from "@/components/ui/icons";
 import { PageShell } from "@/components/ui/page-shell";
@@ -24,8 +24,6 @@ type Phase =
   | { name: "review"; take: Take }
   | { name: "error"; message: string };
 
-const micAnnouncedKey = "kumakaan.mic-announced";
-
 const micMessages = {
   denied: "Le téléphone n'entend pas votre voix. Autorisez le micro dans les réglages, puis réessayez.",
   unavailable: "Le micro ne marche pas sur ce téléphone. Essayez avec un autre téléphone.",
@@ -41,6 +39,10 @@ export default function MissionPage() {
   const lastRecording = useLastRecording();
   const keptToday = useRecordingsToday();
   const [phase, setPhase] = useState<Phase>({ name: "ready" });
+  // True while the browser is asked for the microphone: the explanation is shown meanwhile.
+  const [asking, setAsking] = useState(false);
+  // Set from the tap on "Parler" until the microphone is open or refused: a second tap must not record twice.
+  const request = useRef<AbortController | null>(null);
   const recorder = useRef<{ stop: () => void } | null>(null);
   const take = phase.name === "review" ? phase.take : null;
   // True from the tap on "Garder" until the next mission: a second tap must not keep the mission twice.
@@ -52,6 +54,16 @@ export default function MissionPage() {
     // undefined means not known yet (hydration): only a real "none" leads back to the language.
     if (language === null) router.replace("/langue");
   }, [language, router]);
+
+  // Screen left while the microphone is asked for: no recording may start (the state outlives the screen, so reset it).
+  useLayoutEffect(
+    () => () => {
+      request.current?.abort();
+      request.current = null;
+      setAsking(false);
+    },
+    [],
+  );
 
   // Say the instruction when a mission appears.
   useEffect(() => {
@@ -74,9 +86,8 @@ export default function MissionPage() {
 
   useEffect(() => {
     if (status !== "empty") return;
-    // The guide of the language when it has one, else the browser voice reads the French text.
+    // The guide of the language, when it has one.
     if (language) void voice.auto.speak("no-mission", language);
-    else void voice.auto.speakText(voicePhrases["no-mission"]);
   }, [status, voice, language]);
 
   // Play the recording back, then ask to keep or retry (SIM-07).
@@ -146,20 +157,34 @@ export default function MissionPage() {
   }
 
   async function startMicrophone() {
-    if (!language) return;
+    if (!language || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
     voice.stop();
-    if (!localStorage.getItem(micAnnouncedKey)) {
-      localStorage.setItem(micAnnouncedKey, "yes");
-      if ((await voice.auto.speak("allow-microphone", language)) === "cancelled") return;
-    }
     try {
-      recorder.current = await startRecording((finished) => setPhase({ name: "review", take: finished }));
+      const started = await startRecording((finished) => setPhase({ name: "review", take: finished }), {
+        signal: controller.signal,
+        // The explanation is shown (and said when it has audio) only when the browser is going to ask.
+        beforeAsking: async () => {
+          setAsking(true);
+          // After a refusal, the explanation takes the place of the error.
+          setPhase({ name: "ready" });
+          await voice.auto.speak("allow-microphone", language);
+        },
+      });
+      if (!started) return;
+      recorder.current = started;
       setPhase({ name: "recording" });
     } catch (error) {
+      if (controller.signal.aborted) return;
       const reason = error instanceof MicrophoneError ? error.reason : "unavailable";
-      const message = micMessages[reason];
-      setPhase({ name: "error", message });
-      void voice.auto.speakText(message);
+      setPhase({ name: "error", message: micMessages[reason] });
+    } finally {
+      // Aborted: the screen was left and already reset, a newer request may be running.
+      if (!controller.signal.aborted) {
+        request.current = null;
+        setAsking(false);
+      }
     }
   }
 
@@ -285,6 +310,11 @@ export default function MissionPage() {
                     onClick={recording ? () => recorder.current?.stop() : startMicrophone}
                   />
                 </div>
+                {asking && (
+                  <p role="status" className="text-center text-hint text-muted">
+                    {voicePhrases["allow-microphone"]}
+                  </p>
+                )}
                 {typed && <p className="text-hint text-muted">Ou appuyez sur Espace ou Entrée</p>}
               </>
             )}

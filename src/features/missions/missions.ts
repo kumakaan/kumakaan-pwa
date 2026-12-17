@@ -18,18 +18,17 @@ export type Mission = {
   imageAlt: string;
   /** Spoken instruction in the chosen language, when the API has one. */
   audioUrl?: string;
-  /** French instruction, read aloud when there is no audio. */
+  /** French instruction, shown on screen. */
   instruction: string;
   /** Text to read or repeat, shown large; missing when the mission is a picture or only a spoken instruction. */
   text?: string;
 };
 
-/** Says the instruction of a mission: its audio, or the French instruction and text when there is none. */
+/** Plays the audio of a mission. Without audio nothing is said and the answer is "done", so the chain goes on. */
 export async function sayMission(mission: Mission, channel: VoiceChannel): Promise<VoiceResult> {
-  const result = mission.audioUrl ? await channel.playAudioUrl(mission.audioUrl) : "failed";
-  if (result !== "failed") return result;
+  if (!mission.audioUrl) return "done";
   // "cancelled" is passed on: a chain waiting on the mission voice must stop there.
-  return channel.speakText([mission.instruction, mission.text].filter(Boolean).join(" "));
+  return channel.playAudioUrl(mission.audioUrl);
 }
 
 export type MissionsState = {

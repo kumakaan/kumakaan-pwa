@@ -6,7 +6,7 @@
  * (nothing is invented).
  */
 import { useEffect, useSyncExternalStore } from "react";
-import { audioFolderOf, type Language } from "@/config/languages";
+import type { Language } from "@/config/languages";
 import { api, apiFileUrl } from "@/lib/api/client";
 import { db, type LanguageRow } from "@/lib/db/database";
 
@@ -39,9 +39,7 @@ function fromRow(row: LanguageRow): Language {
   return {
     id: row.code,
     label: row.name,
-    spokenName: row.nativeName,
     nameAudioUrl: apiFileUrl(row.nameAudioPath),
-    audioFolder: audioFolderOf(row.code),
   };
 }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { LanguageIcon, PlayIcon, RetryIcon } from "@/components/ui/icons";
 import { BrandLogo } from "@/components/ui/brand-logo";
@@ -34,29 +34,51 @@ export default function StartPage() {
   const { list: languages } = useLanguages();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // True while the browser is asked for the microphone: the explanation is shown meanwhile.
+  const [asking, setAsking] = useState(false);
+  // The start in progress, aborted when the screen is left: it must not navigate or show anything then.
+  const request = useRef<AbortController | null>(null);
+
+  // Next.js keeps the state of a page that was left: the button must work again on the next visit.
+  useLayoutEffect(
+    () => () => {
+      request.current?.abort();
+      request.current = null;
+      setBusy(false);
+      setAsking(false);
+      setProblem(null);
+    },
+    [],
+  );
 
   async function start() {
     // Must run inside the tap: browsers block sound otherwise.
     unlockSound();
+    const controller = new AbortController();
+    request.current = controller;
     setBusy(true);
     setProblem(null);
     try {
       await requestMicrophoneAccess(async () => {
-        // Said just before the browser asks (MOB-08), in the language when it is known.
+        if (controller.signal.aborted) return;
+        // Shown, and said when the language is known and has this audio, just before the browser asks (MOB-08).
+        setAsking(true);
         if (language) await voice.auto.speak("allow-microphone", language);
-        else await voice.auto.speakText(voicePhrases["allow-microphone"]);
       });
     } catch (error) {
+      if (controller.signal.aborted) return;
       const reason = error instanceof MicrophoneError ? error.reason : "unavailable";
-      const message = micMessages[reason];
-      setProblem(message);
+      setProblem(micMessages[reason]);
+      setAsking(false);
       setBusy(false);
-      void voice.auto.speakText(message);
       return;
     }
-    if (!voice.isAlive()) return;
+    if (controller.signal.aborted) return;
+    setAsking(false);
     voice.stop();
-    router.push(await nextRoute());
+    const route = await nextRoute();
+    if (controller.signal.aborted) return;
+    router.push(route);
   }
 
   return (
@@ -69,6 +91,11 @@ export default function StartPage() {
         </h1>
         {languages.length > 0 && <p className="text-hint text-muted">{joinLanguageLabels(languages)}</p>}
         <div className="flex w-full flex-col gap-md web:max-w-form">
+          {asking && (
+            <p role="status" className="text-center text-hint text-muted">
+              {voicePhrases["allow-microphone"]}
+            </p>
+          )}
           {problem && (
             <p role="alert" className="text-center text-hint font-semibold text-error-text">
               {problem}

@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import { IconButton } from "@/components/ui/icon-button";
 import {
   CheckIcon,
   ClockIcon,
@@ -13,18 +12,13 @@ import {
   LargeIcon,
   MicIcon,
   RetryIcon,
-  SpeakerIcon,
   StarIcon,
   TimerIcon,
 } from "@/components/ui/icons";
 import type { Language } from "@/config/languages";
 import { voicePhrases } from "@/config/voice";
-import {
-  pointsSentence,
-  usePoints,
-  type Points,
-} from "@/features/challenger/challenger";
-import { spokenTimeLabel, statsSentence, useStats, type Stats } from "@/features/challenger/stats";
+import { usePoints, type Points } from "@/features/challenger/challenger";
+import { spokenTimeLabel, useStats, type Stats } from "@/features/challenger/stats";
 import { Leaderboard } from "@/features/challenger/leaderboard";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
@@ -101,8 +95,7 @@ export function PointsView({ language, justJoined, name }: PointsViewProps) {
         if ((await voice.auto.speak("challenger-welcome", language)) === "cancelled" || cancelled) return;
         if (joined && ((await voice.auto.speak("challenger-linked", language)) === "cancelled" || cancelled)) return;
       }
-      if (points && hasPoints) await voice.auto.speakText(pointsSentence(points));
-      else await voice.auto.speak("challenger-no-points", language);
+      if (!hasPoints) await voice.auto.speak("challenger-no-points", language);
     })();
     return () => {
       cancelled = true;
@@ -208,17 +201,6 @@ export function PointsView({ language, justJoined, name }: PointsViewProps) {
               <MicIcon />
               Enregistrer une voix
             </button>
-            <div className="flex justify-center gap-md">
-              {hasPoints && (
-                <IconButton
-                  icon={<SpeakerIcon />}
-                  label="Réécouter mes chiffres"
-                  onClick={() =>
-                    void voice.manual.speakText([pointsSentence(points), stats ? statsSentence(stats) : ""].join(" ").trim())
-                  }
-                />
-              )}
-            </div>
           </div>
           <BigButton
             tone="accent"

@@ -1,8 +1,7 @@
 /**
- * Catalogue of the interface phrases. The app speaks each phrase in the
- * chosen language from an audio file, and shows the French text only as a
- * short fallback for a person who helps. Audio files follow the convention
- * public/audio/<language folder>/<key>.mp3 (see public/audio/README.md).
+ * Catalogue of the interface phrases, with their French text for a person who
+ * helps. A phrase is spoken only when a real audio exists for the language
+ * (name of the language, voice guides of the pack); otherwise nothing is said.
  */
 import type { Language } from "./languages";
 
@@ -46,7 +45,7 @@ export const voicePhrases = {
   /** The language kept on the phone is no longer offered by the API. */
   "language-gone": "Cette langue n'est plus proposée. Choisissez une autre langue.",
   "challenger-invite": "Gagnez des points avec votre voix : créez votre compte.",
-  /** Challenger account (CHA-01 to CHA-07). Phrases with numbers are not here: the browser voice reads them. */
+  /** Challenger account (CHA-01 to CHA-07). Phrases with numbers are not here: they are shown as text only. */
   "challenger-phone":
     "Tapez votre numéro de téléphone, puis appuyez sur le bouton pour recevoir votre code.",
   "challenger-email":
@@ -74,8 +73,8 @@ export const voiceKeys = Object.keys(voicePhrases) as VoiceKey[];
 
 /**
  * Phrases of the catalogue that the API also has as a voice guide, recorded
- * in the language (key of VOICE_GUIDE_KEYS of the API). The others use the
- * local audio folder or the browser voice.
+ * in the language (key of VOICE_GUIDE_KEYS of the API). The others have no
+ * audio and are not said.
  */
 const guideKeyOf: Partial<Record<VoiceKey, string>> = {
   "language-invite": "choisir_langue",
@@ -86,10 +85,18 @@ const guideKeyOf: Partial<Record<VoiceKey, string>> = {
 
 // Voice guides of the language packs kept on the phone, by language code.
 const packGuides = new Map<string, Record<string, string>>();
+const packGuidesListeners = new Set<() => void>();
 
 /** Sets the voice guides (key of the API -> audio url) of a language pack. */
 export function setPackGuides(languageId: string, guides: Record<string, string>): void {
   packGuides.set(languageId, guides);
+  packGuidesListeners.forEach((listener) => listener());
+}
+
+/** Calls the listener whenever the voice guides of a pack change; returns how to stop. */
+export function subscribePackGuides(listener: () => void): () => void {
+  packGuidesListeners.add(listener);
+  return () => packGuidesListeners.delete(listener);
 }
 
 /** Whether the pack of a language is already known (kept on the phone or fetched). */
@@ -104,14 +111,11 @@ export function guideUrl(key: VoiceKey, language: Language): string | null {
 }
 
 /**
- * URL of the audio file of a phrase in a language. The name of the language
- * always has its own audio; the other phrases come from the voice guides of
- * the language pack, then from the local audio folder, otherwise null (the
- * browser voice reads the text).
+ * URL of the audio of a phrase in a language. Only real audio exists: the name
+ * of the language, or a voice guide of the language pack. Any other phrase has
+ * none (null) and is not said.
  */
 export function voiceUrl(key: VoiceKey, language: Language): string | null {
   if (key === "language-name") return language.nameAudioUrl;
-  const guide = guideUrl(key, language);
-  if (guide) return guide;
-  return language.audioFolder ? `/audio/${language.audioFolder}/${key}.mp3` : null;
+  return guideUrl(key, language);
 }
