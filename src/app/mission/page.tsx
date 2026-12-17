@@ -49,6 +49,10 @@ export default function MissionPage() {
   const request = useRef<AbortController | null>(null);
   const recorder = useRef<{ stop: () => void } | null>(null);
   const take = phase.name === "review" ? phase.take : null;
+  // Object address of the take waiting for "Garder" or "Refaire", and whether the speaker button is playing it.
+  const takeUrl = useRef<string | null>(null);
+  const [replaying, setReplaying] = useState(false);
+  const replayId = useRef(0);
   // True from the tap on "Garder" until the next mission: a second tap must not keep the mission twice.
   const keeping = useRef(false);
   // A voice the API refused because the mission was already done is nothing to show or redo.
@@ -110,6 +114,7 @@ export default function MissionPage() {
   useEffect(() => {
     if (!take || !languageId) return;
     const url = URL.createObjectURL(take.blob);
+    takeUrl.current = url;
     let cancelled = false;
     void (async () => {
       let spoken = languageToSpeak();
@@ -122,6 +127,8 @@ export default function MissionPage() {
     return () => {
       cancelled = true;
       voice.stop();
+      takeUrl.current = null;
+      setReplaying(false);
       URL.revokeObjectURL(url);
     };
   }, [take, languageId, voice]);
@@ -268,6 +275,26 @@ export default function MissionPage() {
     reload();
   }
 
+  // The speaker of the card: the take while it waits, nothing while recording, otherwise the mission sound.
+  async function replay() {
+    if (!mission || phase.name === "recording") return;
+    if (!take) {
+      void sayMission(mission, voice.manual);
+      return;
+    }
+    const url = takeUrl.current;
+    if (!url) return;
+    const id = ++replayId.current;
+    if (replaying) {
+      voice.stop();
+      setReplaying(false);
+      return;
+    }
+    setReplaying(true);
+    await voice.manual.playAudioUrl(url);
+    if (replayId.current === id) setReplaying(false);
+  }
+
   function retry() {
     voice.stop();
     setPhase({ name: "ready" });
@@ -288,7 +315,12 @@ export default function MissionPage() {
             {keptToday} {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
           </p>
         )}
-        <MissionCard mission={mission} onReplay={() => void sayMission(mission, voice.manual)} />
+        <MissionCard
+          mission={mission}
+          onReplay={() => void replay()}
+          ownVoice={take !== null}
+          playing={replaying}
+        />
         <div className="flex flex-col gap-md max-web:mt-auto">
           {shownRecording && <SendStatus status={shownRecording.uploadStatus} />}
           <div className="flex flex-col items-center gap-md">
