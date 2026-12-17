@@ -74,7 +74,8 @@
   --kk-size-form: 26rem;
   --kk-size-button: 0rem;
   --kk-size-logo: 12rem;
-  --kk-size-wordmark: 8rem;
+  /* Phones: small enough for the "Gagner des points" pill to stay on one line next to it from 360px. */
+  --kk-size-wordmark: 6.25rem;
 
   --kk-text-hint: 1rem;
   --kk-text-label: 1.125rem;
@@ -107,7 +108,6 @@
     --kk-size-icon: 1.5rem;
     --kk-size-icon-lg: 2.5rem;
     --kk-size-logo: 14rem;
-    --kk-size-wordmark: 9rem;
 
     --kk-text-hint: 1.0625rem;
     --kk-text-label: 1.25rem;
