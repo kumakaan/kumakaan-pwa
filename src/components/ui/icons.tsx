@@ -136,6 +136,25 @@ export function EarIcon() {
   );
 }
 
+export function GiftIcon() {
+  return (
+    <Icon>
+      <rect x="3.5" y="9" width="17" height="11" rx="1.5" />
+      <path d="M2.5 9h19v-3h-19zM12 6v14" />
+      <path d="M12 6c-1-3-5-3.5-5-1.5S10.5 6 12 6zm0 0c1-3 5-3.5 5-1.5S13.5 6 12 6z" />
+    </Icon>
+  );
+}
+
+/** Mobile data: a signal drawn as rising bars. */
+export function SignalIcon() {
+  return (
+    <Icon>
+      <path d="M5 19v-4M10 19v-8M15 19v-12M20 19V4" />
+    </Icon>
+  );
+}
+
 export function FlameIcon() {
   return (
     <Icon>

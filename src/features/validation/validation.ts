@@ -67,12 +67,16 @@ export async function downloadVoice(voice: VoiceToJudge): Promise<string | null>
 
 /** Keeps the verdict on the phone, then tries to send it (it stays here until received). */
 export async function giveVerdict(voiceId: string, approved: boolean): Promise<void> {
-  await db.validation.add({
-    id: crypto.randomUUID(),
-    recordingId: voiceId,
-    isApproved: approved,
-    createdAt: new Date().toISOString(),
-    uploadStatus: "local",
+  // A voice is judged once: a second verdict on the same voice is never written.
+  await db.transaction("rw", db.validation, async () => {
+    if ((await db.validation.where("recordingId").equals(voiceId).count()) > 0) return;
+    await db.validation.add({
+      id: crypto.randomUUID(),
+      recordingId: voiceId,
+      isApproved: approved,
+      createdAt: new Date().toISOString(),
+      uploadStatus: "local",
+    });
   });
   void sendPendingVotes();
 }

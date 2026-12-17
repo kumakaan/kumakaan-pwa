@@ -45,6 +45,7 @@ function useLeaderboard(period: Period): { state: BoardState; reload: () => void
   return { state, reload };
 }
 
+/** French uses the singular for 0 and 1: "0 point", "1 point", "2 points". */
 function pointsLabel(count: number): string {
   return `${count} ${count > 1 ? "points" : "point"}`;
 }
@@ -54,7 +55,7 @@ function rankLabel(rank: number): string {
 }
 
 /** Top 10 of the people with points: two tabs, own row marked by a badge and a border, own place under the list when outside it. */
-export function Leaderboard({ onRecord }: { onRecord: () => void }) {
+export function Leaderboard({ onMission }: { onMission: () => void }) {
   const [period, setPeriod] = useState<Period>("week");
   const { state, reload } = useLeaderboard(period);
 
@@ -93,8 +94,8 @@ export function Leaderboard({ onRecord }: { onRecord: () => void }) {
           <span className="text-accent-text">
             <StarIcon />
           </span>
-          <p className="text-label font-bold">Soyez le premier : enregistrez une voix</p>
-          <BigButton tone="primary" shape="wide" icon={<MicIcon />} label="Enregistrer une voix" onClick={onRecord} />
+          <p className="text-label font-bold">Soyez le premier : faites une mission</p>
+          <BigButton tone="primary" shape="wide" icon={<MicIcon />} label="Faire une mission" onClick={onMission} />
         </div>
       ) : (
         <>

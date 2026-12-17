@@ -418,7 +418,7 @@ export interface paths {
          * Get Leaderboard
          * @description Classement des Challengers par points confirmés : les 10 premiers et votre place.
          *
-         *     Seuls les comptes avec des points sur la période apparaissent. Les noms sont raccourcis (« Mariama D. »).
+         *     Tous les comptes Challenger sont classés, y compris avec 0 point. Les noms sont raccourcis (« Mariama D. »).
          *     Un téléphone sans compte reçoit `compte_requis` (403).
          */
         get: operations["get_leaderboard_api_v1_me_leaderboard_get"];
@@ -546,6 +546,73 @@ export interface paths {
          * @description Envoie un ou plusieurs avis (jusqu'à 100, créés hors connexion). Chaque avis a son propre résultat.
          */
         post: operations["submit_validations_api_v1_validations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rewards
+         * @description Offers that points can be exchanged for, in display order (`inStock: false` once the stock is used up).
+         */
+        get: operations["list_rewards_api_v1_rewards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Redemptions
+         * @description My last 50 exchange requests (all the phones of my account), newest first.
+         *
+         *     `status`: en_attente, servie or refusee (see the exchange statuses). The administrator's note is not shown.
+         *     A phone without account gets `compte_requis` (403).
+         */
+        get: operations["list_my_redemptions_api_v1_me_redemptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Redemption
+         * @description Exchange confirmed points for an offer. The points are debited at once and given back if the request is refused.
+         *
+         *     Reserved to Challenger accounts (403 `compte_requis`). Refused with 409 `points_insuffisants` when the balance is
+         *     too low, 409 `offre_indisponible` when the offer is turned off or out of stock. Sending the same `id` again is
+         *     safe: 200 `deja_recu`, nothing is debited twice.
+         */
+        post: operations["request_redemption_api_v1_redemptions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1054,6 +1121,96 @@ export interface paths {
         get: operations["list_validator_pairs_api_v1_admin_moderation_validator_pairs_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rewards/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Offers
+         * @description Every offer, active or not, in display order.
+         */
+        get: operations["list_offers_api_v1_admin_rewards_offers_get"];
+        put?: never;
+        /**
+         * Create Offer
+         * @description Add an offer, inactive by default (`isActive: true` shows it at once). Recorded in the audit log.
+         */
+        post: operations["create_offer_api_v1_admin_rewards_offers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rewards/offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Offer
+         * @description Delete an offer never requested; 409 once it has requests (turn it off instead). Recorded in the audit log.
+         */
+        delete: operations["delete_offer_api_v1_admin_rewards_offers__offer_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Offer
+         * @description Change an offer; `isActive: false` hides it without touching past requests. Recorded in the audit log.
+         */
+        patch: operations["update_offer_api_v1_admin_rewards_offers__offer_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/rewards/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Redemptions
+         * @description Exchange requests: the oldest pending first; served or refused ones, the latest first.
+         */
+        get: operations["list_redemptions_api_v1_admin_rewards_redemptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rewards/redemptions/{redemption_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Redemption
+         * @description Mark a pending request as served, or refuse it: refusing gives the points back. Recorded in the audit log.
+         *
+         *     In the demo nothing is actually sent to the contributor.
+         */
+        post: operations["decide_redemption_api_v1_admin_rewards_redemptions__redemption_id__decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2137,10 +2294,10 @@ export interface components {
             period: string;
             /**
              * Entries
-             * @description Les 10 premiers, seulement des comptes avec des points.
+             * @description Les 10 premiers (les comptes sans point sont aussi classés, après les autres).
              */
             entries: components["schemas"]["LeaderboardEntryOut"][];
-            /** @description Votre place, ou null si vous n'avez aucun point sur la période. */
+            /** @description Votre place, toujours donnée (0 point possible) ; null seulement pour compatibilité. */
             me: components["schemas"]["LeaderboardMeOut"] | null;
         };
         /**
@@ -2192,6 +2349,12 @@ export interface components {
             /** Message */
             message: string;
         };
+        /**
+         * MobileOperator
+         * @description Mobile operators of Guinea that can serve a reward.
+         * @enum {string}
+         */
+        MobileOperator: "orange" | "mtn" | "cellcom";
         /**
          * Option
          * @description Choix affiché par une icône et annoncé par un guide vocal.
@@ -2341,6 +2504,26 @@ export interface components {
              */
             limit: number;
         };
+        /** Page[RedemptionAdminOut] */
+        Page_RedemptionAdminOut_: {
+            /** Items */
+            items: components["schemas"]["RedemptionAdminOut"][];
+            /**
+             * Total
+             * @description Nombre total d'éléments, toutes pages confondues.
+             */
+            total: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Limit
+             * @default 12
+             */
+            limit: number;
+        };
         /** Page[UserOut] */
         Page_UserOut_: {
             /** Items */
@@ -2413,7 +2596,7 @@ export interface components {
             confirmedPoints: number;
             /**
              * Pendingpoints
-             * @description Points d'un téléphone sans compte : confirmés dès qu'il passe Challenger.
+             * @description Points pas encore décidés : voix à valider et avis donnés sur des voix encore en attente. Un téléphone sans compte y ajoute les points déjà gagnés, confirmés dès qu'il passe Challenger.
              */
             pendingPoints: number;
             /**
@@ -2694,6 +2877,118 @@ export interface components {
          */
         RecordingStatus: "en_attente" | "valide" | "rejete" | "retire";
         /**
+         * RedemptionAdminOut
+         * @description An exchange request, as the back office sees it.
+         */
+        RedemptionAdminOut: {
+            /** Id */
+            id: string;
+            /** Offerid */
+            offerId: string;
+            /** Offertitle */
+            offerTitle: string;
+            /** Displayvalue */
+            displayValue: string;
+            /**
+             * Points
+             * @description Points débités.
+             */
+            points: number;
+            status: components["schemas"]["RedemptionStatus"];
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Decidedat */
+            decidedAt: string | null;
+            /** Contributorid */
+            contributorId: string;
+            /**
+             * Phonemasked
+             * @description Numéro du compte, masqué.
+             */
+            phoneMasked: string | null;
+            /** Decisionnote */
+            decisionNote: string | null;
+            /** Decidedbyname */
+            decidedByName: string | null;
+        };
+        /**
+         * RedemptionDecisionIn
+         * @description Serve a pending request, or refuse it (the points are given back).
+         */
+        RedemptionDecisionIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "servie" | "refusee";
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * RedemptionIn
+         * @description Exchange request sent by the phone.
+         */
+        RedemptionIn: {
+            /**
+             * Id
+             * Format: uuid
+             * @description UUID créé par le téléphone (clé d'idempotence) : un renvoi ne débite pas deux fois.
+             */
+            id: string;
+            /** Offerid */
+            offerId: string;
+        };
+        /**
+         * RedemptionOut
+         * @description An exchange request, as the contributor sees it.
+         */
+        RedemptionOut: {
+            /** Id */
+            id: string;
+            /** Offerid */
+            offerId: string;
+            /** Offertitle */
+            offerTitle: string;
+            /** Displayvalue */
+            displayValue: string;
+            /**
+             * Points
+             * @description Points débités.
+             */
+            points: number;
+            status: components["schemas"]["RedemptionStatus"];
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Decidedat */
+            decidedAt: string | null;
+        };
+        /**
+         * RedemptionReceipt
+         * @description Answer to an exchange request, with the points left.
+         */
+        RedemptionReceipt: {
+            /** @description accepte : demande créée ; deja_recu : renvoi, rien n'est débité. */
+            result: components["schemas"]["SyncResult"];
+            redemption: components["schemas"]["RedemptionOut"];
+            /**
+             * Confirmedpoints
+             * @description Points confirmés restants, après l'échange.
+             */
+            confirmedPoints: number;
+        };
+        /**
+         * RedemptionStatus
+         * @description State of a point exchange request.
+         * @enum {string}
+         */
+        RedemptionStatus: "en_attente" | "servie" | "refusee";
+        /**
          * RefreshRequest
          * @description Demande de renouvellement du jeton d'accès.
          */
@@ -2725,6 +3020,126 @@ export interface components {
          * @enum {string}
          */
         RejectionReason: "bruit" | "mauvaise_langue" | "silence" | "incomprehensible" | "consigne_non_respectee" | "autre";
+        /**
+         * RewardKind
+         * @description What a reward offer gives.
+         * @enum {string}
+         */
+        RewardKind: "credit" | "data" | "autre";
+        /**
+         * RewardOfferAdminOut
+         * @description Offer as managed in the back office.
+         */
+        RewardOfferAdminOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            kind: components["schemas"]["RewardKind"];
+            operator: components["schemas"]["MobileOperator"] | null;
+            /** Costpoints */
+            costPoints: number;
+            /** Displayvalue */
+            displayValue: string;
+            /**
+             * Stock
+             * @description Échanges encore possibles ; null : illimité.
+             */
+            stock: number | null;
+            /** Isactive */
+            isActive: boolean;
+            /** Sortorder */
+            sortOrder: number;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
+        /**
+         * RewardOfferCreate
+         * @description New reward offer, inactive by default.
+         */
+        RewardOfferCreate: {
+            /**
+             * Title
+             * @example Crédit Orange 5 000 GNF
+             */
+            title: string;
+            kind: components["schemas"]["RewardKind"];
+            operator?: components["schemas"]["MobileOperator"] | null;
+            /**
+             * Costpoints
+             * @description Points débités pour un échange.
+             */
+            costPoints: number;
+            /**
+             * Displayvalue
+             * @description Ce que reçoit le contributeur.
+             */
+            displayValue: string;
+            /**
+             * Stock
+             * @description Échanges encore possibles ; vide : illimité.
+             */
+            stock?: number | null;
+            /**
+             * Isactive
+             * @default false
+             */
+            isActive: boolean;
+            /**
+             * Sortorder
+             * @description Par défaut, après les autres offres.
+             */
+            sortOrder?: number | null;
+        };
+        /**
+         * RewardOfferOut
+         * @description Offer as shown to contributors.
+         */
+        RewardOfferOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            kind: components["schemas"]["RewardKind"];
+            operator: components["schemas"]["MobileOperator"] | null;
+            /** Costpoints */
+            costPoints: number;
+            /** Displayvalue */
+            displayValue: string;
+            /**
+             * Instock
+             * @description Faux quand le stock est épuisé.
+             */
+            inStock: boolean;
+        };
+        /**
+         * RewardOfferUpdate
+         * @description Partial change of an offer; `isActive` shows or hides it, `stock: null` makes it unlimited.
+         */
+        RewardOfferUpdate: {
+            /** Title */
+            title?: string | null;
+            kind?: components["schemas"]["RewardKind"] | null;
+            operator?: components["schemas"]["MobileOperator"] | null;
+            /** Costpoints */
+            costPoints?: number | null;
+            /** Displayvalue */
+            displayValue?: string | null;
+            /** Stock */
+            stock?: number | null;
+            /** Isactive */
+            isActive?: boolean | null;
+            /** Sortorder */
+            sortOrder?: number | null;
+        };
         /**
          * RoleCreate
          * @description Création d'un rôle personnalisé.
@@ -4826,6 +5241,223 @@ export interface operations {
             };
             /** @description Droits insuffisants pour cette action. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_rewards_api_v1_rewards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOfferOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_my_redemptions_api_v1_me_redemptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedemptionOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_redemption_api_v1_redemptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedemptionIn"];
+            };
+        };
+        responses: {
+            /** @description Déjà reçue (renvoi) : rien n'est débité. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedemptionReceipt"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedemptionReceipt"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7136,6 +7768,461 @@ export interface operations {
             };
             /** @description Droits insuffisants pour cette action. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_offers_api_v1_admin_rewards_offers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOfferAdminOut"][];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_offer_api_v1_admin_rewards_offers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardOfferCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOfferAdminOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_offer_api_v1_admin_rewards_offers__offer_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_offer_api_v1_admin_rewards_offers__offer_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardOfferUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOfferAdminOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_redemptions_api_v1_admin_rewards_redemptions_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RedemptionStatus"] | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RedemptionAdminOut_"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données fournies invalides : le détail des champs est dans `details.errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes : quota dépassé. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Erreur interne du serveur. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_redemption_api_v1_admin_rewards_redemptions__redemption_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                redemption_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedemptionDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedemptionAdminOut"];
+                };
+            };
+            /** @description Authentification absente, invalide ou expirée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants pour cette action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Action incompatible avec l'état actuel de la ressource. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

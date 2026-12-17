@@ -75,6 +75,13 @@ export type RecordingRow = {
   uploadStatus: UploadStatus;
   /** Number of sending attempts already made (MOB-03). */
   attempts: number;
+  /** The API refused it because the person already did this mission: nothing to redo, the mission stays hidden. */
+  missionAlreadyDone?: boolean;
+  /**
+   * The API offers this mission again after this voice was sent: the voice was rejected by the votes or
+   * removed by a moderator, so it no longer counts as "mission done" on the phone (the row stays for the counters).
+   */
+  missionFreed?: boolean;
 };
 
 export type ValidationRow = {

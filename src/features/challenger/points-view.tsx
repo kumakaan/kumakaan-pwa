@@ -9,6 +9,7 @@ import {
   ClockIcon,
   EarIcon,
   FlameIcon,
+  GiftIcon,
   LargeIcon,
   MicIcon,
   RetryIcon,
@@ -219,7 +220,14 @@ export function PointsView({ language, justJoined, name }: PointsViewProps) {
               )}
             </div>
           </div>
-          <Leaderboard onRecord={() => router.push("/mission")} />
+          <BigButton
+            tone="accent"
+            shape="wide"
+            icon={<GiftIcon />}
+            label="Récompenses"
+            onClick={() => router.push("/recompenses")}
+          />
+          <Leaderboard onMission={() => router.push("/mission")} />
         </div>
       </div>
     </div>
