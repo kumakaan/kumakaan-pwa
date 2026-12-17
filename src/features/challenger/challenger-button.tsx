@@ -12,7 +12,7 @@ export function ChallengerButton() {
   return (
     <Link
       href="/challenger"
-      className="flex min-h-touch min-w-0 items-center gap-sm rounded-pill bg-accent px-md text-start text-caption font-semibold text-on-accent web:shrink-0 web:whitespace-nowrap web:text-hint"
+      className="flex min-h-touch min-w-0 items-center gap-xs rounded-pill bg-accent px-md text-start text-caption font-semibold text-on-accent web:shrink-0 web:gap-sm web:whitespace-nowrap web:text-hint"
     >
       <StarIcon />
       <span className="web:max-wide:sr-only">Gagner des points</span>

@@ -42,51 +42,36 @@
   --kk-size-main: 3.5rem;
   --kk-size-choice: 5.25rem;
   --kk-size-mic: 6rem;
-  --kk-size-language: 3.5rem;
-  --kk-size-pad: 7rem;
-  /*
-   * Microphone of the language choice, the hero of the screen: about 40% of the smaller side, 120px to 240px.
-   * In vh here for browsers without dvh, in dvh below when supported.
-   */
-  --kk-size-hub: clamp(7.5rem, min(42vw, 34vh), 15rem);
-  /* Edge of its disc, thin next to the disc. */
-  --kk-size-hub-edge: clamp(0.375rem, calc(var(--kk-size-hub) / 20), 0.75rem);
-  /* Room kept clear around it: its waves (1.2 times its size, kk-ripple in motion.css) and a 0.5rem gap. */
-  --kk-size-hub-reach: calc(var(--kk-size-hub) * 0.6 + 0.5rem);
-  --kk-size-ring: 20rem;
-  /* Language choice: 0 = languages stretched to fit a narrow phone, 1 = true circle of radius orbit. */
-  --kk-ring-circle: 0;
-  /*
-   * Radius of the circle: at worst, a corner of a language button touches the room kept clear.
-   * Half the diagonal of a button whose height is half its width (language = pad / 2 at every size):
-   * pad * sqrt(1.25) / 2 = pad * 0.559, rounded up to 0.56. No hypot(): missing before Chrome 120.
-   */
-  --kk-size-orbit: calc(var(--kk-size-hub-reach) + var(--kk-size-pad) * 0.56);
+  /* Height of a row of the language choice on phones (a card on the web). */
+  --kk-size-language: 5.5rem;
+  /* Waves and microphone drawn above the title of the start screen. */
+  --kk-size-motif: 7.75rem;
   --kk-size-icon: 1.25rem;
   --kk-size-icon-lg: 2.25rem;
+  /* Speaker and sound bars in the colored disc of a language. */
+  --kk-size-icon-language: 1.5rem;
   --kk-size-content: 28rem;
   --kk-size-wide: 28rem;
   --kk-size-form: 26rem;
   --kk-size-button: 0rem;
   --kk-size-logo: 12rem;
-  --kk-size-wordmark: 8rem;
+  /* Phones: small enough for the "Gagner des points" pill to stay on one line next to it from 360px. */
+  --kk-size-wordmark: 6.25rem;
 
   --kk-text-hint: 1rem;
   --kk-text-label: 1.125rem;
   --kk-text-title: 1.25rem;
   --kk-text-display: 2rem;
+  /* Title of the start screen. */
+  --kk-text-hero: 1.75rem;
+  /* Title of a choice screen (language choice). */
+  --kk-text-heading: 1.75rem;
 
   --kk-space-xs: 0.25rem;
   --kk-space-sm: 0.5rem;
   --kk-space-md: 1rem;
   --kk-space-lg: 1.5rem;
-}
-
-/* Height of the screen without the browser bars, where supported (the tokens above use var(), so they follow). */
-@supports (height: 1dvh) {
-  :root {
-    --kk-size-hub: clamp(7.5rem, min(42vw, 34dvh), 15rem);
-  }
+  --kk-space-xl: 2rem;
 }
 
 /* Phone. */
@@ -95,22 +80,20 @@
     --kk-size-main: 3.75rem;
     --kk-size-choice: 6rem;
     --kk-size-mic: 6.5rem;
-    --kk-size-language: 3.75rem;
-    --kk-size-pad: 7.5rem;
-    --kk-size-ring: 20rem;
     --kk-size-icon: 1.5rem;
     --kk-size-icon-lg: 2.5rem;
     --kk-size-logo: 14rem;
-    --kk-size-wordmark: 9rem;
 
     --kk-text-hint: 1.0625rem;
     --kk-text-label: 1.25rem;
     --kk-text-title: 1.5rem;
     --kk-text-display: 2.25rem;
+    --kk-text-hero: 1.875rem;
 
     --kk-space-sm: 0.75rem;
     --kk-space-md: 1.25rem;
     --kk-space-lg: 2rem;
+    --kk-space-xl: 2.5rem;
   }
 }
 
@@ -122,13 +105,10 @@
     --kk-size-main: 3.25rem;
     --kk-size-choice: 4.75rem;
     --kk-size-mic: 5.5rem;
-    --kk-size-language: 3.5rem;
-    --kk-size-pad: 7rem;
-    /* The circle and one button on each side. */
-    --kk-size-ring: calc(2 * var(--kk-size-orbit) + var(--kk-size-pad));
-    --kk-ring-circle: 1;
+    --kk-size-motif: 9.25rem;
     --kk-size-icon: 1.25rem;
     --kk-size-icon-lg: 2rem;
+    --kk-size-icon-language: 2rem;
     --kk-size-content: 44rem;
     --kk-size-wide: 60rem;
     --kk-size-form: 28rem;
@@ -140,11 +120,16 @@
     --kk-text-label: 1.0625rem;
     --kk-text-title: 1.375rem;
     --kk-text-display: 2.5rem;
+    /* Grows with the screen, from 34px to 56px. */
+    --kk-text-hero: clamp(2.125rem, 4vw, 3.5rem);
+    /* Grows with the screen, from 28px to 40px. */
+    --kk-text-heading: clamp(1.75rem, 3vw, 2.5rem);
 
     --kk-space-xs: 0.25rem;
     --kk-space-sm: 0.5rem;
     --kk-space-md: 1rem;
     --kk-space-lg: 1.5rem;
+    --kk-space-xl: 3rem;
   }
 }
 
@@ -162,15 +147,10 @@
 }
 
 /*
- * Microphone disc of the language choice. Unlayered, so it wins over the utilities.
- * Its icon box is 0.6 of the disc, so the drawn microphone (three quarters of the box) fills about 45% of it.
+ * Speaker in the colored disc of a language. Unlayered, so it wins over the size-icon utility of the icon.
  */
-.kk-hub {
-  border-width: var(--kk-size-hub-edge);
-}
-
-.kk-icon-hub > svg {
-  width: calc(var(--kk-size-hub) * 0.6);
-  height: calc(var(--kk-size-hub) * 0.6);
+.kk-icon-language > svg {
+  width: var(--kk-size-icon-language);
+  height: var(--kk-size-icon-language);
   stroke-width: 2;
 }

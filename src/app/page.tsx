@@ -5,16 +5,24 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { LanguageIcon, PlayIcon, RetryIcon } from "@/components/ui/icons";
-import { BrandLogo } from "@/components/ui/brand-logo";
 import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { nextRoute, useStoredLanguage } from "@/features/contributor/contributor";
 import { MicrophoneError, requestMicrophoneAccess } from "@/features/recording/recorder";
-import { joinLanguageLabels } from "@/config/languages";
+import { languageColorAt, type LanguageColor } from "@/config/languages";
 import { useLanguages } from "@/features/languages/languages";
 import { voicePhrases } from "@/config/voice";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
 import { unlockSound } from "@/lib/voice/speak";
+import { VoiceMotif } from "./voice-motif";
+
+// Dot before each language name, in the color of its button on the language choice. Full class names for Tailwind.
+const dotClasses: Record<LanguageColor, string> = {
+  green: "bg-lang-green",
+  yellow: "bg-lang-yellow",
+  orange: "bg-lang-orange",
+  leaf: "bg-lang-leaf",
+};
 
 const micMessages = {
   denied:
@@ -82,22 +90,33 @@ export default function StartPage() {
   }
 
   return (
-    <PageShell>
-      <AppHeader hideBrand />
-      <main className="flex flex-1 flex-col items-center justify-center gap-lg text-center web:mt-auto web:flex-none">
-        <BrandLogo variant="full" />
-        <h1 className="max-w-form text-balance text-title font-bold text-primary">
-          La voix de nos langues, la mémoire de notre peuple.
+    <PageShell width="wide">
+      <AppHeader />
+      <main className="flex flex-1 flex-col items-center justify-center text-center">
+        <VoiceMotif />
+        <h1 className="mt-lg max-w-wide text-balance text-hero font-semibold text-text">
+          {/* One line each on the web, balanced lines on phones. */}
+          <span className="web:block">La voix de nos langues,</span>{" "}
+          <span className="web:block">la mémoire de notre peuple.</span>
         </h1>
-        {languages.length > 0 && <p className="text-hint text-muted">{joinLanguageLabels(languages)}</p>}
-        <div className="flex w-full flex-col gap-md web:max-w-form">
+        {languages.length > 0 && (
+          <ul className="mt-md flex flex-wrap items-center justify-center gap-x-lg gap-y-sm text-hint text-muted">
+            {languages.map((item, index) => (
+              <li key={item.id} className="flex items-center gap-sm">
+                <span aria-hidden="true" className={`size-sm shrink-0 rounded-full ${dotClasses[languageColorAt(index)]}`} />
+                {item.label}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-xl flex w-full flex-col items-center gap-sm web:gap-md">
           {asking && (
-            <p role="status" className="text-center text-hint text-muted">
+            <p role="status" className="max-w-form text-center text-hint text-muted">
               {voicePhrases["allow-microphone"]}
             </p>
           )}
           {problem && (
-            <p role="alert" className="text-center text-hint font-semibold text-error-text">
+            <p role="alert" className="max-w-form text-center text-hint font-semibold text-error-text">
               {problem}
             </p>
           )}
@@ -109,16 +128,20 @@ export default function StartPage() {
             onClick={start}
             disabled={busy}
           />
+          {language && (
+            <Link
+              href="/langue"
+              aria-label={`Langue : ${language.label}. Changer de langue`}
+              className="flex min-h-touch flex-wrap items-center justify-center gap-x-sm px-md text-hint text-muted"
+            >
+              <LanguageIcon />
+              <span>
+                Langue : <strong className="font-semibold text-text">{language.label}</strong>
+              </span>
+              <span className="text-primary underline">Changer</span>
+            </Link>
+          )}
         </div>
-        {language && (
-          <Link
-            href="/langue"
-            className="flex min-h-touch items-center gap-sm px-md text-hint font-semibold text-primary underline"
-          >
-            <LanguageIcon />
-            Langue : {language.label}. Changer
-          </Link>
-        )}
       </main>
     </PageShell>
   );

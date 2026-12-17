@@ -23,12 +23,3 @@ export type Language = {
   /** Audio of the language name: an absolute url (API) or a local path. */
   nameAudioUrl: string;
 };
-
-/** Names in a sentence, as given by the API: "Pular, soussou, malinké, kpelé". */
-export function joinLanguageLabels(languages: readonly Language[]): string {
-  return languages
-    .map((language, position) =>
-      position === 0 ? language.label : language.label.charAt(0).toLocaleLowerCase("fr") + language.label.slice(1),
-    )
-    .join(", ");
-}
