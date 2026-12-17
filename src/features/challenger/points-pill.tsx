@@ -4,8 +4,11 @@ import Link from "next/link";
 import { StarIcon } from "@/components/ui/icons";
 import { usePoints } from "@/features/challenger/challenger";
 
-/** Pale gold pill "Mes points" with the confirmed points of the signed-in person; opens "Mes points". */
-export function PointsPill() {
+/**
+ * Pale gold pill "Mes points" with the confirmed points of the signed-in person; opens "Mes points".
+ * `compact`: the star and the points without the words, next to a screen title on a phone.
+ */
+export function PointsPill({ compact = false }: { compact?: boolean }) {
   const { points } = usePoints();
   const count = points?.confirmedPoints ?? 0;
   return (
@@ -18,7 +21,7 @@ export function PointsPill() {
       <span className="flex shrink-0 text-accent-text">
         <StarIcon />
       </span>
-      <span className="font-semibold web:max-wide:sr-only">Mes points</span>
+      {compact ? null : <span className="font-semibold web:max-wide:sr-only">Mes points</span>}
       {count}
     </Link>
   );
