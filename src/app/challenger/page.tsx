@@ -18,6 +18,7 @@ import {
   type Target,
 } from "@/features/challenger/challenger";
 import { CodeField } from "@/features/challenger/code-field";
+import { keepCursorAtEnd } from "@/features/challenger/keep-cursor-at-end";
 import { readProfile, emptyDraft, type ProfileDraft } from "@/features/challenger/profile";
 import { ProfileStep } from "@/features/challenger/profile-step";
 import { PointsView } from "@/features/challenger/points-view";
@@ -37,10 +38,10 @@ function formatPhone(digits: string): string {
     .join(" ");
 }
 
-/** Digits of a typed or pasted number; with the country code (224) it keeps its nine digits. */
+/** Digits of a typed or pasted number; with the country code (224 or 00224) it keeps its nine digits. */
 function phoneDigitsOf(value: string): string {
   const digits = value.replace(/\D/g, "");
-  return (digits.length > phoneLength && digits.startsWith("224") ? digits.slice(3) : digits).slice(0, phoneLength);
+  return (digits.length > phoneLength ? digits.replace(/^(00)?224/, "") : digits).slice(0, phoneLength);
 }
 
 /** Points waiting on a phone without an account, with the invitation to keep them. */
@@ -75,7 +76,8 @@ export default function ChallengerPage() {
   const pending = useRef(false);
   // The last code sent: it never leaves again by itself, only with "Valider".
   const lastCode = useRef<string | null>(null);
-  const codeField = useRef<HTMLInputElement>(null);
+  // The field on screen: number, email or code, one at a time.
+  const field = useRef<HTMLInputElement>(null);
   const [justJoined, setJustJoined] = useState<{ joinedExistingAccount: boolean } | null>(null);
   // What the account already knows (pre-fills the profile step) and the name to greet.
   const [known, setKnown] = useState<ProfileDraft>(emptyDraft);
@@ -105,6 +107,12 @@ export default function ChallengerPage() {
       cancelled = true;
     };
   }, []);
+
+  // Ready to type on arrival. Next.js keeps a page that was left: autoFocus runs once, this effect also on each return.
+  const shown = Boolean(language) && mode !== "loading";
+  useEffect(() => {
+    if (shown) field.current?.focus();
+  }, [shown, step, channel]);
 
   // This screen stays silent: the person chose to come here and reads the form (decision of 2026-12-16).
 
@@ -146,7 +154,7 @@ export default function ChallengerPage() {
     setCode("");
     setStep("code");
     // Already on the screen when the code is asked again: ready for the new one.
-    codeField.current?.focus();
+    field.current?.focus();
   }
 
   function askFromEntry() {
@@ -155,9 +163,12 @@ export default function ChallengerPage() {
 
   /** Keeps the digits typed; the code leaves by itself once complete (typed, pasted or filled by the phone). */
   function typeCode(digits: string) {
-    if (pending.current) return;
-    setProblem(null);
+    // Nothing new (a seventh digit): the message stays.
+    if (pending.current || digits === code) return;
     setCode(digits);
+    // Expired code or no try left: the message and "Nouveau code" stay, nothing leaves by itself.
+    if (problem?.action === "new-code") return;
+    setProblem(null);
     if (digits.length === codeLength && digits !== lastCode.current) void validate(digits);
   }
 
@@ -176,7 +187,7 @@ export default function ChallengerPage() {
       // Not judged (no network, server down): the code stays, "Valider" sends it again.
       if (phrase !== "judge-offline" && phrase !== "challenger-failed") setCode("");
       showProblem(outcome.problem);
-      codeField.current?.focus();
+      field.current?.focus();
       return;
     }
     setJustJoined({ joinedExistingAccount: outcome.joinedExistingAccount });
@@ -258,7 +269,7 @@ export default function ChallengerPage() {
             )}
             {!stopped && (
               <CodeField
-                ref={codeField}
+                ref={field}
                 code={code}
                 length={codeLength}
                 onChange={typeCode}
@@ -354,6 +365,7 @@ export default function ChallengerPage() {
             <>
               <p className="text-hint">Votre numéro de téléphone</p>
               <input
+                ref={field}
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel-national"
@@ -367,6 +379,7 @@ export default function ChallengerPage() {
                   const erasedSpace = digits === phone && event.target.value.length < formatPhone(phone).length;
                   setPhone(erasedSpace ? phone.slice(0, -1) : digits);
                 }}
+                onSelect={keepCursorAtEnd}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && entryReady) askFromEntry();
                 }}
@@ -377,6 +390,7 @@ export default function ChallengerPage() {
             <label className="flex flex-col gap-xs">
               <span className="text-hint font-bold">Votre email</span>
               <input
+                ref={field}
                 type="email"
                 inputMode="email"
                 autoComplete="email"

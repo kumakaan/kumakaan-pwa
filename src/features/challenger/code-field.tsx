@@ -1,4 +1,5 @@
 import type { Ref } from "react";
+import { keepCursorAtEnd } from "@/features/challenger/keep-cursor-at-end";
 
 type CodeFieldProps = {
   ref?: Ref<HTMLInputElement>;
@@ -37,11 +38,7 @@ export function CodeField({ ref, code, length, onChange, onEnter }: CodeFieldPro
           event.preventDefault();
           onChange(whole);
         }}
-        // The cursor cannot be seen: it stays at the end, where the next digit goes.
-        onSelect={(event) => {
-          const { value, selectionEnd } = event.currentTarget;
-          if (selectionEnd !== value.length) event.currentTarget.setSelectionRange(value.length, value.length);
-        }}
+        onSelect={keepCursorAtEnd}
         onKeyDown={(event) => {
           if (event.key === "Enter") onEnter();
         }}
