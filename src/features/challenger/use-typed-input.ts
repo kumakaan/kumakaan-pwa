@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** Web layout (768px and more) with a precise pointer: a real keyboard is there, no on-screen keypad. */
+/** Web layout (768px and more) with a precise pointer: a real keyboard is there. */
 const typedInputQuery = "(min-width: 48rem) and (pointer: fine)";
 
 function subscribe(onChange: () => void): () => void {

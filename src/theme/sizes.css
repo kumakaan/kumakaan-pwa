@@ -42,13 +42,11 @@
   --kk-size-main: 3.5rem;
   --kk-size-choice: 5.25rem;
   --kk-size-mic: 6rem;
-  /*
-   * Language button of the language choice: its name above a color disc. Height = name line + gap + disc + 2px
-   * borders, with a little room; width = twice the height (the ring needs language = pad / 2).
-   */
-  --kk-size-language: 4.25rem;
-  --kk-size-pad: 8.5rem;
-  --kk-size-language-disc: 2.25rem;
+  /* Language choice on phones: height of a row and its color disc (see the web block for the ring). */
+  --kk-size-language: 5.5rem;
+  --kk-size-language-disc: 3.5rem;
+  /* The tokens below, from pad to ring-height, draw the ring of the language choice, shown on the web only. */
+  --kk-size-pad: 9rem;
   /*
    * Microphone of the language choice, the hero of the screen: about 40% of the smaller side, 120px to 240px.
    * In vh here for browsers without dvh, in dvh below when supported.
@@ -58,15 +56,15 @@
   --kk-size-hub-edge: clamp(0.375rem, calc(var(--kk-size-hub) / 20), 0.75rem);
   /* Room kept clear around it: its waves (1.2 times its size, kk-ripple in motion.css) and a 0.5rem gap. */
   --kk-size-hub-reach: calc(var(--kk-size-hub) * 0.6 + 0.5rem);
-  --kk-size-ring: 20rem;
-  /* Language choice: 0 = languages stretched to fit a narrow phone, 1 = true circle of radius orbit. */
-  --kk-ring-circle: 0;
   /*
    * Radius of the circle: at worst, a corner of a language button touches the room kept clear.
-   * Half the diagonal of a button whose height is half its width (language = pad / 2 at every size):
+   * Half the diagonal of a button whose height is half its width (language = pad / 2 on the web):
    * pad * sqrt(1.25) / 2 = pad * 0.559, rounded up to 0.56. No hypot(): missing before Chrome 120.
    */
   --kk-size-orbit: calc(var(--kk-size-hub-reach) + var(--kk-size-pad) * 0.56);
+  /* Box of the ring: the circle and one button on each side. */
+  --kk-size-ring: calc(2 * var(--kk-size-orbit) + var(--kk-size-pad));
+  --kk-size-ring-height: calc(2 * var(--kk-size-orbit) + var(--kk-size-language));
   --kk-size-icon: 1.25rem;
   --kk-size-icon-lg: 2.25rem;
   --kk-size-content: 28rem;
@@ -74,7 +72,8 @@
   --kk-size-form: 26rem;
   --kk-size-button: 0rem;
   --kk-size-logo: 12rem;
-  --kk-size-wordmark: 8rem;
+  /* Phones: small enough for the "Gagner des points" pill to stay on one line next to it from 360px. */
+  --kk-size-wordmark: 6.25rem;
 
   --kk-text-hint: 1rem;
   --kk-text-label: 1.125rem;
@@ -100,14 +99,10 @@
     --kk-size-main: 3.75rem;
     --kk-size-choice: 6rem;
     --kk-size-mic: 6.5rem;
-    --kk-size-language: 4.75rem;
-    --kk-size-pad: 9.5rem;
-    --kk-size-language-disc: 2.5rem;
-    --kk-size-ring: 20rem;
+    --kk-size-language-disc: 3.75rem;
     --kk-size-icon: 1.5rem;
     --kk-size-icon-lg: 2.5rem;
     --kk-size-logo: 14rem;
-    --kk-size-wordmark: 9rem;
 
     --kk-text-hint: 1.0625rem;
     --kk-text-label: 1.25rem;
@@ -128,12 +123,12 @@
     --kk-size-main: 3.25rem;
     --kk-size-choice: 4.75rem;
     --kk-size-mic: 5.5rem;
+    /*
+     * Language button of the ring: its name above a color disc. Height = name line + gap + disc + 2px borders,
+     * with a little room; the ring needs language = pad / 2.
+     */
     --kk-size-language: 4.5rem;
-    --kk-size-pad: 9rem;
     --kk-size-language-disc: 2.5rem;
-    /* The circle and one button on each side. */
-    --kk-size-ring: calc(2 * var(--kk-size-orbit) + var(--kk-size-pad));
-    --kk-ring-circle: 1;
     --kk-size-icon: 1.25rem;
     --kk-size-icon-lg: 2rem;
     --kk-size-content: 44rem;
