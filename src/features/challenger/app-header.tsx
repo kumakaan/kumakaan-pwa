@@ -21,7 +21,7 @@ type AppHeaderProps = {
 };
 
 const backClasses =
-  "flex size-touch shrink-0 items-center justify-center rounded-control bg-surface text-text";
+  "flex size-touch shrink-0 items-center justify-center rounded-full border border-border-strong bg-background text-text";
 
 /** The round back button, as a link or an action. */
 export function BackButton({ back }: { back: { href: string } | { onClick: () => void } }) {

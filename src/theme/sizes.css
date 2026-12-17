@@ -28,10 +28,10 @@
   --kk-focus-width: 0.25rem;
   --kk-focus-offset: 0.25rem;
   --kk-radius-pill: 62rem;
-  /* Small and sober: 8px for buttons and fields, 12px for cards. Circles only for the record button and badges. */
-  --kk-radius-control: 0.5rem;
-  --kk-radius-action: 0.5rem;
-  --kk-radius-card: 0.75rem;
+  /* One radius per role (D86): 14px for fields and small controls, pill for buttons, 20px for cards; circles for the record button, discs and checks. */
+  --kk-radius-control: 0.875rem;
+  --kk-radius-action: var(--kk-radius-pill);
+  --kk-radius-card: 1.25rem;
   --kk-text-caption: 0.875rem;
 }
 
@@ -42,8 +42,13 @@
   --kk-size-main: 3.5rem;
   --kk-size-choice: 5.25rem;
   --kk-size-mic: 6rem;
-  --kk-size-language: 3.5rem;
-  --kk-size-pad: 7rem;
+  /*
+   * Language button of the language choice: its name above a color disc. Height = name line + gap + disc + 2px
+   * borders, with a little room; width = twice the height (the ring needs language = pad / 2).
+   */
+  --kk-size-language: 4.25rem;
+  --kk-size-pad: 8.5rem;
+  --kk-size-language-disc: 2.25rem;
   /*
    * Microphone of the language choice, the hero of the screen: about 40% of the smaller side, 120px to 240px.
    * In vh here for browsers without dvh, in dvh below when supported.
@@ -95,8 +100,9 @@
     --kk-size-main: 3.75rem;
     --kk-size-choice: 6rem;
     --kk-size-mic: 6.5rem;
-    --kk-size-language: 3.75rem;
-    --kk-size-pad: 7.5rem;
+    --kk-size-language: 4.75rem;
+    --kk-size-pad: 9.5rem;
+    --kk-size-language-disc: 2.5rem;
     --kk-size-ring: 20rem;
     --kk-size-icon: 1.5rem;
     --kk-size-icon-lg: 2.5rem;
@@ -122,8 +128,9 @@
     --kk-size-main: 3.25rem;
     --kk-size-choice: 4.75rem;
     --kk-size-mic: 5.5rem;
-    --kk-size-language: 3.5rem;
-    --kk-size-pad: 7rem;
+    --kk-size-language: 4.5rem;
+    --kk-size-pad: 9rem;
+    --kk-size-language-disc: 2.5rem;
     /* The circle and one button on each side. */
     --kk-size-ring: calc(2 * var(--kk-size-orbit) + var(--kk-size-pad));
     --kk-ring-circle: 1;
