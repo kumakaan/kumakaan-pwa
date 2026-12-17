@@ -33,7 +33,7 @@ const languageClasses: Record<LanguageColor, string> = {
 /** A button stays lit at least this long, and until the end of what it says. */
 const litDurationMs = 2_000;
 /** Silence between the end of a voice and the next button. */
-const litPauseMs = 500;
+const litPauseMs = 1_000;
 /** The guides of a language not received after this long: its name is said instead. */
 const guidesWaitMs = 4_000;
 
