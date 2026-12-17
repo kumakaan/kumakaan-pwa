@@ -6,7 +6,7 @@ import { languageColorAt, type LanguageColor } from "@/config/languages";
 import { guideUrl, voicePhrases } from "@/config/voice";
 import { BigButton } from "@/components/ui/big-button";
 import { PageShell } from "@/components/ui/page-shell";
-import { MicIcon, RetryIcon, SpeakerIcon } from "@/components/ui/icons";
+import { CheckIcon, MicIcon, RetryIcon, SpeakerIcon } from "@/components/ui/icons";
 import { SoundBars } from "@/components/ui/waves";
 import { AppHeader } from "@/features/challenger/app-header";
 import {
@@ -21,7 +21,7 @@ import { refreshLanguages, useLanguages } from "@/features/languages/languages";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
 import { ringHeight, ringOffsetX, ringOffsetY, ringSpots } from "./ring-layout";
 
-// Full class names, so Tailwind finds them in the source.
+// Full class names, so Tailwind finds them in the source. The color of a language is carried by its disc only.
 const languageClasses: Record<LanguageColor, string> = {
   green: "bg-lang-green text-on-lang-green",
   yellow: "bg-lang-yellow text-on-lang-yellow",
@@ -38,16 +38,20 @@ export default function Home() {
   const voice = useScreenVoice();
   const { list: languages, settled, reached } = useLanguages();
   const [litIndex, setLitIndex] = useState(0);
+  // The touched language stays lit, with a check, while the next screen opens.
+  const [chosenIndex, setChosenIndex] = useState<number | null>(null);
   const languageGone = useLanguageGone();
   const chosen = useRef(false);
   const lit = languages.length > 0 ? languages[litIndex % languages.length] : null;
   const spots = ringSpots(languages.length);
-  const litSpot = lit ? spots[litIndex % languages.length] : null;
+  const shownIndex = chosenIndex ?? litIndex;
+  const litSpot = lit ? spots[shownIndex % languages.length] : null;
 
   // Next.js keeps the state of a page that was left: the names must be said again on the next visit.
   useLayoutEffect(
     () => () => {
       chosen.current = false;
+      setChosenIndex(null);
     },
     [],
   );
@@ -103,6 +107,7 @@ export default function Home() {
   async function choose(index: number) {
     const language = languages[index];
     chosen.current = true;
+    setChosenIndex(index);
     voice.stop();
     // A person who already has a session keeps it: only the language changes.
     if (readSession()) {
@@ -185,7 +190,7 @@ export default function Home() {
             className="absolute left-1/2 top-1/2 size-hub -translate-x-1/2 -translate-y-1/2"
           >
             {/* Two thin rings leave the microphone while a name is said; they start again with each name. */}
-            {litSpot ? (
+            {litSpot && chosenIndex === null ? (
               <span key={litId} className="hidden motion-safe:block">
                 <span className="absolute inset-none rounded-full border-2 border-primary opacity-0 motion-safe:animate-ripple" />
                 <span className="kk-ripple-late absolute inset-none rounded-full border-2 border-primary opacity-0 motion-safe:animate-ripple" />
@@ -198,28 +203,44 @@ export default function Home() {
             </span>
           </div>
           <ul>
-            {languages.map((language, index) => (
-              <li
-                key={language.id}
-                className="absolute h-language w-pad"
-                style={{
-                  left: `calc(50% + ${ringOffsetX(spots[index])})`,
-                  top: `calc(50% + ${ringOffsetY(spots[index])})`,
-                  transform: "translate(-50%, -50%)",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => void choose(index)}
-                  className={`flex size-full flex-col items-center justify-center gap-xs rounded-action px-xs text-label font-bold ${languageClasses[languageColorAt(index)]} ${
-                    index === litIndex ? "outline-solid outline-4 outline-offset-2 outline-focus" : ""
-                  }`}
+            {languages.map((language, index) => {
+              // Lit (its name is said) or chosen: pale green and a thicker green border, never the color alone.
+              const shown = index === shownIndex;
+              return (
+                <li
+                  key={language.id}
+                  className="absolute h-language w-pad"
+                  style={{
+                    left: `calc(50% + ${ringOffsetX(spots[index])})`,
+                    top: `calc(50% + ${ringOffsetY(spots[index])})`,
+                    transform: "translate(-50%, -50%)",
+                  }}
                 >
-                  {language.label}
-                  {index === litIndex ? <SoundBars /> : <SpeakerIcon />}
-                </button>
-              </li>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() => void choose(index)}
+                    className={`relative flex size-full flex-col items-center justify-center gap-xs rounded-card px-xs text-label font-bold text-text ${
+                      shown ? "border-2 border-primary bg-primary-soft" : "border border-border-strong bg-background"
+                    }`}
+                  >
+                    {language.label}
+                    <span
+                      className={`flex size-language-disc shrink-0 items-center justify-center rounded-full ${languageClasses[languageColorAt(index)]}`}
+                    >
+                      {shown ? <SoundBars active={chosenIndex === null} /> : <SpeakerIcon />}
+                    </span>
+                    {index === chosenIndex ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -right-sm -top-sm flex items-center justify-center rounded-full bg-primary p-xs text-on-primary"
+                      >
+                        <CheckIcon />
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </main>
