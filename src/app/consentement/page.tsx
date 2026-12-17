@@ -38,16 +38,18 @@ export default function ConsentPage() {
     if (language) void ensureLanguageGuides(language.id);
   }, [language, router]);
 
-  // Keyed on the id and the guide: a fresh list from the api replaces the language object but must not replay it.
+  // Keyed on the id and the presence of the guide: a fresh list from the api replaces the language object, a fresh
+  // pack may bring a newer recording; neither may cut the guide being said nor replay it.
   const languageId = language?.id;
+  const hasGuide = guide !== null;
   const sayConsent = useEffectEvent(() => {
     if (language) void voice.auto.speak("consent", language);
   });
   useEffect(() => {
-    if (!languageId || !guide) return;
+    if (!languageId || !hasGuide) return;
     sayConsent();
     return voice.stop;
-  }, [languageId, guide, voice]);
+  }, [languageId, hasGuide, voice]);
 
   // A press still counting when the screen goes away must not say anything.
   useEffect(

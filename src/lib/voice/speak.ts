@@ -4,19 +4,19 @@
  * synthetic voice, no request).
  *
  * One sound at a time in the whole app: starting a new sound ends the previous
- * one (its promise finishes, the chain that waited for it may go on). Stopping
- * on purpose (leaving a screen, hiding the tab, closing the page) cancels: the
- * promise answers "cancelled" and nothing waiting on it may start another
- * sound. Every call checks, right before it would start a sound, that it was
+ * one. Ending a sound that way, or stopping on purpose (leaving a screen, hiding
+ * the tab, closing the page), cancels: the promise answers "cancelled" and
+ * nothing waiting on it may start another sound, so a sound is never cut by the
+ * rest of an older chain. Every call checks, right before it would start a sound, that it was
  * not cancelled in the meantime, so no voice starts late.
  */
 import type { Language } from "@/config/languages";
 import { voiceUrl, type VoiceKey } from "@/config/voice";
 
 /**
- * How a sound ended. done: played to the end, replaced by a newer sound, or
- * there was nothing to play. failed: the audio file cannot play. cancelled:
- * stopped on purpose, so the chain that waited for it must stop too.
+ * How a sound ended. done: played to the end, or there was nothing to play.
+ * failed: the audio file cannot play. cancelled: stopped on purpose or replaced
+ * by a newer sound, so the chain that waited for it must stop too.
  */
 export type VoiceResult = "done" | "failed" | "cancelled";
 
@@ -62,11 +62,11 @@ export function isVoiceLive(mark: VoiceMark): boolean {
   return typeof document === "undefined" || document.visibilityState !== "hidden";
 }
 
-/** A newer sound takes over: the previous one ends and its chain may go on. */
+/** A newer sound takes over: the chain of the previous one stops, or its next sound would cut the newer one. */
 function replaceCurrent(): void {
   const playing = current;
   current = null;
-  playing?.end("done");
+  playing?.end("cancelled");
 }
 
 /** Stops every sound of the app, and cancels the calls still waiting to start one. */
@@ -111,7 +111,13 @@ export function unlockSound(): void {
 
 const AUDIO_START_TIMEOUT_MS = 8000;
 
-function playMarked(url: string, mark: VoiceMark): Promise<VoiceResult> {
+/**
+ * endWhenStuck: also end a sound that started but no longer moves forward, with the same delay, for a chain that
+ * must never wait forever. The delay starts again as long as the sound plays, so it never cuts a long one.
+ */
+export type PlayOptions = { endWhenStuck?: boolean };
+
+function playMarked(url: string, mark: VoiceMark, { endWhenStuck }: PlayOptions = {}): Promise<VoiceResult> {
   if (!isVoiceLive(mark)) return Promise.resolve("cancelled");
   replaceCurrent();
   return new Promise((resolve) => {
@@ -119,14 +125,20 @@ function playMarked(url: string, mark: VoiceMark): Promise<VoiceResult> {
     let settled = false;
     // A file stuck loading (slow network, no error event) must not keep the
     // screen waiting forever: treat it as failed if it has not started in time.
-    const startTimeout = setTimeout(() => playing.end("failed"), AUDIO_START_TIMEOUT_MS);
-    audio.onplaying = () => clearTimeout(startTimeout);
+    const giveUpLater = () => setTimeout(() => playing.end("failed"), AUDIO_START_TIMEOUT_MS);
+    let stuckTimeout = giveUpLater();
+    const moving = () => {
+      clearTimeout(stuckTimeout);
+      if (endWhenStuck && !settled) stuckTimeout = giveUpLater();
+    };
+    audio.onplaying = moving;
+    audio.ontimeupdate = moving;
     const playing: Playing = {
       scope: mark.scope,
       end: (result) => {
         if (settled) return;
         settled = true;
-        clearTimeout(startTimeout);
+        clearTimeout(stuckTimeout);
         audio.pause();
         if (current === playing) current = null;
         resolve(result);
@@ -140,8 +152,8 @@ function playMarked(url: string, mark: VoiceMark): Promise<VoiceResult> {
 }
 
 /** Plays an audio url. Answers "failed" when it cannot play. */
-export function playAudioUrl(url: string, scope?: VoiceScope): Promise<VoiceResult> {
-  return playMarked(url, markVoice(scope));
+export function playAudioUrl(url: string, scope?: VoiceScope, options?: PlayOptions): Promise<VoiceResult> {
+  return playMarked(url, markVoice(scope), options);
 }
 
 /**

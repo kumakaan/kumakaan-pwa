@@ -14,6 +14,7 @@ import {
   playAudioUrl,
   speak,
   stopScope,
+  type PlayOptions,
   type VoiceResult,
   type VoiceScope,
 } from "@/lib/voice/speak";
@@ -21,7 +22,7 @@ import {
 /** The ways a screen can talk. Every answer tells whether the chain waiting on it may go on ("cancelled" means stop). */
 export type VoiceChannel = {
   speak: (key: VoiceKey, language: Language) => Promise<VoiceResult>;
-  playAudioUrl: (url: string) => Promise<VoiceResult>;
+  playAudioUrl: (url: string, options?: PlayOptions) => Promise<VoiceResult>;
 };
 
 export type ScreenVoice = {
@@ -52,11 +53,11 @@ function build(scope: VoiceScope): ScreenVoice {
   return {
     auto: {
       speak: async (key, language) => (await gate(scope)) ?? speak(key, language, scope),
-      playAudioUrl: async (url) => (await gate(scope)) ?? playAudioUrl(url, scope),
+      playAudioUrl: async (url, options) => (await gate(scope)) ?? playAudioUrl(url, scope, options),
     },
     manual: {
       speak: (key, language) => speak(key, language, scope),
-      playAudioUrl: (url) => playAudioUrl(url, scope),
+      playAudioUrl: (url, options) => playAudioUrl(url, scope, options),
     },
     stop: () => stopScope(scope),
     isAlive: () => scope.active,
