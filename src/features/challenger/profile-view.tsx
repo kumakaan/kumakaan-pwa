@@ -140,7 +140,8 @@ export function ProfileView({ language, onDeleted }: { language: Language; onDel
           </ul>
           {loaded !== "offline" && (
             <BigButton
-              tone="primary"
+              // One strong action at a time: "Modifier" steps back while a confirmation is open.
+              tone={signOut.open || deleteAccount.open ? "light" : "primary"}
               shape="wide"
               icon={<UserIcon />}
               label="Modifier"

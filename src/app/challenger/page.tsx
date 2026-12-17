@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { PageShell } from "@/components/ui/page-shell";
 import { CheckIcon, MailIcon, PhoneIcon, RetryIcon } from "@/components/ui/icons";
@@ -17,8 +17,8 @@ import {
   type Problem,
   type Target,
 } from "@/features/challenger/challenger";
-import { DigitKeypad } from "@/features/challenger/digit-keypad";
-import { useTypedInput } from "@/features/challenger/use-typed-input";
+import { CodeField } from "@/features/challenger/code-field";
+import { keepCursorAtEnd } from "@/features/challenger/keep-cursor-at-end";
 import { readProfile, emptyDraft, type ProfileDraft } from "@/features/challenger/profile";
 import { ProfileStep } from "@/features/challenger/profile-step";
 import { PointsView } from "@/features/challenger/points-view";
@@ -38,15 +38,10 @@ function formatPhone(digits: string): string {
     .join(" ");
 }
 
-/** Digits only, as typed or pasted. */
-function digitsOf(value: string): string {
-  return value.replace(/\D/g, "");
-}
-
-/** A pasted number with the country code (224) keeps its nine digits. */
+/** Digits of a typed or pasted number; with the country code (224 or 00224) it keeps its nine digits. */
 function phoneDigitsOf(value: string): string {
-  const digits = digitsOf(value);
-  return (digits.length > phoneLength && digits.startsWith("224") ? digits.slice(3) : digits).slice(0, phoneLength);
+  const digits = value.replace(/\D/g, "");
+  return (digits.length > phoneLength ? digits.replace(/^(00)?224/, "") : digits).slice(0, phoneLength);
 }
 
 /** Points waiting on a phone without an account, with the invitation to keep them. */
@@ -54,7 +49,7 @@ function PendingNote() {
   const { points } = usePoints();
   if (!points || points.pendingPoints === 0) return null;
   return (
-    <p className="rounded-control bg-surface p-md text-hint">
+    <p className="rounded-control bg-accent-soft p-md text-hint">
       Vous avez déjà {points.pendingPoints} {points.pendingPoints > 1 ? "points" : "point"} en
       attente. Créez votre compte pour les garder.
     </p>
@@ -66,7 +61,6 @@ export default function ChallengerPage() {
   const router = useRouter();
   const voice = useScreenVoice();
   const language = useStoredLanguage();
-  const typed = useTypedInput();
   const [mode, setMode] = useState<"loading" | "simple" | "challenger">("loading");
   const [step, setStep] = useState<Step>("entry");
   const [channel, setChannel] = useState<Channel>("phone");
@@ -77,7 +71,13 @@ export default function ChallengerPage() {
   // The contact the code was asked for: the same one is sent to confirm it.
   const [target, setTarget] = useState<Target | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"asking" | "checking" | null>(null);
+  // Set at once, before the next render: two events in a row (last digit, then Enter) send one request only.
+  const pending = useRef(false);
+  // The last code sent: it never leaves again by itself, only with "Valider".
+  const lastCode = useRef<string | null>(null);
+  // The field on screen: number, email or code, one at a time.
+  const field = useRef<HTMLInputElement>(null);
   const [justJoined, setJustJoined] = useState<{ joinedExistingAccount: boolean } | null>(null);
   // What the account already knows (pre-fills the profile step) and the name to greet.
   const [known, setKnown] = useState<ProfileDraft>(emptyDraft);
@@ -108,6 +108,12 @@ export default function ChallengerPage() {
     };
   }, []);
 
+  // Ready to type on arrival. Next.js keeps a page that was left: autoFocus runs once, this effect also on each return.
+  const shown = Boolean(language) && mode !== "loading";
+  useEffect(() => {
+    if (shown) field.current?.focus();
+  }, [shown, step, channel]);
+
   // This screen stays silent: the person chose to come here and reads the form (decision of 2026-12-16).
 
   if (!language || mode === "loading") return null;
@@ -127,45 +133,61 @@ export default function ChallengerPage() {
     setChannel(next);
   }
 
-  function typeDigit(digit: string, length: number, set: (update: (digits: string) => string) => void) {
-    // Typing a different contact clears the problem, so a refused number can be replaced.
-    setProblem(null);
-    set((digits) => (digits.length < length ? digits + digit : digits));
-  }
-
   const entryReady = channel === "phone" ? phone.length === phoneLength : email.includes("@");
 
   async function askCode(from: Target) {
-    if (busy) return;
-    setBusy(true);
+    if (pending.current) return;
+    pending.current = true;
+    setBusy("asking");
     setProblem(null);
     voice.stop();
     const outcome = await requestCode(from);
-    setBusy(false);
+    pending.current = false;
+    setBusy(null);
     if (!outcome.ok) {
       showProblem(outcome.problem);
       return;
     }
+    lastCode.current = null;
     setTarget(from);
     setSent(outcome.sent);
     setCode("");
     setStep("code");
+    // Already on the screen when the code is asked again: ready for the new one.
+    field.current?.focus();
   }
 
   function askFromEntry() {
     void askCode(channel === "phone" ? { phone } : { email: email.trim() });
   }
 
-  async function validate() {
-    if (busy || !target) return;
-    setBusy(true);
+  /** Keeps the digits typed; the code leaves by itself once complete (typed, pasted or filled by the phone). */
+  function typeCode(digits: string) {
+    // Nothing new (a seventh digit): the message stays.
+    if (pending.current || digits === code) return;
+    setCode(digits);
+    // Expired code or no try left: the message and "Nouveau code" stay, nothing leaves by itself.
+    if (problem?.action === "new-code") return;
+    setProblem(null);
+    if (digits.length === codeLength && digits !== lastCode.current) void validate(digits);
+  }
+
+  async function validate(digits: string) {
+    if (pending.current || !target || digits.length !== codeLength) return;
+    pending.current = true;
+    lastCode.current = digits;
+    setBusy("checking");
     setProblem(null);
     voice.stop();
-    const outcome = await confirmCode(target, code);
-    setBusy(false);
+    const outcome = await confirmCode(target, digits);
+    pending.current = false;
+    setBusy(null);
     if (!outcome.ok) {
-      setCode("");
+      const { phrase } = outcome.problem;
+      // Not judged (no network, server down): the code stays, "Valider" sends it again.
+      if (phrase !== "judge-offline" && phrase !== "challenger-failed") setCode("");
       showProblem(outcome.problem);
+      field.current?.focus();
       return;
     }
     setJustJoined({ joinedExistingAccount: outcome.joinedExistingAccount });
@@ -200,7 +222,7 @@ export default function ChallengerPage() {
   );
   const textButtonClasses =
     "flex min-h-touch items-center justify-center rounded-pill px-md text-hint font-semibold";
-  const cardClasses = "flex flex-col gap-md rounded-card border border-border bg-background p-md";
+  const cardClasses = "flex flex-col gap-md bg-background web:rounded-card web:border web:border-border web:p-md";
   /** Title of a card; on the web the back button sits in front of it instead of floating above the card. */
   const cardTitle = (title: string) => (
     <div className="flex items-center gap-sm">
@@ -210,8 +232,8 @@ export default function ChallengerPage() {
       <h1 className="text-title font-bold">{title}</h1>
     </div>
   );
-  const fieldClasses =
-    "flex min-h-key items-center justify-center rounded-control border-2 border-border-strong bg-background text-title font-bold";
+  // Phones: the form starts at the top, so the keyboard of the phone leaves the field and the button in sight.
+  const formClasses = "flex flex-1 flex-col web:justify-center";
 
   if (step === "profile") {
     return (
@@ -236,7 +258,7 @@ export default function ChallengerPage() {
     return (
       <PageShell width="form">
         <AppHeader back={back} hidePoints hideOnWeb />
-        <main className="flex flex-1 flex-col justify-center">
+        <main className={formClasses}>
           <div className={cardClasses}>
             {cardTitle("Votre code")}
             <p className="text-hint">
@@ -245,45 +267,20 @@ export default function ChallengerPage() {
             {sent?.devCode && (
               <p className="text-hint text-muted">Code de démonstration : {sent.devCode}</p>
             )}
-            {typed && !needsNewCode && !stopped ? (
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                aria-label="Code reçu"
-                maxLength={codeLength}
-                autoFocus
-                value={code}
-                onChange={(event) => {
-                                setProblem(null);
-                  setCode(digitsOf(event.target.value).slice(0, codeLength));
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && code.length === codeLength) void validate();
-                }}
-                className={`${fieldClasses} w-full tracking-widest`}
+            {!stopped && (
+              <CodeField
+                ref={field}
+                code={code}
+                length={codeLength}
+                onChange={typeCode}
+                onEnter={() => void validate(code)}
               />
-            ) : (
-            <output aria-label="Code tapé" className="grid grid-cols-6 gap-xs">
-              {Array.from({ length: codeLength }, (_, index) => (
-                <span
-                  key={index}
-                  className={`flex h-key items-center justify-center rounded-control border-2 text-title font-bold ${
-                    index === code.length ? "border-primary" : "border-border-strong"
-                  }`}
-                >
-                  {code[index] ?? ""}
-                </span>
-              ))}
-            </output>
             )}
+            {/* Always there, so screen readers announce the change; under the boxes, above the keyboard of the phone. */}
+            <p role="status" className={busy === "checking" ? "text-hint text-muted" : "sr-only"}>
+              {busy === "checking" ? "Vérification…" : ""}
+            </p>
             {problemNode}
-            {!typed && !needsNewCode && !stopped && (
-              <DigitKeypad
-                onDigit={(digit) => typeDigit(digit, codeLength, (update) => setCode(update))}
-                onErase={() => setCode((digits) => digits.slice(0, -1))}
-              />
-            )}
             {needsNewCode || stopped ? (
               !stopped && (
                 <BigButton
@@ -291,7 +288,7 @@ export default function ChallengerPage() {
                   shape="main"
                   icon={<RetryIcon />}
                   label="Nouveau code"
-                  disabled={busy || !target}
+                  disabled={busy !== null || !target}
                   onClick={() => target && void askCode(target)}
                 />
               )
@@ -301,22 +298,23 @@ export default function ChallengerPage() {
                 shape="main"
                 icon={<CheckIcon />}
                 label="Valider"
-                disabled={busy || code.length !== codeLength}
-                onClick={() => void validate()}
+                disabled={busy !== null || code.length !== codeLength}
+                onClick={() => void validate(code)}
               />
             )}
             {!needsNewCode && !stopped && (
               <button
                 type="button"
-                disabled={busy || !target}
+                disabled={busy !== null || !target}
                 onClick={() => target && void askCode(target)}
-                className={textButtonClasses}
+                className={`${textButtonClasses} text-primary`}
               >
                 Renvoyer le code
               </button>
             )}
             <button
               type="button"
+              disabled={busy !== null}
               onClick={() => {
                 setProblem(null);
                 setStep("entry");
@@ -332,17 +330,17 @@ export default function ChallengerPage() {
   }
 
   const tabClasses = (active: boolean) =>
-    `flex min-h-touch min-w-0 flex-1 flex-col items-center justify-center gap-xs rounded-control px-sm text-center text-hint font-semibold web:flex-row web:gap-sm ${
-      active ? "bg-primary text-on-primary" : "text-text"
+    `flex min-h-touch min-w-0 flex-1 flex-col items-center justify-center gap-xs rounded-control border-2 px-sm text-center text-hint font-semibold text-text web:flex-row web:gap-sm ${
+      active ? "border-primary bg-primary-soft" : "border-border-strong bg-background"
     }`;
 
   return (
     <PageShell width="form">
       <AppHeader back={back} hidePoints hideOnWeb />
-      <main className="flex flex-1 flex-col justify-center">
+      <main className={formClasses}>
         <div className={cardClasses}>
           {cardTitle("Se connecter")}
-          <div role="group" aria-label="Comment recevoir le code" className="flex gap-xs rounded-control bg-surface p-xs">
+          <div role="group" aria-label="Comment recevoir le code" className="flex gap-sm">
             <button
               type="button"
               aria-pressed={channel === "phone"}
@@ -366,40 +364,37 @@ export default function ChallengerPage() {
           {channel === "phone" ? (
             <>
               <p className="text-hint">Votre numéro de téléphone</p>
-              {typed ? (
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel"
-                  aria-label="Numéro de téléphone"
-                  autoFocus
-                  value={formatPhone(phone)}
-                  onChange={(event) => {
-                                    setProblem(null);
-                    const digits = phoneDigitsOf(event.target.value);
-                    // Erasing a space only removes the digit before it, so the field never gets stuck.
-                    const erasedSpace = digits === phone && event.target.value.length < formatPhone(phone).length;
-                    setPhone(erasedSpace ? phone.slice(0, -1) : digits);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && entryReady) askFromEntry();
-                  }}
-                  className={`${fieldClasses} w-full`}
-                />
-              ) : (
-                <output aria-label="Numéro tapé" className={fieldClasses}>
-                  {formatPhone(phone)}
-                </output>
-              )}
+              <input
+                ref={field}
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                aria-label="Numéro de téléphone"
+                autoFocus
+                value={formatPhone(phone)}
+                onChange={(event) => {
+                  setProblem(null);
+                  const digits = phoneDigitsOf(event.target.value);
+                  // Erasing a space only removes the digit before it, so the field never gets stuck.
+                  const erasedSpace = digits === phone && event.target.value.length < formatPhone(phone).length;
+                  setPhone(erasedSpace ? phone.slice(0, -1) : digits);
+                }}
+                onSelect={keepCursorAtEnd}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && entryReady) askFromEntry();
+                }}
+                className="min-h-key w-full rounded-control border-2 border-border-strong bg-background px-md text-center text-title font-bold"
+              />
             </>
           ) : (
             <label className="flex flex-col gap-xs">
               <span className="text-hint font-bold">Votre email</span>
               <input
+                ref={field}
                 type="email"
                 inputMode="email"
                 autoComplete="email"
-                autoFocus={typed}
+                autoFocus
                 value={email}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && entryReady) askFromEntry();
@@ -413,19 +408,13 @@ export default function ChallengerPage() {
             </label>
           )}
           {problemNode}
-          {channel === "phone" && !typed && (
-            <DigitKeypad
-              onDigit={(digit) => typeDigit(digit, phoneLength, (update) => setPhone(update))}
-              onErase={() => setPhone((digits) => digits.slice(0, -1))}
-            />
-          )}
           {problem?.action !== "stop" && (
             <BigButton
               tone="primary"
               shape="main"
               icon={channel === "phone" ? <PhoneIcon /> : <MailIcon />}
               label="Recevoir mon code"
-              disabled={busy || !entryReady}
+              disabled={busy !== null || !entryReady}
               onClick={askFromEntry}
             />
           )}

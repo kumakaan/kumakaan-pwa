@@ -23,12 +23,15 @@ export type VoiceList =
   /** The API wants a Challenger account (403 compte_requis). */
   | { status: "account-required" };
 
-/** Voices to judge, without those already judged on this phone and not yet known by the API. */
-export async function loadVoicesToJudge(): Promise<VoiceList> {
+/**
+ * Voices to judge, without those already judged on this phone and not yet known by the API. `limit`: how many to
+ * ask for (the API sends 10 without it).
+ */
+export async function loadVoicesToJudge(limit?: number): Promise<VoiceList> {
   if ((await registerContributor()) !== "registered") return { status: "offline" };
   let result;
   try {
-    result = await api.GET("/api/v1/validation-tasks");
+    result = await api.GET("/api/v1/validation-tasks", { params: { query: { limit } } });
   } catch {
     return { status: "offline" };
   }

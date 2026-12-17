@@ -11,7 +11,7 @@ import { useStoredLanguage } from "@/features/contributor/contributor";
 import { menuScreens } from "@/features/navigation/tab-bar";
 
 const linkClasses =
-  "flex min-h-touch items-center gap-sm whitespace-nowrap rounded-control px-sm text-hint font-semibold wide:px-md";
+  "flex min-h-touch items-center gap-sm whitespace-nowrap px-sm text-hint font-semibold wide:px-md";
 
 /**
  * Navbar of the web (768px and more; below 1024px the icons and the long label are dropped to fit): floating at the top, detached from the
@@ -29,7 +29,7 @@ export function WebNavbar() {
     <div className="sticky top-none z-10 hidden px-md pt-md web:block">
       <nav
         aria-label="Menu"
-        className="relative mx-auto flex w-full max-w-wide items-center gap-md rounded-card border border-border bg-background px-md py-sm"
+        className="relative mx-auto flex w-full max-w-wide items-center gap-md rounded-card border border-border bg-background px-md py-sm shadow-sm"
       >
         <Link href="/" aria-label="Accueil" className="inline-flex min-h-touch shrink-0 items-center">
           <BrandLogo variant="wordmark" />
@@ -45,7 +45,7 @@ export function WebNavbar() {
                   <Link
                     href={screen.href}
                     aria-current={active ? "page" : undefined}
-                    className={`${linkClasses} ${active ? "bg-surface font-bold text-primary" : "text-muted"}`}
+                    className={`${linkClasses} rounded-control ${active ? "bg-primary-soft font-bold text-primary" : "text-muted"}`}
                   >
                     <span className="max-wide:hidden">{screen.icon}</span>
                     {screen.label}
@@ -58,7 +58,7 @@ export function WebNavbar() {
           <Link
             href="/langue"
             aria-label={`Langue : ${language.label}. Changer de langue`}
-            className={`${linkClasses} border-2 border-border-strong text-text`}
+            className={`${linkClasses} rounded-pill border border-border-strong text-text`}
           >
             <LanguageIcon />
             {language.label}
@@ -68,7 +68,7 @@ export function WebNavbar() {
           <Link
             href="/profil"
             aria-current={pathname === "/profil" ? "page" : undefined}
-            className={`${linkClasses} ${pathname === "/profil" ? "bg-surface font-bold text-primary" : "text-muted"}`}
+            className={`${linkClasses} rounded-control ${pathname === "/profil" ? "bg-primary-soft font-bold text-primary" : "text-muted"}`}
           >
             <span className="max-wide:hidden">
               <UserIcon />

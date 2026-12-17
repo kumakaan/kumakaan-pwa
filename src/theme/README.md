@@ -18,18 +18,18 @@ Palette officielle du logo Koumakaan. La page est **blanche et claire par défau
 
 Valeurs brutes, identiques en clair et en sombre : vert foncé `#0B6B12` (action principale), vert clair `#229C17` (contours, icônes, barre de l'onglet actif), vert surlignage `#29AD20`, jaune or `#FECF06`, orange `#FDA604`, encre `#052E0A` (texte sur fond clair, et texte posé sur jaune, orange ou vert clair), rouge Guinée `#CE1126` (erreurs, « non »), rouge REC `#E0142E`, texte doré sur clair `#7A5414`, crème `#F7F4EC`, blanc. En sombre, le vert s'éclaircit (`#3FBF4A`) avec de l'encre dessus.
 
-Aplats uniquement : jamais de dégradé (les dégradés du logo ne sont pas repris en interface), **aucune ombre** (seul `shadow-none` existe). Les surfaces se distinguent par une bordure fine (`border`) ou un aplat léger (`surface`, crème), jamais les deux. Rayons : 8 px pour les boutons et champs (`rounded-control`, `rounded-action`), 12 px pour les cartes (`rounded-card`) ; le cercle est réservé au bouton d'enregistrement et aux pastilles (`rounded-pill`, `rounded-full`). Le rouge ne sert qu'au bouton REC et aux erreurs (« non » est un refus, donc rouge d'erreur).
+Jamais de dégradé (les dégradés du logo ne sont pas repris en interface). Rendu de la refonte D86 (fiche `docs/refonte-visuelle/00-regles-communes.md`) : aplat plein pour l'action qui engage et pour les petits repères de couleur (disque de langue, coche) ; teinte pâle pour trois rôles seulement (état choisi ou allumé `primary-soft` avec bordure 2 px `primary`, pastille de points `accent-soft`, pastille « Envoyé » `primary-soft`) ; bordure fine pour les cartes et les éléments au repos. Un élément est délimité par une bordure, un fond ou une ombre, jamais les trois. Ombres : `shadow-none`, `shadow-sm` (éléments flottants : barre web, carte « Installer »), `shadow-md` (bouton principal plein seulement). Rayons, un par rôle : 14 px pour les champs et petits contrôles (`rounded-control`), pilule pour les boutons (`rounded-action`, `rounded-pill`), 20 px pour les cartes (`rounded-card`), cercle pour le bouton d'enregistrement, les disques et les coches (`rounded-full`). Le rouge ne sert qu'au bouton REC et aux erreurs (« non » est un refus, donc rouge d'erreur).
 
 Rôles des jetons :
 - `background` : le fond de page (blanc). `surface` : panneaux légers (crème). `border` : bordure fine décorative. `border-strong` : bord des champs et des boutons contour (3:1 minimum).
-- `primary` (vert foncé, texte blanc) : action principale et « oui » (`success`). `active` : contours et icônes, jamais du texte.
-- `accent` (jaune, texte encre, jamais de blanc dessus) : pastille de points, bouton « Gagner des points », progression. `accent-text` : texte doré, `#7A5414` en clair, jaune en sombre.
+- `primary` (vert foncé, texte blanc) : action principale et « oui » (`success`). `active` : contours et icônes, jamais du texte. `primary-soft` (`#EAF4EA`, sombre `#153A1B`) : fond de l'élément choisi ou allumé et de la pastille « Envoyé », texte encre dessus.
+- `accent` (jaune, texte encre, jamais de blanc dessus) : progression, badges pleins. `accent-soft` (`#FFF4CC`, sombre `#3A3108`) : pastille de points et bouton « Gagner des points », texte `text` dessus, étoile en `accent-text`. `accent-text` : texte doré, `#7A5414` en clair, jaune en sombre.
 - `danger` : « non », refus. `error-text`, `success-text` : textes d'erreur et de succès.
 - `rec` : **uniquement** le bouton d'enregistrement et son point rouge, entouré d'un anneau jaune qui pulse en taille.
 
 ### Couleurs de langue
 
-Les boutons de langue prennent quatre couleurs **à tour de rôle selon leur position** (`languageColorAt`) : 1re vert foncé (texte blanc), 2e jaune (texte encre), 3e orange (texte encre), 4e vert clair `#29AD20` (texte encre), puis on recommence. Les jetons `lang-green`, `lang-yellow`, `lang-orange`, `lang-leaf` sont des noms de couleurs, pas des langues : la liste des langues vient de l'api. En sombre, seul le vert change (`#3FBF4A`, texte encre).
+Les boutons de langue sont des cartes blanches bordées, en liste sur téléphone et autour du micro à partir de 768 px ; leur couleur est portée par un disque (`size-language-disc`, 56 à 60 px sur téléphone, 40 px au-delà) qui prend quatre couleurs **à tour de rôle selon leur position** (`languageColorAt`) : 1re vert foncé (icône blanche), 2e jaune (icône encre), 3e orange (icône encre), 4e vert clair `#29AD20` (icône encre), puis on recommence. La langue allumée ou touchée prend `primary-soft` et une bordure 2 px `primary`, quelle que soit sa couleur. Les jetons `lang-green`, `lang-yellow`, `lang-orange`, `lang-leaf` sont des noms de couleurs, pas des langues : la liste des langues vient de l'api. En sombre, seul le vert change (`#3FBF4A`, texte encre).
 
 ### Contrastes calculés (WCAG AA : 4,5:1 le texte, 3:1 le non textuel et le grand texte)
 
@@ -49,6 +49,10 @@ Clair (fond blanc) :
 | Blanc sur rouge `#CE1126` (« non ») et rouge sur blanc (erreurs) | 5,63 |
 | Blanc sur REC `#E0142E` | 4,87 |
 | Bord `#6B7D73` sur blanc (non texte) | 4,37 |
+| Encre sur `primary-soft` `#EAF4EA` (langue allumée ou choisie, « Envoyé ») | 13,29 |
+| Vert foncé sur `primary-soft` (lien actif, coche, bordure) | 5,96 |
+| Encre sur `accent-soft` `#FFF4CC` (pastille de points) | 13,60 |
+| Texte doré `#7A5414` sur `accent-soft` (étoile) | 6,14 |
 
 Sombre (choisi par la personne, fond `#0F1713`, surface `#17231D`) :
 
@@ -64,6 +68,10 @@ Sombre (choisi par la personne, fond `#0F1713`, surface `#17231D`) :
 | Erreur `#FF9AA6` sur fond | 9,05 |
 | Succès `#7FD9AE` sur fond | 10,79 |
 | Bord `#6F8A7B` sur fond / sur surface (non texte) | 4,86 / 4,32 |
+| Texte sur `primary-soft` `#153A1B` (langue allumée ou choisie, « Envoyé ») | 11,65 |
+| Vert `#3FBF4A` sur `primary-soft` (lien actif, coche, bordure) | 5,30 |
+| Texte sur `accent-soft` `#3A3108` (pastille de points) | 11,86 |
+| Jaune sur `accent-soft` (étoile) | 8,71 |
 | Blanc sur REC `#E0142E` | 4,87 |
 
 Pour ne pas casser les règles :

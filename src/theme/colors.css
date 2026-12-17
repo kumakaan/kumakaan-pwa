@@ -4,7 +4,10 @@
  * when the person turns it on (data-theme="dark" on <html>, see
  * features/theme/theme.ts). Dark green is the main action, yellow and orange
  * are for points, progress and waves, red is only for the record button and
- * for errors. Solid fills only, no color blends.
+ * for errors. No color blends. Strong fills for the actions that commit and
+ * for small color marks; pale tints only for three roles (chosen or lit state,
+ * points pill, "sent" pill); thin borders for cards and resting controls;
+ * soft shadows only on floating elements and on the main button (D86).
  * Each "on-*" color is the text or icon drawn on top of the matching fill:
  * dark text on yellow and orange, never white.
  * Contrast ratios are checked against WCAG AA (see README.md in this folder).
@@ -42,6 +45,8 @@
   /* Main action and active elements. */
   --kk-primary: var(--kk-green-dark);
   --kk-on-primary: var(--kk-white);
+  /* Pale green of a chosen or lit element, with a 2px primary border and ink text. */
+  --kk-primary-soft: #eaf4ea;
   /* Outlines, icons and the bar of the active tab (3:1 on white, never text). */
   --kk-active: var(--kk-green-light);
   /* "Keep" and "yes" actions. */
@@ -54,7 +59,8 @@
   /* Yellow: points, badges, progress. Never white on yellow. */
   --kk-accent: var(--kk-yellow);
   --kk-on-accent: var(--kk-ink);
-  --kk-accent-soft: var(--kk-yellow);
+  /* Pale yellow of the points pill, ink text on it, star in accent-text. */
+  --kk-accent-soft: #fff4cc;
   --kk-accent-text: var(--kk-gold-text-on-light);
 
   /* Recording: the red dot of the record button only, and its ring. */
@@ -72,8 +78,10 @@
   --kk-lang-leaf: var(--kk-green-highlight);
   --kk-on-lang-leaf: var(--kk-ink);
 
-  /* No shadows: surfaces are told apart by thin borders and flat fills. */
+  /* Shadows: none, sm for floating elements (web navbar, install card), md for the main filled button only. */
   --kk-shadow-none: none;
+  --kk-shadow-sm: 0 1px 2px rgba(5, 46, 10, 0.08);
+  --kk-shadow-md: 0 6px 16px -6px rgba(5, 46, 10, 0.25);
 }
 
 /* Dark mode, only when the person chooses it. */
@@ -94,13 +102,18 @@
   /* A brighter green so shapes stay visible on the dark page. */
   --kk-primary: #3fbf4a;
   --kk-on-primary: var(--kk-ink);
+  --kk-primary-soft: #153a1b;
   --kk-active: #3fbf4a;
   --kk-success: #3fbf4a;
   --kk-on-success: var(--kk-ink);
   --kk-danger: #ff7b89;
   --kk-on-danger: var(--kk-ink);
+  --kk-accent-soft: #3a3108;
   --kk-accent-text: var(--kk-yellow);
 
   --kk-lang-green: #3fbf4a;
   --kk-on-lang-green: var(--kk-ink);
+
+  --kk-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --kk-shadow-md: 0 6px 16px -6px rgba(0, 0, 0, 0.6);
 }

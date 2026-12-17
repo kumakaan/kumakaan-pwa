@@ -25,6 +25,7 @@
   --color-success-text: var(--kk-success-text);
   --color-primary: var(--kk-primary);
   --color-on-primary: var(--kk-on-primary);
+  --color-primary-soft: var(--kk-primary-soft);
   --color-active: var(--kk-active);
   --color-success: var(--kk-success);
   --color-on-success: var(--kk-on-success);
@@ -55,10 +56,13 @@
   --spacing-choice: var(--kk-size-choice);
   --spacing-mic: var(--kk-size-mic);
   --spacing-language: var(--kk-size-language);
-  --spacing-motif: var(--kk-size-motif);
+  --spacing-pad: var(--kk-size-pad);
+  --spacing-language-disc: var(--kk-size-language-disc);
+  --spacing-hub: var(--kk-size-hub);
+  --spacing-ring: var(--kk-size-ring);
+  --spacing-ring-height: var(--kk-size-ring-height);
   --spacing-icon: var(--kk-size-icon);
   --spacing-icon-lg: var(--kk-size-icon-lg);
-  --spacing-icon-language: var(--kk-size-icon-language);
   --spacing-content: var(--kk-size-content);
   --spacing-wide: var(--kk-size-wide);
   --spacing-button: var(--kk-size-button);
@@ -68,7 +72,6 @@
   --spacing-sm: var(--kk-space-sm);
   --spacing-md: var(--kk-space-md);
   --spacing-lg: var(--kk-space-lg);
-  --spacing-xl: var(--kk-space-xl);
 
   /* Text sizes: text-hint, text-label, text-title. */
   --text-hint: var(--kk-text-hint);
@@ -81,10 +84,6 @@
   --text-caption--line-height: 1.2;
   --text-display: var(--kk-text-display);
   --text-display--line-height: 1.1;
-  --text-hero: var(--kk-text-hero);
-  --text-hero--line-height: 1.15;
-  --text-heading: var(--kk-text-heading);
-  --text-heading--line-height: 1.15;
 
   /* One radius per component role. */
   --radius-control: var(--kk-radius-control);
@@ -92,8 +91,10 @@
   --radius-card: var(--kk-radius-card);
   --radius-pill: var(--kk-radius-pill);
 
-  /* No shadows: only shadow-none exists. */
+  /* Three shadows: none, sm (floating elements), md (main filled button). */
   --shadow-none: var(--kk-shadow-none);
+  --shadow-sm: var(--kk-shadow-sm);
+  --shadow-md: var(--kk-shadow-md);
 
   /* Poppins: 700 titles, 600 buttons, 400 text. */
   --font-sans: var(--font-brand);
@@ -105,4 +106,5 @@
   --animate-wave: kk-wave 1s ease-in-out infinite;
   --animate-pulse-ring: kk-pulse-ring 1.2s ease-in-out infinite;
   --animate-pop: kk-pop 0.5s ease-out;
+  --animate-ripple: kk-ripple 1.6s ease-out infinite;
 }

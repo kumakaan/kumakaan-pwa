@@ -66,6 +66,18 @@ export function SendStatus({ status }: { status: UploadStatus }) {
     !isOnline && (status === "local" || status === "pending")
       ? voicePhrases["no-connection"]
       : statusTexts[status];
+  // "Envoyé" is a pale green pill with ink text and a green check; the other states keep their plain line.
+  if (status === "sent") {
+    return (
+      <p
+        className="flex items-center justify-center gap-sm self-center rounded-pill bg-primary-soft px-md py-xs text-hint font-semibold text-text"
+        role="status"
+      >
+        <span className="flex shrink-0 text-primary">{statusIcons.sent}</span>
+        {text}
+      </p>
+    );
+  }
   return (
     <p className="flex items-center justify-center gap-sm text-hint text-muted" role="status">
       {statusIcons[status]}

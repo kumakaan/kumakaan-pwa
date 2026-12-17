@@ -120,11 +120,16 @@ export function PointsView({ language, justJoined, name }: PointsViewProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-md">
-      {name && <p className="text-center text-label font-bold">Bonjour {name}</p>}
+      {name && <p className="text-label font-bold">Bonjour {name}</p>}
       {justJoined && (
-        <p role="status" className="text-center text-hint font-bold text-success-text">
-          {voicePhrases["challenger-welcome"]}
-          {joined && ` ${voicePhrases["challenger-linked"]}`}
+        <p role="status" className="flex items-start gap-sm self-start rounded-card bg-primary-soft p-md text-hint font-bold text-text">
+          <span className="text-primary">
+            <CheckIcon />
+          </span>
+          <span>
+            {voicePhrases["challenger-welcome"]}
+            {joined && ` ${voicePhrases["challenger-linked"]}`}
+          </span>
         </p>
       )}
       {status === "stale" && (
@@ -144,8 +149,8 @@ export function PointsView({ language, justJoined, name }: PointsViewProps) {
                 <StarIcon />
               </LargeIcon>
             </span>
-            <p className="text-display font-bold text-accent-text">{points.confirmedPoints}</p>
-            <p className="text-hint font-semibold">
+            <p className="text-display font-bold">{points.confirmedPoints}</p>
+            <p className="text-hint font-bold">
               {pointsLabel(points.confirmedPoints)} {points.confirmedPoints > 1 ? "confirmés" : "confirmé"}
             </p>
             {hasPoints ? (
@@ -191,19 +196,19 @@ export function PointsView({ language, justJoined, name }: PointsViewProps) {
         </div>
 
         <div className="flex flex-col gap-md">
-          {/* Phone: the main action above, the listen icon under it. Web: one row, main on the left. */}
+          {/* The one strong action of the screen: the filled button, with the secondary rewards button under it. */}
           <div className="flex flex-col gap-md web:flex-row web:items-center">
             <button
               type="button"
               onClick={() => router.push("/mission")}
-              className="flex min-h-main w-full items-center justify-center gap-sm whitespace-nowrap rounded-action bg-primary px-md text-label font-bold text-on-primary web:min-h-touch web:flex-1"
+              className="flex min-h-main w-full items-center justify-center gap-sm whitespace-nowrap rounded-action bg-primary px-md text-label font-bold text-on-primary shadow-md web:min-h-touch web:flex-1"
             >
               <MicIcon />
               Enregistrer une voix
             </button>
           </div>
           <BigButton
-            tone="accent"
+            tone="light"
             shape="wide"
             icon={<GiftIcon />}
             label="Récompenses"

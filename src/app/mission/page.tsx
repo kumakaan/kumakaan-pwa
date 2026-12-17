@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CheckIcon, LanguageIcon, LargeIcon, MicIcon, RetryIcon, SpeakerIcon, StopIcon } from "@/components/ui/icons";
 import { PageShell } from "@/components/ui/page-shell";
@@ -9,7 +9,10 @@ import { AppHeader } from "@/features/challenger/app-header";
 import { useTypedInput } from "@/features/challenger/use-typed-input";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { MissionCard } from "@/features/missions/mission-card";
+import { MissionList } from "@/features/missions/mission-list";
+import { MissionNav } from "@/features/missions/mission-nav";
 import { sayMission, useMissions } from "@/features/missions/missions";
+import { useListNavigation } from "@/features/navigation/list-view";
 import { MicrophoneError, startRecording, type Take } from "@/features/recording/recorder";
 import { SendStatus, useLastRecording, useRecordingsToday } from "@/features/sync/send-status";
 import { SoundBars } from "@/components/ui/waves";
@@ -30,12 +33,46 @@ const micMessages = {
   unavailable: "Le micro ne marche pas sur ce téléphone. Essayez avec un autre téléphone.",
 } as const;
 
-/** Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry. */
+/** Shown while the missions are read from the phone or downloaded, and before the address is read. */
+function MissionsLoading() {
+  return (
+    <PageShell>
+      <AppHeader />
+      <main className="flex flex-1 flex-col items-center justify-center gap-md web:my-auto web:flex-none">
+        <span className="text-primary motion-safe:animate-pulse-ring">
+          <LargeIcon>
+            <MicIcon />
+          </LargeIcon>
+        </span>
+        <p role="status" className="text-center text-hint text-muted">
+          Chargement des missions…
+        </p>
+      </main>
+    </PageShell>
+  );
+}
+
+/** The view is read from the address: the static page needs a Suspense boundary around it. */
 export default function MissionPage() {
+  return (
+    <Suspense fallback={<MissionsLoading />}>
+      <MissionScreen />
+    </Suspense>
+  );
+}
+
+/**
+ * Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry.
+ * Arrows skip to the next mission or go back to the previous one; a second view lists the missions (D89).
+ */
+function MissionScreen() {
   const router = useRouter();
   const voice = useScreenVoice();
   const language = useStoredLanguage();
-  const { status, mission, next, reload } = useMissions(language);
+  const { status, mission, missions, done, next, step, open, reload } = useMissions(language);
+  // Once the person used the list during the visit, a kept mission leads back to it; otherwise the next mission
+  // follows, as before the list existed: no extra step for the person who only speaks.
+  const { view, listUsed, openList, closeList, showTileItem } = useListNavigation("/mission");
   const typed = useTypedInput();
   const lastRecording = useLastRecording();
   const keptToday = useRecordingsToday();
@@ -75,17 +112,31 @@ export default function MissionPage() {
     [],
   );
 
+  // The list replaces the mission: a recording still running (back button of the phone) is dropped, as when the
+  // screen is left. A take waiting for "Garder" or "Refaire" stays with its mission.
+  useLayoutEffect(() => {
+    if (view === "list") return;
+    return () => {
+      request.current?.abort();
+      request.current = null;
+      setAsking(false);
+      setPhase((left) => (left.name === "recording" ? { name: "ready" } : left));
+    };
+  }, [view]);
+
   // The sounds below are keyed on the language id: a fresh list from the api (back online) replaces the language
   // object but must not say them again. Read right before each sound: null while the microphone is asked for or
   // records, so no guide or instruction ever ends up in a voice.
   const languageId = language?.id;
   const languageToSpeak = useEffectEvent(() => (request.current ? null : (language ?? null)));
 
-  // Say the instruction when a mission appears, unless it comes back with a take to listen to.
+  // Say the instruction when a mission appears, unless it comes back with a take to listen to. The list is silent
+  // (D60): the instruction is said when a mission is opened from it.
   const hasTake = useEffectEvent(() => take !== null);
+  const showsMission = view === "item";
   useEffect(() => {
     let cancelled = false;
-    if (languageId && mission && !hasTake()) {
+    if (languageId && mission && showsMission && !hasTake()) {
       void (async () => {
         if (!languageToSpeak()) return;
         // Stopped (microphone tapped, mission kept, screen left): the instruction must not follow.
@@ -101,7 +152,7 @@ export default function MissionPage() {
       cancelled = true;
       voice.stop();
     };
-  }, [languageId, mission, voice]);
+  }, [languageId, mission, showsMission, voice]);
 
   useEffect(() => {
     if (status !== "empty" || !languageId) return;
@@ -138,7 +189,7 @@ export default function MissionPage() {
     if ((event.key !== " " && event.key !== "Enter") || event.repeat) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest("button, a, input, textarea, select")) return;
-    if (!mission) return;
+    if (!mission || !showsMission) return;
     if (phase.name === "recording") recorder.current?.stop();
     else if (phase.name === "ready") void startMicrophone();
     else return;
@@ -154,23 +205,7 @@ export default function MissionPage() {
   // No language: being sent to the language choice.
   if (language === null) return null;
 
-  if (!language || status === "loading") {
-    return (
-      <PageShell>
-        <AppHeader />
-        <main className="flex flex-1 flex-col items-center justify-center gap-md web:my-auto web:flex-none">
-          <span className="text-primary motion-safe:animate-pulse-ring">
-            <LargeIcon>
-              <MicIcon />
-            </LargeIcon>
-          </span>
-          <p role="status" className="text-center text-hint text-muted">
-            Chargement des missions…
-          </p>
-        </main>
-      </PageShell>
-    );
-  }
+  if (!language || status === "loading") return <MissionsLoading />;
 
   if (!mission) {
     return (
@@ -263,6 +298,7 @@ export default function MissionPage() {
       if (!navigator.onLine) await voice.auto.speak("no-connection", language);
       setPhase({ name: "ready" });
       next();
+      if (listUsed()) openList();
     } finally {
       keeping.current = false;
     }
@@ -300,7 +336,24 @@ export default function MissionPage() {
     setPhase({ name: "ready" });
   }
 
+  function openFromList(id: string) {
+    open(id);
+    showTileItem();
+  }
+
+  if (view === "list") {
+    return (
+      <PageShell width="wide">
+        <AppHeader back={{ onClick: closeList }} title="Missions" />
+        <main className="flex flex-col">
+          <MissionList missions={missions} done={done} onOpen={openFromList} />
+        </main>
+      </PageShell>
+    );
+  }
+
   const recording = phase.name === "recording";
+  const toRecord = missions.filter((item) => !done.has(item.id));
 
   return (
     <PageShell width="wide">
@@ -309,12 +362,23 @@ export default function MissionPage() {
         {keptToday > 0 && (
           <p
             role="status"
-            className="flex items-center justify-center gap-sm rounded-control bg-surface px-md py-xs text-hint text-accent-text web:col-span-2"
+            className="flex min-h-touch items-center justify-center gap-sm self-center rounded-pill bg-accent-soft px-md text-hint text-text web:col-span-2 web:justify-self-center"
           >
-            <MicIcon />
-            {keptToday} {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
+            <span className="flex shrink-0 text-accent-text">
+              <MicIcon />
+            </span>
+            <span>
+              <span className="font-bold">{keptToday}</span> {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
+            </span>
           </p>
         )}
+        <MissionNav
+          count={toRecord.length}
+          position={toRecord.findIndex((item) => item.id === mission.id)}
+          locked={recording || asking || phase.name === "review"}
+          onStep={step}
+          onList={openList}
+        />
         <MissionCard mission={mission} onReplay={replayMission} />
         <div className="flex flex-col gap-md max-web:mt-auto">
           {shownRecording && <SendStatus status={shownRecording.uploadStatus} />}

@@ -163,15 +163,6 @@ export function FlameIcon() {
   );
 }
 
-export function BackspaceIcon() {
-  return (
-    <Icon>
-      <path d="M9 5h11v14H9l-6-7z" />
-      <path d="M12.5 9.5l4 5M16.5 9.5l-4 5" />
-    </Icon>
-  );
-}
-
 export function ClockIcon() {
   return (
     <Icon>

@@ -39,7 +39,7 @@ export function MissionCard({ mission, onReplay }: { mission: Mission; onReplay?
                 type="button"
                 onClick={onReplay}
                 aria-label="Réécouter la consigne"
-                className="flex size-touch shrink-0 items-center justify-center rounded-control bg-primary text-on-primary"
+                className="flex size-touch shrink-0 items-center justify-center rounded-full bg-primary text-on-primary"
               >
                 <SpeakerIcon />
               </button>
