@@ -9,7 +9,7 @@ import { WebNavbar } from "@/features/navigation/web-navbar";
 
 /**
  * Frame of every screen. The screen scrolls by itself and the tabs never
- * scroll with it, so nothing (keypad, buttons) can end up behind them.
+ * scroll with it, so nothing (fields, buttons) can end up behind them.
  * Phone (below 768px): screen above, tabs below. Web: floating navbar on top
  * of the screen, no tabs.
  */
