@@ -84,9 +84,9 @@ export default function StartPage() {
   return (
     <PageShell>
       <AppHeader hideBrand />
-      <main className="flex flex-1 flex-col items-center justify-center gap-lg text-center web:mt-auto web:flex-none">
+      <main className="flex flex-1 flex-col items-center justify-center gap-lg text-center web:my-auto web:flex-none">
         <BrandLogo variant="full" />
-        <h1 className="max-w-form text-balance text-title font-bold text-primary">
+        <h1 className="max-w-form text-balance text-title font-bold text-text">
           La voix de nos langues, la mémoire de notre peuple.
         </h1>
         {languages.length > 0 && <p className="text-hint text-muted">{joinLanguageLabels(languages)}</p>}
@@ -116,7 +116,9 @@ export default function StartPage() {
             className="flex min-h-touch items-center gap-sm px-md text-hint font-semibold text-primary underline"
           >
             <LanguageIcon />
-            Langue : {language.label}. Changer
+            <span>
+              Langue : <strong className="font-bold text-text">{language.label}</strong>. Changer
+            </span>
           </Link>
         )}
       </main>
