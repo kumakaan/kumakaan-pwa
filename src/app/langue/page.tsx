@@ -13,13 +13,14 @@ import {
   changeLanguage,
   readSession,
   useLanguageGone,
+  useStoredLanguage,
   storeLanguage,
 } from "@/features/contributor/contributor";
 import { readStoredMode } from "@/features/challenger/challenger";
 import { ensureLanguageGuides, syncLanguagePack } from "@/features/languages/language-pack";
 import { refreshLanguages, useLanguages } from "@/features/languages/languages";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
-import { ringHeight, ringOffsetX, ringOffsetY, ringSpots } from "./ring-layout";
+import { ringOffset, ringSpots } from "./ring-layout";
 
 // Full class names, so Tailwind finds them in the source. The color of a language is carried by its disc only.
 const languageClasses: Record<LanguageColor, string> = {
@@ -41,6 +42,7 @@ export default function Home() {
   // The touched language stays lit, with a check, while the next screen opens.
   const [chosenIndex, setChosenIndex] = useState<number | null>(null);
   const languageGone = useLanguageGone();
+  const stored = useStoredLanguage();
   const chosen = useRef(false);
   const lit = languages.length > 0 ? languages[litIndex % languages.length] : null;
   const spots = ringSpots(languages.length);
@@ -145,20 +147,22 @@ export default function Home() {
 
   return (
     <PageShell width="wide">
-      <AppHeader />
+      {/* Phones only: the web has the navbar. */}
+      <AppHeader back={{ href: "/" }} hideOnWeb />
 
-      <main className="flex flex-1 flex-col justify-center gap-lg">
+      <main className="flex flex-1 flex-col web:justify-center web:gap-lg">
         {languageGone ? (
-          <p role="status" className="text-center text-hint">
+          <p role="status" className="mb-md text-hint web:mb-none web:text-center">
             {voicePhrases["language-gone"]}
           </p>
         ) : null}
-        <h1 className="text-center text-title font-bold">Choisissez votre langue</h1>
-        {/* Microphone in the middle, languages around it: the lit one is linked to the microphone. */}
-        <div
-          className="relative mx-auto w-full max-w-ring"
-          style={{ height: ringHeight(spots) }}
-        >
+        <h1 className="text-title font-bold web:text-center">Choisissez votre langue</h1>
+        <p className="mt-sm text-hint text-muted web:hidden">Touchez votre langue pour continuer.</p>
+        {/*
+         * One button per language, placed by the screen class: a list of rows on phones; on the web, a ring
+         * around a microphone, with a line between the microphone and the lit language.
+         */}
+        <div className="mt-lg w-full web:relative web:mx-auto web:mt-none web:h-ring-height web:max-w-ring">
           {litSpot ? (
             // Box between the center and the middle of the lit button, same formula as the buttons
             // (plus 2px on each side so a straight line keeps a width); the line is its diagonal.
@@ -166,19 +170,19 @@ export default function Home() {
               aria-hidden="true"
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
-              className="absolute text-focus"
+              className="absolute hidden text-focus web:block"
               style={{
-                left: `calc(50% - 2px${litSpot.cx < 0 ? ` + ${ringOffsetX(litSpot)}` : ""})`,
-                top: `calc(50% - 2px${litSpot.cy < 0 ? ` + ${ringOffsetY(litSpot)}` : ""})`,
-                width: `calc(${ringOffsetX(litSpot)} * ${litSpot.cx < 0 ? -1 : 1} + 4px)`,
-                height: `calc(${ringOffsetY(litSpot)} * ${litSpot.cy < 0 ? -1 : 1} + 4px)`,
+                left: `calc(50% - 2px${litSpot.x < 0 ? ` + ${ringOffset(litSpot.x)}` : ""})`,
+                top: `calc(50% - 2px${litSpot.y < 0 ? ` + ${ringOffset(litSpot.y)}` : ""})`,
+                width: `calc(${ringOffset(Math.abs(litSpot.x))} + 4px)`,
+                height: `calc(${ringOffset(Math.abs(litSpot.y))} + 4px)`,
               }}
             >
               <line
-                x1={litSpot.cx === 0 ? 50 : litSpot.cx < 0 ? 100 : 0}
-                y1={litSpot.cy === 0 ? 50 : litSpot.cy < 0 ? 100 : 0}
-                x2={litSpot.cx === 0 ? 50 : litSpot.cx < 0 ? 0 : 100}
-                y2={litSpot.cy === 0 ? 50 : litSpot.cy < 0 ? 0 : 100}
+                x1={litSpot.x === 0 ? 50 : litSpot.x < 0 ? 100 : 0}
+                y1={litSpot.y === 0 ? 50 : litSpot.y < 0 ? 100 : 0}
+                x2={litSpot.x === 0 ? 50 : litSpot.x < 0 ? 0 : 100}
+                y2={litSpot.y === 0 ? 50 : litSpot.y < 0 ? 0 : 100}
                 stroke="currentColor"
                 strokeWidth="3"
                 vectorEffect="non-scaling-stroke"
@@ -187,7 +191,7 @@ export default function Home() {
           ) : null}
           <div
             aria-hidden="true"
-            className="absolute left-1/2 top-1/2 size-hub -translate-x-1/2 -translate-y-1/2"
+            className="absolute left-1/2 top-1/2 hidden size-hub -translate-x-1/2 -translate-y-1/2 web:block"
           >
             {/* Two thin rings leave the microphone while a name is said; they start again with each name. */}
             {litSpot && chosenIndex === null ? (
@@ -202,41 +206,52 @@ export default function Home() {
               </span>
             </span>
           </div>
-          <ul>
+          <ul className="flex flex-col gap-sm web:block">
             {languages.map((language, index) => {
-              // Lit (its name is said) or chosen: pale green and a thicker green border, never the color alone.
+              // Lit (its name is said) or chosen: pale green and a green border, never the color alone.
               const shown = index === shownIndex;
+              const inUse = language.id === stored?.id;
+              // Phones: the check is on the language in use, then on the touched one. Web: on the touched one only.
+              const checked = chosenIndex === null ? inUse : index === chosenIndex;
               return (
                 <li
                   key={language.id}
-                  className="absolute h-language w-pad"
+                  className="web:absolute web:h-language web:w-pad web:-translate-x-1/2 web:-translate-y-1/2"
+                  // Without effect on the rows of the phone, which are not positioned.
                   style={{
-                    left: `calc(50% + ${ringOffsetX(spots[index])})`,
-                    top: `calc(50% + ${ringOffsetY(spots[index])})`,
-                    transform: "translate(-50%, -50%)",
+                    left: `calc(50% + ${ringOffset(spots[index].x)})`,
+                    top: `calc(50% + ${ringOffset(spots[index].y)})`,
                   }}
                 >
                   <button
                     type="button"
                     onClick={() => void choose(index)}
-                    className={`relative flex size-full flex-col items-center justify-center gap-xs rounded-card px-xs text-label font-bold text-text ${
-                      shown ? "border-2 border-primary bg-primary-soft" : "border border-border-strong bg-background"
+                    aria-current={inUse ? "true" : undefined}
+                    className={`relative flex min-h-language size-full items-center gap-md rounded-card border-2 p-sm pr-md text-start text-label font-bold text-text web:flex-col-reverse web:justify-center web:gap-xs web:px-xs web:py-none web:text-center ${
+                      shown ? "border-primary bg-primary-soft" : "border-border-strong bg-background web:border"
                     }`}
                   >
-                    {language.label}
                     <span
                       className={`flex size-language-disc shrink-0 items-center justify-center rounded-full ${languageClasses[languageColorAt(index)]}`}
                     >
                       {shown ? <SoundBars active={chosenIndex === null} /> : <SpeakerIcon />}
                     </span>
-                    {index === chosenIndex ? (
+                    <span className="min-w-0 flex-1 web:flex-none">{language.label}</span>
+                    {checked ? (
                       <span
                         aria-hidden="true"
-                        className="absolute -right-sm -top-sm flex items-center justify-center rounded-full bg-primary p-xs text-on-primary"
+                        className={`flex size-lg shrink-0 items-center justify-center rounded-full bg-primary text-on-primary web:absolute web:-right-sm web:-top-sm web:size-auto web:p-xs ${
+                          index === chosenIndex ? "" : "web:hidden"
+                        }`}
                       >
                         <CheckIcon />
                       </span>
-                    ) : null}
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="size-lg shrink-0 rounded-full border-2 border-border-strong web:hidden"
+                      />
+                    )}
                   </button>
                 </li>
               );

@@ -29,7 +29,7 @@ Rôles des jetons :
 
 ### Couleurs de langue
 
-Les boutons de langue sont des cartes blanches à bordure fine ; leur couleur est portée par un disque (`size-language-disc`, environ 40 px) qui prend quatre couleurs **à tour de rôle selon leur position** (`languageColorAt`) : 1re vert foncé (icône blanche), 2e jaune (icône encre), 3e orange (icône encre), 4e vert clair `#29AD20` (icône encre), puis on recommence. La langue allumée ou touchée prend `primary-soft` et une bordure 2 px `primary`, quelle que soit sa couleur. Les jetons `lang-green`, `lang-yellow`, `lang-orange`, `lang-leaf` sont des noms de couleurs, pas des langues : la liste des langues vient de l'api. En sombre, seul le vert change (`#3FBF4A`, texte encre).
+Les boutons de langue sont des cartes blanches bordées, en liste sur téléphone et autour du micro à partir de 768 px ; leur couleur est portée par un disque (`size-language-disc`, 56 à 60 px sur téléphone, 40 px au-delà) qui prend quatre couleurs **à tour de rôle selon leur position** (`languageColorAt`) : 1re vert foncé (icône blanche), 2e jaune (icône encre), 3e orange (icône encre), 4e vert clair `#29AD20` (icône encre), puis on recommence. La langue allumée ou touchée prend `primary-soft` et une bordure 2 px `primary`, quelle que soit sa couleur. Les jetons `lang-green`, `lang-yellow`, `lang-orange`, `lang-leaf` sont des noms de couleurs, pas des langues : la liste des langues vient de l'api. En sombre, seul le vert change (`#3FBF4A`, texte encre).
 
 ### Contrastes calculés (WCAG AA : 4,5:1 le texte, 3:1 le non textuel et le grand texte)
 

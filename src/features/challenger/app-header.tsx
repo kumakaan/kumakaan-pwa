@@ -61,7 +61,7 @@ export function AppHeader({ back, title, hidePoints, hideBrand, hideOnWeb }: App
       {hidePoints || mode === "loading" ? null : (
         // The web navbar already shows the points or the invitation.
         <span className="flex min-w-0 items-center gap-sm web:hidden">
-          {mode === "challenger" ? <PointsPill /> : <ChallengerButton />}
+          {mode === "challenger" ? <PointsPill compact={Boolean(title)} /> : <ChallengerButton />}
         </span>
       )}
     </header>
