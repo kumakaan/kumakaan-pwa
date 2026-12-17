@@ -12,7 +12,8 @@ import type { VoiceResult } from "@/lib/voice/speak";
 import { api, apiFileUrl } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { db, type PromptRow } from "@/lib/db/database";
-import { missionRequestLimit } from "@/features/missions/request-limit";
+import { findAround } from "@/features/navigation/find-around";
+import { batchRequestLimit } from "@/features/navigation/request-limit";
 
 export type Mission = {
   id: string;
@@ -137,7 +138,7 @@ async function fetchBatch(language: LanguageId, signal: AbortSignal): Promise<vo
     const sentBefore = await sentRecordingIds();
     // The missions still on the phone (skipped ones too) may come back first: room is left for new ones.
     const onPhone = await db.prompt.where("language").equals(language).count();
-    const limit = missionRequestLimit(onPhone, appConfig.missionBatchSize, appConfig.missionRequestMax);
+    const limit = batchRequestLimit(onPhone, appConfig.batchSize, appConfig.batchRequestMax);
     const { data } = await api.GET("/api/v1/tasks", {
       params: { query: { languageCode: language, limit } },
       signal,
@@ -247,18 +248,6 @@ function missionFromRow(row: PromptRow, urls: string[]): Mission {
  */
 type MissionList = { missions: Mission[]; index: number; done: string[] };
 
-/**
- * First index from `from` in `direction` that `accepts`, going round the list and never `from` itself;
- * -1 when no other index accepts.
- */
-export function findAround(length: number, from: number, direction: 1 | -1, accepts: (index: number) => boolean): number {
-  for (let offset = 1; offset < length; offset++) {
-    const index = (((from + direction * offset) % length) + length) % length;
-    if (accepts(index)) return index;
-  }
-  return -1;
-}
-
 export function useMissions(language: Language | null | undefined): MissionsState {
   // null until a first mission is ready, or until the phone and the API have none.
   const [list, setList] = useState<MissionList | null>(null);
@@ -310,7 +299,7 @@ export function useMissions(language: Language | null | undefined): MissionsStat
     });
     void (async () => {
       await addNewMissions(languageId);
-      if (cancelled || listed.size >= appConfig.missionBatchSize / 2) return;
+      if (cancelled || listed.size >= appConfig.batchSize / 2) return;
       const joined = batch?.language === languageId;
       await downloadBatch(languageId);
       await addNewMissions(languageId);

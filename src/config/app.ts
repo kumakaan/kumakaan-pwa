@@ -13,10 +13,10 @@ export const appConfig = {
    * the consent audio, so the new version and date are stored again.
    */
   consentVersion: "2026-12-01",
-  /** Missions downloaded and reserved at once (MOB-01, API-03). */
-  missionBatchSize: 10,
-  /** Most missions the API sends in one answer (TASKS_BATCH_MAX of the API). */
-  missionRequestMax: 50,
+  /** Missions downloaded and reserved at once (MOB-01, API-03), and voices to judge asked for at once. */
+  batchSize: 10,
+  /** Most missions or voices the API sends in one answer (TASKS_BATCH_MAX of the API). */
+  batchRequestMax: 50,
   /** How long a batch stays reserved for the person (API-03). */
   batchReservationHours: 48,
   /** Points of a validated recording, shown as pending until confirmed (CHA-05, CHA-07). */

@@ -74,7 +74,7 @@ function ListenScreen() {
   const { mode } = useChallengerProfile();
   const languageId = language?.id;
   const signedIn = mode === "challenger";
-  const { status, current, following, voices, judged, left, step, open, markJudged, markFailed, reload } =
+  const { status, current, unavailable, following, voices, judged, left, step, open, markJudged, markFailed, reload } =
     useVoicesToJudge(signedIn ? languageId : undefined);
   // Once the person used the list during the visit, a verdict leads back to it; otherwise the next voice follows,
   // as before the list existed.
@@ -133,12 +133,12 @@ function ListenScreen() {
   // (D60): the voice plays on a tap. Another voice or the list stops the sound.
   useEffect(() => {
     const spoken = languageRef.current;
-    if (!current || !showsVoice || !spoken) return;
+    if (!current || unavailable || !showsVoice || !spoken) return;
     let cancelled = false;
     void (async () => {
       const url = await downloads.get(current);
       if (cancelled) return;
-      // This voice cannot be downloaded: go on with the next one.
+      // This voice cannot be downloaded: the next one follows, or this one stays when the person picked it.
       if (!url) {
         markFailed(current.id);
         return;
@@ -155,7 +155,7 @@ function ListenScreen() {
       setPlaying(false);
       voice.stop();
     };
-  }, [current, showsVoice, markFailed, voice, listen, downloads]);
+  }, [current, unavailable, showsVoice, markFailed, voice, listen, downloads]);
 
   // While a voice is judged, the next one (only one) is fetched ahead.
   useEffect(() => {
@@ -206,7 +206,7 @@ function ListenScreen() {
   if (view === "list" && voices.length > 0 && (phase === "judging" || phase === "offline")) {
     return (
       <PageShell width="wide">
-        <AppHeader back={{ onClick: closeList }} title="Voix à écouter" />
+        <AppHeader back={{ onClick: closeList }} title="Voix" />
         <main className="flex flex-col">
           <VoiceList voices={voices} judged={judged} onOpen={openFromList} />
         </main>
@@ -215,25 +215,53 @@ function ListenScreen() {
   }
 
   if (phase === "judging" && current && showsVoice) {
-    const mission = current?.mission ?? null;
+    const mission = current.mission;
+    const nav = (
+      <ItemNav
+        labels={navLabels}
+        count={left.length}
+        position={left.findIndex((item) => item.id === current.id)}
+        locked={busy}
+        onStep={step}
+        onList={openList}
+      />
+    );
+    const mainClasses = `flex flex-1 flex-col gap-md ${
+      mission
+        ? "web:grid web:grid-cols-2 web:content-center web:items-center web:gap-lg"
+        : "web:mx-auto web:w-full web:max-w-form web:justify-center"
+    }`;
+
+    // Picked in the list but not downloaded: the person stays on this voice, with nothing to judge yet.
+    if (unavailable) {
+      return (
+        <PageShell width={mission ? "wide" : undefined}>
+          <AppHeader />
+          {nav}
+          <main className={mainClasses}>
+            {mission && <MissionCard mission={mission} />}
+            <div className="flex flex-col gap-md max-web:flex-1">
+              <p role="alert" className="text-center text-hint font-semibold text-error-text max-web:my-auto">
+                {voicePhrases["judge-offline"]}
+              </p>
+              <BigButton
+                tone="primary"
+                shape="main"
+                icon={<RetryIcon />}
+                label="Réessayer"
+                onClick={() => open(current.id)}
+              />
+            </div>
+          </main>
+        </PageShell>
+      );
+    }
+
     return (
       <PageShell width={mission ? "wide" : undefined}>
         <AppHeader />
-        <ItemNav
-          labels={navLabels}
-          count={left.length}
-          position={left.findIndex((item) => item.id === current.id)}
-          locked={busy}
-          onStep={step}
-          onList={openList}
-        />
-        <main
-          className={`flex flex-1 flex-col gap-md ${
-            mission
-              ? "web:grid web:grid-cols-2 web:content-center web:items-center web:gap-lg"
-              : "web:mx-auto web:w-full web:max-w-form web:justify-center"
-          }`}
-        >
+        {nav}
+        <main className={mainClasses}>
           {mission && (
             <MissionCard mission={mission} />
           )}
