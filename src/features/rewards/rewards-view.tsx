@@ -56,7 +56,7 @@ function Progress({ have, cost }: { have: number; cost: number }) {
   const percent = Math.min(100, Math.round((have / cost) * 100));
   return (
     <div className="flex flex-col gap-xs">
-      <div className="h-sm w-full overflow-hidden rounded-pill bg-surface" aria-hidden="true">
+      <div className="h-sm w-full overflow-hidden rounded-pill bg-border-strong" aria-hidden="true">
         <div className="h-full rounded-pill bg-accent" style={{ width: `${percent}%` }} />
       </div>
       <p className="text-hint font-semibold text-accent-text">Encore {pointsText(cost - have)}</p>
@@ -105,13 +105,14 @@ function OfferCard({ offer, balance, onExchange }: { offer: Offer; balance: numb
   );
 }
 
-const statusLooks: Record<Redemption["status"], { label: string; icon: ReactNode; className: string }> = {
-  en_attente: { label: "En cours", icon: <ClockIcon />, className: "bg-accent text-on-accent" },
-  servie: { label: "Reçue", icon: <CheckIcon />, className: "bg-success text-on-success" },
+const statusLooks: Record<Redemption["status"], { label: string; icon: ReactNode; className: string; iconClassName: string }> = {
+  en_attente: { label: "En cours", icon: <ClockIcon />, className: "bg-accent-soft text-text", iconClassName: "text-accent-text" },
+  servie: { label: "Reçue", icon: <CheckIcon />, className: "bg-primary-soft text-text", iconClassName: "text-primary" },
   refusee: {
     label: "Refusée, points rendus",
     icon: <CrossIcon />,
-    className: "border border-border bg-surface text-error-text",
+    className: "bg-surface text-error-text",
+    iconClassName: "",
   },
 };
 
@@ -122,7 +123,7 @@ function StatusBadge({ status }: { status: Redemption["status"] }) {
     <span
       className={`flex w-fit items-center gap-xs rounded-pill px-sm py-xs text-hint font-semibold ${look.className}`}
     >
-      {look.icon}
+      <span className={look.iconClassName}>{look.icon}</span>
       {look.label}
     </span>
   );
@@ -336,7 +337,7 @@ export function RewardsView() {
           <StarIcon />
         </span>
         <div>
-          <p className="text-title font-bold text-accent-text">{formatCount(balance)}</p>
+          <p className="text-title font-bold">{formatCount(balance)}</p>
           <p className="text-hint text-muted">{balance > 1 ? "points confirmés" : "point confirmé"}</p>
         </div>
       </section>

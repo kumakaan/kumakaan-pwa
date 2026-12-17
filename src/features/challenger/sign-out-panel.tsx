@@ -11,7 +11,7 @@ import { signOut, signOutQuestion, waitingSentence } from "@/features/challenger
  * "Se déconnecter" with a confirmation first.
  * Returns the icon button to put in a row, and the message or question to show under it.
  */
-export function useSignOut(): { trigger: ReactNode; panel: ReactNode } {
+export function useSignOut(): { trigger: ReactNode; panel: ReactNode; open: boolean } {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,6 +42,7 @@ export function useSignOut(): { trigger: ReactNode; panel: ReactNode } {
 
   if (!asking) {
     return {
+      open: false,
       trigger,
       panel: notice && (
         <p role="alert" className="text-hint font-semibold text-error-text">
@@ -52,12 +53,13 @@ export function useSignOut(): { trigger: ReactNode; panel: ReactNode } {
   }
 
   return {
+    open: true,
     trigger,
     panel: (
       <div role="alertdialog" aria-label="Se déconnecter" className="flex flex-col gap-md rounded-card border border-border p-md">
         <p className="text-hint font-semibold">{signOutQuestion}</p>
         <BigButton
-          tone="danger"
+          tone="success"
           shape="wide"
           icon={<LogoutIcon />}
           label="Oui, me déconnecter"

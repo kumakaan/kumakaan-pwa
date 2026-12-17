@@ -54,7 +54,7 @@ function rankLabel(rank: number): string {
   return rank === 1 ? "1er" : `${rank}e`;
 }
 
-/** Top 10 of the people with points: two tabs, own row marked by a badge and a border, own place under the list when outside it. */
+/** Top 10 of the people with points: two tabs, own row marked by a badge and a pale fill, own place under the list when outside it. */
 export function Leaderboard({ onMission }: { onMission: () => void }) {
   const [period, setPeriod] = useState<Period>("week");
   const { state, reload } = useLeaderboard(period);
@@ -62,15 +62,15 @@ export function Leaderboard({ onMission }: { onMission: () => void }) {
   return (
     <section aria-label="Classement" className="flex flex-col gap-sm">
       <h2 className="text-label font-bold">Classement</h2>
-      <div role="group" aria-label="Période du classement" className="flex gap-xs rounded-control bg-surface p-xs">
+      <div role="group" aria-label="Période du classement" className="flex gap-sm">
         {periods.map((item) => (
           <button
             key={item.value}
             type="button"
             aria-pressed={period === item.value}
             onClick={() => setPeriod(item.value)}
-            className={`flex min-h-touch min-w-0 flex-1 items-center justify-center rounded-control px-sm text-center text-hint font-semibold ${
-              period === item.value ? "bg-primary text-on-primary" : "text-text"
+            className={`flex min-h-touch min-w-0 flex-1 items-center justify-center rounded-control border-2 px-sm text-center text-hint font-semibold text-text ${
+              period === item.value ? "border-primary bg-primary-soft" : "border-border-strong bg-background"
             }`}
           >
             {item.label}
@@ -99,17 +99,21 @@ export function Leaderboard({ onMission }: { onMission: () => void }) {
         </div>
       ) : (
         <>
-          <ol className="flex flex-col gap-xs">
+          <ol className="divide-y divide-border overflow-hidden rounded-card border border-border bg-background">
             {state.board.entries.map((entry, index) => (
               <li
                 // Ties share a rank and short names can repeat: the position in the list is unique.
                 key={index}
                 aria-current={entry.isMe ? "true" : undefined}
-                className={`flex min-h-touch items-center gap-sm rounded-control px-md py-xs ${
-                  entry.isMe ? "border-2 border-primary bg-surface" : "border border-border bg-background"
-                }`}
+                className={`flex min-h-touch items-center gap-sm px-md py-xs ${entry.isMe ? "bg-primary-soft" : ""}`}
               >
-                <span className="w-key shrink-0 text-label font-bold text-accent-text">{rankLabel(entry.rank)}</span>
+                <span
+                  className={`flex size-icon-lg shrink-0 items-center justify-center rounded-full text-caption font-bold ${
+                    entry.rank === 1 ? "bg-accent text-on-accent" : "bg-surface text-text"
+                  }`}
+                >
+                  {rankLabel(entry.rank)}
+                </span>
                 <span className="min-w-0 flex-1 break-words text-hint font-semibold">
                   {entry.name}
                   {entry.isMe && (
@@ -123,7 +127,7 @@ export function Leaderboard({ onMission }: { onMission: () => void }) {
           {state.board.me && !state.board.entries.some((entry) => entry.isMe) && (
             <p
               role="status"
-              className="flex min-h-touch items-center justify-center rounded-control border-2 border-primary bg-surface px-md text-hint font-bold"
+              className="flex min-h-touch items-center justify-center rounded-control border-2 border-primary bg-primary-soft px-md text-hint font-bold"
             >
               Vous : {rankLabel(state.board.me.rank)}, {pointsLabel(state.board.me.points)}
             </p>
