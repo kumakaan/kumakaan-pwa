@@ -16,7 +16,7 @@ import {
  * Returns the icon button to put in a row, and the message or questions to show under it.
  * `onDeleted` runs once the account is deleted, just before the phone is wiped.
  */
-export function useDeleteAccount(onDeleted: () => void): { trigger: ReactNode; panel: ReactNode } {
+export function useDeleteAccount(onDeleted: () => void): { trigger: ReactNode; panel: ReactNode; open: boolean } {
   const [step, setStep] = useState<"idle" | "first" | "second">("idle");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -47,6 +47,7 @@ export function useDeleteAccount(onDeleted: () => void): { trigger: ReactNode; p
 
   if (step === "idle") {
     return {
+      open: false,
       trigger,
       panel: notice && (
         <p role="alert" className="text-hint font-semibold text-error-text">
@@ -58,6 +59,7 @@ export function useDeleteAccount(onDeleted: () => void): { trigger: ReactNode; p
 
   const first = step === "first";
   return {
+    open: true,
     trigger,
     panel: (
     <div role="alertdialog" aria-label="Supprimer mon compte" className="flex flex-col gap-md rounded-card border border-danger p-md">

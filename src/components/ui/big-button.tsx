@@ -7,7 +7,6 @@ const toneClasses = {
   success: "bg-success text-on-success",
   danger: "bg-danger text-on-danger",
   rec: "bg-rec text-on-rec",
-  accent: "bg-accent text-on-accent",
   // Outlined: white (or dark) page color inside, a clear edge, for the lesser action.
   light: "border-2 border-border-strong bg-background text-text",
 } as const;
