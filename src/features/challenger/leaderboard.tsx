@@ -105,7 +105,7 @@ export function Leaderboard({ onMission }: { onMission: () => void }) {
                 // Ties share a rank and short names can repeat: the position in the list is unique.
                 key={index}
                 aria-current={entry.isMe ? "true" : undefined}
-                className={`flex min-h-touch items-center gap-sm px-md py-xs ${entry.isMe ? "bg-primary-soft" : ""}`}
+                className={`flex min-h-touch items-center gap-sm px-sm py-xs web:px-md ${entry.isMe ? "bg-primary-soft" : ""}`}
               >
                 <span
                   className={`flex size-icon-lg shrink-0 items-center justify-center rounded-full text-caption font-bold ${
@@ -114,13 +114,13 @@ export function Leaderboard({ onMission }: { onMission: () => void }) {
                 >
                   {rankLabel(entry.rank)}
                 </span>
-                <span className="min-w-0 flex-1 break-words text-hint font-semibold">
-                  {entry.name}
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-sm text-hint font-semibold">
+                  <span className="min-w-0 break-words">{entry.name}</span>
                   {entry.isMe && (
-                    <span className="ml-sm rounded-pill bg-primary px-sm text-caption font-bold text-on-primary">Vous</span>
+                    <span className="rounded-pill bg-primary px-sm text-caption font-bold text-on-primary">Vous</span>
                   )}
                 </span>
-                <span className="shrink-0 text-hint font-bold">{pointsLabel(entry.points)}</span>
+                <span className="shrink-0 whitespace-nowrap text-hint font-bold">{pointsLabel(entry.points)}</span>
               </li>
             ))}
           </ol>
