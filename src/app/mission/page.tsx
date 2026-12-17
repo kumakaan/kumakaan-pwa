@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import { CheckIcon, LanguageIcon, LargeIcon, MicIcon, RetryIcon, StopIcon } from "@/components/ui/icons";
+import { CheckIcon, LanguageIcon, LargeIcon, MicIcon, RetryIcon, SpeakerIcon, StopIcon } from "@/components/ui/icons";
 import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { useTypedInput } from "@/features/challenger/use-typed-input";
@@ -275,13 +275,13 @@ export default function MissionPage() {
     reload();
   }
 
-  // The speaker of the card: the take while it waits, nothing while recording, otherwise the mission sound.
+  // The speaker of the card: the mission sound, never while the microphone is open (it would end up in the voice).
+  function replayMission() {
+    if (mission && phase.name !== "recording") void sayMission(mission, voice.manual);
+  }
+
+  // "Réécouter ma voix": plays the take waiting for "Garder" or "Refaire"; a second tap stops it.
   async function replay() {
-    if (!mission || phase.name === "recording") return;
-    if (!take) {
-      void sayMission(mission, voice.manual);
-      return;
-    }
     const url = takeUrl.current;
     if (!url) return;
     const id = ++replayId.current;
@@ -315,18 +315,20 @@ export default function MissionPage() {
             {keptToday} {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
           </p>
         )}
-        <MissionCard
-          mission={mission}
-          onReplay={() => void replay()}
-          ownVoice={take !== null}
-          playing={replaying}
-        />
+        <MissionCard mission={mission} onReplay={replayMission} />
         <div className="flex flex-col gap-md max-web:mt-auto">
           {shownRecording && <SendStatus status={shownRecording.uploadStatus} />}
           <div className="flex flex-col items-center gap-md">
             {phase.name === "review" ? (
               <>
                 <BigButton tone="success" shape="main" icon={<CheckIcon />} label="Garder" onClick={keep} />
+                <BigButton
+                  tone="light"
+                  shape="wide"
+                  icon={replaying ? <SoundBars /> : <SpeakerIcon />}
+                  label="Réécouter ma voix"
+                  onClick={() => void replay()}
+                />
                 <BigButton tone="light" shape="wide" icon={<RetryIcon />} label="Refaire" onClick={retry} />
               </>
             ) : shownRecording?.uploadStatus === "refused" ? (

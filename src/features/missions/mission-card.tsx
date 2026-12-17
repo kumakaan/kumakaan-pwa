@@ -1,6 +1,5 @@
 import { BigButton } from "@/components/ui/big-button";
 import { SpeakerIcon } from "@/components/ui/icons";
-import { SoundBars } from "@/components/ui/waves";
 import type { Mission } from "@/features/missions/missions";
 
 /**
@@ -9,21 +8,7 @@ import type { Mission } from "@/features/missions/missions";
  * Parler and Écouter screens. Without `onReplay` (Écouter: the person only listens and judges), only the
  * picture and the text are shown: no "speak" instruction and no second listen button.
  */
-export function MissionCard({
-  mission,
-  onReplay,
-  ownVoice = false,
-  playing = false,
-}: {
-  mission: Mission;
-  onReplay?: () => void;
-  /** A take is waiting: the button plays the person's own voice, even when the mission has no audio. */
-  ownVoice?: boolean;
-  playing?: boolean;
-}) {
-  const showReplay = ownVoice || !!mission.audioUrl;
-  const replayLabel = ownVoice ? "Réécouter ma voix" : "Réécouter la consigne";
-  const replayIcon = playing ? <SoundBars /> : <SpeakerIcon />;
+export function MissionCard({ mission, onReplay }: { mission: Mission; onReplay?: () => void }) {
   if (!onReplay) {
     // A mission with neither picture nor text (listen and repeat) has nothing to show here.
     if (!mission.imageUrl && !mission.text) return null;
@@ -49,28 +34,22 @@ export function MissionCard({
         {mission.imageUrl ? (
           <div className="flex items-center gap-md">
             <p className="flex-1 text-label font-bold">{mission.instruction}</p>
-            {showReplay && (
+            {mission.audioUrl && (
               <button
                 type="button"
                 onClick={onReplay}
-                aria-label={replayLabel}
+                aria-label="Réécouter la consigne"
                 className="flex size-touch shrink-0 items-center justify-center rounded-control bg-primary text-on-primary"
               >
-                {replayIcon}
+                <SpeakerIcon />
               </button>
             )}
           </div>
         ) : (
           <>
             <p className="text-label font-bold">{mission.instruction}</p>
-            {showReplay && (
-              <BigButton
-                tone="primary"
-                shape="wide"
-                icon={replayIcon}
-                label={ownVoice ? "Réécouter ma voix" : "Écouter"}
-                onClick={onReplay}
-              />
+            {mission.audioUrl && (
+              <BigButton tone="primary" shape="wide" icon={<SpeakerIcon />} label="Écouter" onClick={onReplay} />
             )}
           </>
         )}
