@@ -30,11 +30,12 @@ export type Mission = {
   text?: string;
 };
 
-/** Plays the audio of a mission. Without audio nothing is said and the answer is "done", so the chain goes on. */
-export async function sayMission(mission: Mission, channel: VoiceChannel): Promise<VoiceResult> {
-  if (!mission.audioUrl) return "done";
-  // "cancelled" is passed on: a chain waiting on the mission voice must stop there.
-  return channel.playAudioUrl(mission.audioUrl);
+/**
+ * Says the instruction of a mission: one sound only, never two. Its own audio when it has one, otherwise the
+ * voice guide of the language ("press the microphone and speak"); without either, nothing is said.
+ */
+export function sayMission(mission: Mission, language: Language, channel: VoiceChannel): Promise<VoiceResult> {
+  return mission.audioUrl ? channel.playAudioUrl(mission.audioUrl) : channel.speak("mission-instruction", language);
 }
 
 export type MissionsState = {
@@ -60,6 +61,10 @@ const repeatInstruction = "Écoutez, puis répétez.";
 const genericInstruction = "Écoutez la consigne et parlez.";
 const answerInstruction = "Écoutez la question et répondez.";
 const freeSpeechInstruction = "Parlez librement.";
+// Without audio there is nothing to listen to: the text is on the screen.
+const silentRepeatInstruction = "Dites cette phrase.";
+const silentAnswerInstruction = "Répondez à cette question.";
+const silentGenericInstruction = "Appuyez sur le micro et parlez.";
 const genericImageAlt = "Image de la mission";
 
 /** Missions downloaded at the same time once the first one is ready. */
@@ -123,6 +128,8 @@ async function downloadMission(
       kind: task.kind,
       wordFr: task.wordFr,
       sentenceFr: task.sentenceFr,
+      textNative: task.textNative,
+      textFr: task.textFr,
       audio,
       image,
     });
@@ -182,21 +189,26 @@ function downloadBatch(language: LanguageId): Promise<void> {
   return finished;
 }
 
-function instructionOf(kind: PromptRow["kind"]): string {
+function instructionOf(kind: PromptRow["kind"], hasAudio: boolean): string {
   if (kind === "decrire_image") return describeInstruction;
-  if (kind === "ecouter_repeter") return repeatInstruction;
-  if (kind === "repondre_question") return answerInstruction;
+  if (kind === "ecouter_repeter") return hasAudio ? repeatInstruction : silentRepeatInstruction;
+  if (kind === "repondre_question") return hasAudio ? answerInstruction : silentAnswerInstruction;
   if (kind === "parole_libre") return freeSpeechInstruction;
-  return genericInstruction;
+  return hasAudio ? genericInstruction : silentGenericInstruction;
 }
 
 /**
  * Text of a mission. For a picture to describe, the French word and sentence
- * are the hidden answer: they are never shown.
+ * are the hidden answer: they are never shown. Without audio, the text to say
+ * is shown even when it has no French sentence.
  */
-function textOf(row: Pick<PromptRow, "kind" | "sentenceFr" | "wordFr">): string | undefined {
+function textOf(
+  row: Pick<PromptRow, "kind" | "sentenceFr" | "wordFr" | "textNative" | "textFr">,
+  hasAudio: boolean,
+): string | undefined {
   if (row.kind !== "ecouter_repeter" && row.kind !== "repondre_question" && row.kind !== "parole_libre") return undefined;
-  return row.sentenceFr ?? row.wordFr ?? undefined;
+  const text = row.sentenceFr ?? row.wordFr ?? undefined;
+  return hasAudio ? text : text || row.textNative?.trim() || row.textFr?.trim() || undefined;
 }
 
 /** A mission as the API sends it with a voice to judge: files are read from their urls, not from the phone. */
@@ -205,6 +217,8 @@ export function missionFromTask(task: {
   kind: PromptRow["kind"];
   wordFr?: string | null;
   sentenceFr?: string | null;
+  textNative?: string | null;
+  textFr?: string | null;
   audioUrl?: string | null;
   imageUrl?: string | null;
 }): Mission {
@@ -214,8 +228,8 @@ export function missionFromTask(task: {
     imageUrl: task.imageUrl ? apiFileUrl(task.imageUrl) : undefined,
     imageAlt: genericImageAlt,
     audioUrl: task.audioUrl ? apiFileUrl(task.audioUrl) : undefined,
-    instruction: instructionOf(task.kind),
-    text: textOf(task),
+    instruction: instructionOf(task.kind, Boolean(task.audioUrl)),
+    text: textOf(task, Boolean(task.audioUrl)),
   };
 }
 
@@ -237,8 +251,8 @@ function missionFromRow(row: PromptRow, urls: string[]): Mission {
     imageUrl,
     imageAlt: genericImageAlt,
     audioUrl,
-    instruction: instructionOf(row.kind),
-    text: textOf(row),
+    instruction: instructionOf(row.kind, Boolean(row.audio)),
+    text: textOf(row, Boolean(row.audio)),
   };
 }
 

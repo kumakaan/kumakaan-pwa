@@ -3,12 +3,20 @@ import { SpeakerIcon } from "@/components/ui/icons";
 import type { Mission } from "@/features/missions/missions";
 
 /**
- * Picture, text and instruction of a mission, with a button to hear the instruction again (only when the
- * mission has its audio). Shared by the
- * Parler and Écouter screens. Without `onReplay` (Écouter: the person only listens and judges), only the
- * picture and the text are shown: no "speak" instruction and no second listen button.
+ * Picture, text and instruction of a mission, with a button to hear the instruction again (only when
+ * `canReplay`: there is a sound to play). Shared by the Parler and Écouter screens. Without `onReplay`
+ * (Écouter: the person only listens and judges), only the picture and the text are shown: no "speak"
+ * instruction and no second listen button.
  */
-export function MissionCard({ mission, onReplay }: { mission: Mission; onReplay?: () => void }) {
+export function MissionCard({
+  mission,
+  onReplay,
+  canReplay = false,
+}: {
+  mission: Mission;
+  onReplay?: () => void;
+  canReplay?: boolean;
+}) {
   if (!onReplay) {
     // A mission with neither picture nor text (listen and repeat) has nothing to show here.
     if (!mission.imageUrl && !mission.text) return null;
@@ -34,7 +42,7 @@ export function MissionCard({ mission, onReplay }: { mission: Mission; onReplay?
         {mission.imageUrl ? (
           <div className="flex items-center gap-md">
             <p className="flex-1 text-label font-bold">{mission.instruction}</p>
-            {mission.audioUrl && (
+            {canReplay && (
               <button
                 type="button"
                 onClick={onReplay}
@@ -48,7 +56,7 @@ export function MissionCard({ mission, onReplay }: { mission: Mission; onReplay?
         ) : (
           <>
             <p className="text-label font-bold">{mission.instruction}</p>
-            {mission.audioUrl && (
+            {canReplay && (
               <BigButton tone="primary" shape="wide" icon={<SpeakerIcon />} label="Écouter" onClick={onReplay} />
             )}
           </>
