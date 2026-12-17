@@ -4,7 +4,7 @@
  * from the API the person gets an empty screen with a way forward.
  */
 import { liveQuery } from "dexie";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { appConfig } from "@/config/app";
 import type { Language, LanguageId } from "@/config/languages";
 import type { VoiceChannel } from "@/features/voice/use-screen-voice";
@@ -12,9 +12,12 @@ import type { VoiceResult } from "@/lib/voice/speak";
 import { api, apiFileUrl } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { db, type PromptRow } from "@/lib/db/database";
+import { missionRequestLimit } from "@/features/missions/request-limit";
 
 export type Mission = {
   id: string;
+  /** Type of the mission, for its tile in the list. */
+  kind: PromptRow["kind"];
   imageUrl?: string;
   /** What the picture shows, for screen readers. */
   imageAlt: string;
@@ -37,8 +40,16 @@ export type MissionsState = {
   status: "loading" | "ready" | "empty";
   /** The mission to record now, when status is "ready". */
   mission: Mission | null;
-  /** Leaves the mission just recorded for the next one, and fetches a new batch after the last one. */
+  /** Every mission of the visit, in a fixed order: those to record and those recorded during the visit. */
+  missions: Mission[];
+  /** Missions recorded during the visit: they stay in the list with a check until the screen is left. */
+  done: ReadonlySet<string>;
+  /** Leaves the mission just recorded for the next one to record, and fetches a new batch after the last one. */
   next: () => void;
+  /** Shows the next (1) or previous (-1) mission to record, going round; nothing is recorded or marked. */
+  step: (direction: 1 | -1) => void;
+  /** Shows a mission of the list, when it is still to record. */
+  open: (id: string) => void;
   /** Starts again from the missions still to record, for example to redo a refused one. */
   reload: () => void;
 };
@@ -124,8 +135,11 @@ async function downloadMission(
 async function fetchBatch(language: LanguageId, signal: AbortSignal): Promise<void> {
   try {
     const sentBefore = await sentRecordingIds();
+    // The missions still on the phone (skipped ones too) may come back first: room is left for new ones.
+    const onPhone = await db.prompt.where("language").equals(language).count();
+    const limit = missionRequestLimit(onPhone, appConfig.missionBatchSize, appConfig.missionRequestMax);
     const { data } = await api.GET("/api/v1/tasks", {
-      params: { query: { languageCode: language, limit: appConfig.missionBatchSize } },
+      params: { query: { languageCode: language, limit } },
       signal,
     });
     if (!data) return;
@@ -195,6 +209,7 @@ export function missionFromTask(task: {
 }): Mission {
   return {
     id: task.id,
+    kind: task.kind,
     imageUrl: task.imageUrl ? apiFileUrl(task.imageUrl) : undefined,
     imageAlt: genericImageAlt,
     audioUrl: task.audioUrl ? apiFileUrl(task.audioUrl) : undefined,
@@ -217,6 +232,7 @@ function missionFromRow(row: PromptRow, urls: string[]): Mission {
   urls.push(...[imageUrl, audioUrl].filter((url) => url !== undefined));
   return {
     id: row.id,
+    kind: row.kind,
     imageUrl,
     imageAlt: genericImageAlt,
     audioUrl,
@@ -225,8 +241,23 @@ function missionFromRow(row: PromptRow, urls: string[]): Mission {
   };
 }
 
-/** Missions offered since the last load, in a fixed order: new ones are only added at the end. */
-type MissionList = { missions: Mission[]; index: number };
+/**
+ * Missions offered since the last load, in a fixed order: new ones are only added at the end. `done`: ids of
+ * the missions recorded during the visit, kept in the list with a check.
+ */
+type MissionList = { missions: Mission[]; index: number; done: string[] };
+
+/**
+ * First index from `from` in `direction` that `accepts`, going round the list and never `from` itself;
+ * -1 when no other index accepts.
+ */
+function findAround(length: number, from: number, direction: 1 | -1, accepts: (index: number) => boolean): number {
+  for (let offset = 1; offset < length; offset++) {
+    const index = (((from + direction * offset) % length) + length) % length;
+    if (accepts(index)) return index;
+  }
+  return -1;
+}
 
 export function useMissions(language: Language | null | undefined): MissionsState {
   // null until a first mission is ready, or until the phone and the API have none.
@@ -266,7 +297,11 @@ export function useMissions(language: Language | null | undefined): MissionsStat
         .map((row) => missionFromRow(row, urls));
       if (added.length === 0) return;
       added.forEach((item) => listed.add(item.id));
-      setList((shown) => ({ missions: [...(shown?.missions ?? []), ...added], index: shown?.index ?? 0 }));
+      setList((shown) => ({
+        missions: [...(shown?.missions ?? []), ...added],
+        index: shown?.index ?? 0,
+        done: shown?.done ?? [],
+      }));
     }
 
     // Runs each time a mission is kept on the phone.
@@ -284,7 +319,7 @@ export function useMissions(language: Language | null | undefined): MissionsStat
         await downloadBatch(languageId);
         await addNewMissions(languageId);
       }
-      if (!cancelled) setList((shown) => shown ?? { missions: [], index: 0 });
+      if (!cancelled) setList((shown) => shown ?? { missions: [], index: 0, done: [] });
     })();
     return () => {
       cancelled = true;
@@ -303,12 +338,47 @@ export function useMissions(language: Language | null | undefined): MissionsStat
       const done = now?.missions[now.index];
       // Screen left and opened again meanwhile: the new list starts without the mission just done.
       if (!now || !done || !recorded.has(done.id)) return;
-      // Skip any mission recorded meanwhile (another tab, a late kept voice): a mission is offered once.
-      const following = now.missions.findIndex((item, index) => index > now.index && !recorded.has(item.id));
+      // Skip any mission recorded meanwhile (another tab, a late kept voice): a mission is offered once. Missions
+      // skipped before this one come back after the last one.
+      const following = findAround(now.missions.length, now.index, 1, (index) => !recorded.has(now.missions[index].id));
       if (following === -1) reload();
-      else setList((shown) => shown && { ...shown, index: following });
+      else setList((shown) => shown && { ...shown, index: following, done: [...shown.done, done.id] });
     })();
   }, [reload]);
 
-  return { status: !list ? "loading" : mission ? "ready" : "empty", mission, next, reload };
+  const step = useCallback((direction: 1 | -1) => {
+    setList((shown) => {
+      if (!shown) return shown;
+      const target = findAround(
+        shown.missions.length,
+        shown.index,
+        direction,
+        (index) => !shown.done.includes(shown.missions[index].id),
+      );
+      return target === -1 ? shown : { ...shown, index: target };
+    });
+  }, []);
+
+  const open = useCallback((id: string) => {
+    setList((shown) => {
+      const index = shown?.missions.findIndex((item) => item.id === id) ?? -1;
+      if (!shown || index === -1 || shown.done.includes(id)) return shown;
+      return { ...shown, index };
+    });
+  }, []);
+
+  const done = useMemo(() => new Set(list?.done), [list?.done]);
+
+  return {
+    status: !list ? "loading" : mission ? "ready" : "empty",
+    mission,
+    missions: list?.missions ?? noMissions,
+    done,
+    next,
+    step,
+    open,
+    reload,
+  };
 }
+
+const noMissions: Mission[] = [];

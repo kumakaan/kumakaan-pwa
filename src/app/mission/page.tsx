@@ -9,6 +9,9 @@ import { AppHeader } from "@/features/challenger/app-header";
 import { useTypedInput } from "@/features/challenger/use-typed-input";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import { MissionCard } from "@/features/missions/mission-card";
+import { MissionList } from "@/features/missions/mission-list";
+import { MissionNav } from "@/features/missions/mission-nav";
+import { showMissionView, useMissionView } from "@/features/missions/mission-view";
 import { sayMission, useMissions } from "@/features/missions/missions";
 import { MicrophoneError, startRecording, type Take } from "@/features/recording/recorder";
 import { SendStatus, useLastRecording, useRecordingsToday } from "@/features/sync/send-status";
@@ -30,12 +33,23 @@ const micMessages = {
   unavailable: "Le micro ne marche pas sur ce téléphone. Essayez avec un autre téléphone.",
 } as const;
 
-/** Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry. */
+/**
+ * Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry.
+ * Arrows skip to the next mission or go back to the previous one; a second view lists the missions (D89).
+ */
 export default function MissionPage() {
   const router = useRouter();
   const voice = useScreenVoice();
   const language = useStoredLanguage();
-  const { status, mission, next, reload } = useMissions(language);
+  const { status, mission, missions, done, next, step, open, reload } = useMissions(language);
+  const view = useMissionView();
+  // Once the person used the list during the visit, a kept mission leads back to it; otherwise the next mission
+  // follows, as before the list existed: no extra step for the person who only speaks.
+  const listUsed = useRef(false);
+  // The mission on screen was opened from a tile: the back button of the phone leads to the list again.
+  const openedFromList = useRef(false);
+  // The list was opened from a mission: its back button undoes that step.
+  const listOverMission = useRef(false);
   const typed = useTypedInput();
   const lastRecording = useLastRecording();
   const keptToday = useRecordingsToday();
@@ -67,9 +81,30 @@ export default function MissionPage() {
       request.current = null;
       setAsking(false);
       setPhase((left) => (left.name === "recording" ? { name: "ready" } : left));
+      listUsed.current = false;
+      openedFromList.current = false;
+      listOverMission.current = false;
     },
     [],
   );
+
+  // The list replaces the mission: a recording still running (back button of the phone) is dropped, as when the
+  // screen is left. A take waiting for "Garder" or "Refaire" stays with its mission.
+  useLayoutEffect(() => {
+    if (view === "list") {
+      listUsed.current = true;
+      openedFromList.current = false;
+      return;
+    }
+    // Back on the mission without a tile (back button): the step to the list was undone.
+    if (!openedFromList.current) listOverMission.current = false;
+    return () => {
+      request.current?.abort();
+      request.current = null;
+      setAsking(false);
+      setPhase((left) => (left.name === "recording" ? { name: "ready" } : left));
+    };
+  }, [view]);
 
   // The sounds below are keyed on the language id: a fresh list from the api (back online) replaces the language
   // object but must not say them again. Read right before each sound: null while the microphone is asked for or
@@ -77,11 +112,13 @@ export default function MissionPage() {
   const languageId = language?.id;
   const languageToSpeak = useEffectEvent(() => (request.current ? null : (language ?? null)));
 
-  // Say the instruction when a mission appears, unless it comes back with a take to listen to.
+  // Say the instruction when a mission appears, unless it comes back with a take to listen to. The list is silent
+  // (D60): the instruction is said when a mission is opened from it.
   const hasTake = useEffectEvent(() => take !== null);
+  const showsMission = view === "mission";
   useEffect(() => {
     let cancelled = false;
-    if (languageId && mission && !hasTake()) {
+    if (languageId && mission && showsMission && !hasTake()) {
       void (async () => {
         if (!languageToSpeak()) return;
         // Stopped (microphone tapped, mission kept, screen left): the instruction must not follow.
@@ -97,7 +134,7 @@ export default function MissionPage() {
       cancelled = true;
       voice.stop();
     };
-  }, [languageId, mission, voice]);
+  }, [languageId, mission, showsMission, voice]);
 
   useEffect(() => {
     if (status !== "empty" || !languageId) return;
@@ -131,7 +168,7 @@ export default function MissionPage() {
     if ((event.key !== " " && event.key !== "Enter") || event.repeat) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest("button, a, input, textarea, select")) return;
-    if (!mission) return;
+    if (!mission || !showsMission) return;
     if (phase.name === "recording") recorder.current?.stop();
     else if (phase.name === "ready") void startMicrophone();
     else return;
@@ -256,6 +293,7 @@ export default function MissionPage() {
       if (!navigator.onLine) await voice.auto.speak("no-connection", language);
       setPhase({ name: "ready" });
       next();
+      if (listUsed.current) openList();
     } finally {
       keeping.current = false;
     }
@@ -273,7 +311,42 @@ export default function MissionPage() {
     setPhase({ name: "ready" });
   }
 
+  /** From a mission to the list. Back to the list it came from when the mission was opened from a tile. */
+  function openList() {
+    listUsed.current = true;
+    if (openedFromList.current) {
+      window.history.back();
+      return;
+    }
+    listOverMission.current = true;
+    showMissionView("list", "push");
+  }
+
+  /** Back button of the list: the mission the person was on, or the first one to record. */
+  function closeList() {
+    if (listOverMission.current) window.history.back();
+    else showMissionView("mission", "replace");
+  }
+
+  function openFromList(id: string) {
+    open(id);
+    openedFromList.current = true;
+    showMissionView("mission", "push");
+  }
+
+  if (view === "list") {
+    return (
+      <PageShell width="wide">
+        <AppHeader back={{ onClick: closeList }} title="Missions" />
+        <main className="flex flex-col">
+          <MissionList missions={missions} done={done} onOpen={openFromList} />
+        </main>
+      </PageShell>
+    );
+  }
+
   const recording = phase.name === "recording";
+  const toRecord = missions.filter((item) => !done.has(item.id));
 
   return (
     <PageShell width="wide">
@@ -288,6 +361,13 @@ export default function MissionPage() {
             {keptToday} {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
           </p>
         )}
+        <MissionNav
+          count={toRecord.length}
+          position={toRecord.findIndex((item) => item.id === mission.id)}
+          locked={recording || asking || phase.name === "review"}
+          onStep={step}
+          onList={openList}
+        />
         <MissionCard mission={mission} onReplay={() => void sayMission(mission, voice.manual)} />
         <div className="flex flex-col gap-md max-web:mt-auto">
           {shownRecording && <SendStatus status={shownRecording.uploadStatus} />}
