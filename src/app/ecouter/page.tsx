@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import {
   CheckIcon,
@@ -18,36 +18,77 @@ import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { useChallengerProfile } from "@/features/challenger/challenger";
 import { MissionCard } from "@/features/missions/mission-card";
+import { ItemNav } from "@/features/navigation/item-nav";
+import { useListNavigation } from "@/features/navigation/list-view";
 import type { VoiceResult } from "@/lib/voice/speak";
 import { useStoredLanguage } from "@/features/contributor/contributor";
-import {
-  createVoiceDownloads,
-  giveVerdict,
-  loadVoicesToJudge,
-  type VoiceToJudge,
-} from "@/features/validation/validation";
+import { useVoicesToJudge } from "@/features/validation/use-voices-to-judge";
+import { createVoiceDownloads, giveVerdict } from "@/features/validation/validation";
+import { VoiceList } from "@/features/validation/voice-list";
 import { voicePhrases } from "@/config/voice";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
-type Phase = "loading" | "offline" | "none" | "judging" | "done";
+const navLabels = {
+  nav: "Voix à écouter",
+  previous: "Voix précédente",
+  next: "Voix suivante",
+  list: "Liste des voix",
+};
 
-/** Listen and judge screen (SIM-09): hear someone else's voice, answer with two big thumbs. */
+/** Shown while the voices are loaded, and before the address is read. */
+function VoicesLoading() {
+  return (
+    <PageShell>
+      <AppHeader />
+      <main className="flex flex-1 flex-col items-center justify-center gap-md web:my-auto web:flex-none">
+        <span className="text-primary motion-safe:animate-pulse-ring">
+          <LargeIcon>
+            <EarIcon />
+          </LargeIcon>
+        </span>
+        <p role="status" className="text-center text-hint text-muted">
+          Chargement des voix…
+        </p>
+      </main>
+    </PageShell>
+  );
+}
+
+/** The view is read from the address: the static page needs a Suspense boundary around it. */
 export default function ListenPage() {
+  return (
+    <Suspense fallback={<VoicesLoading />}>
+      <ListenScreen />
+    </Suspense>
+  );
+}
+
+/**
+ * Listen and judge screen (SIM-09): hear someone else's voice, answer with two big thumbs. Arrows skip to the next
+ * voice or go back to the previous one; a second view lists the voices to judge (E1, same model as the missions).
+ */
+function ListenScreen() {
   const router = useRouter();
   const voice = useScreenVoice();
   const language = useStoredLanguage();
   const { mode } = useChallengerProfile();
-  const [phase, setPhase] = useState<Phase>("loading");
-  const [voices, setVoices] = useState<VoiceToJudge[]>([]);
-  const [index, setIndex] = useState(0);
-  const [reloadKey, setReloadKey] = useState(0);
+  const languageId = language?.id;
+  const signedIn = mode === "challenger";
+  const { status, current, unavailable, following, voices, judged, left, step, open, markJudged, markFailed, reload } =
+    useVoicesToJudge(signedIn ? languageId : undefined);
+  // Once the person used the list during the visit, a verdict leads back to it; otherwise the next voice follows,
+  // as before the list existed.
+  const { view, listUsed, openList, closeList, showTileItem } = useListNavigation("/ecouter");
+  const phase = status === "ready" ? "judging" : status;
+  const showsVoice = view === "item";
   // Object url of the voice being judged, null while it downloads.
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [downloads] = useState(createVoiceDownloads);
-  const heard = useRef(0);
   const introSaid = useRef(false);
   const languageRef = useRef(language);
-  const busy = useRef(false);
+  // True from the tap on "Oui" or "Non" until the verdict is written: no second verdict, no move meanwhile.
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   // True only while a sound is really playing: drives the sound bars.
   const [playing, setPlaying] = useState(false);
   const playToken = useRef(0);
@@ -66,76 +107,43 @@ export default function ListenPage() {
     if (language === null) router.replace("/langue");
   }, [language, router]);
 
-  // Listening is for signed-in people only: the others go where they can sign in.
+  // Listening is for signed-in people only: the others go where they can sign in. Stale local mode: the API says
+  // this phone has no account, so go and sign in too.
   useEffect(() => {
-    if (mode === "simple") router.replace("/challenger");
-  }, [mode, router]);
+    if (mode === "simple" || status === "account-required") router.replace("/challenger");
+  }, [mode, status, router]);
 
-  // Next.js keeps the state of a page that was left: the next visit asks for a new list, so it must not
-  // download again a voice of the old one meanwhile.
-  useLayoutEffect(() => () => setPhase("loading"), []);
+  // Screen left: the voices downloaded are not needed any more.
+  useEffect(() => () => downloads.releaseAll(), [downloads]);
 
-  const languageId = language?.id;
-  const signedIn = mode === "challenger";
-
-  // Load the list of voices to judge.
-  useEffect(() => {
-    if (!languageId || !signedIn) return;
-    let cancelled = false;
-    void (async () => {
-      const list = await loadVoicesToJudge();
-      if (cancelled) return;
-      // Stale local mode: the API says this phone has no account, so go and sign in.
-      if (list.status === "account-required") {
-        router.replace("/challenger");
-        return;
-      }
-      heard.current = 0;
-      setIndex(0);
-      setVoices(list.status === "ready" ? list.voices : []);
-      setPhase(list.status === "offline" ? "offline" : list.voices.length === 0 ? "none" : "judging");
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [languageId, signedIn, reloadKey, router]);
-
-  // The next voice, or the end of the list. A list where no voice could be heard counts as a cut.
-  const goNext = useCallback(
-    (from: number) => {
-      if (from + 1 < voices.length) setIndex(from + 1);
-      else setPhase(heard.current > 0 ? "done" : "offline");
+  // Another voice on screen: the one before is released (it is downloaded again if the person comes back to it).
+  const currentId = current?.id;
+  useEffect(
+    () => () => {
+      if (currentId) downloads.release(currentId);
     },
-    [voices.length],
+    [currentId, downloads],
   );
 
-  const current = phase === "judging" ? voices[index] : undefined;
-  const following = phase === "judging" ? voices[index + 1] : undefined;
-
-  // List replaced or screen left: the voice fetched ahead is not needed any more.
-  useEffect(() => () => downloads.releaseAll(), [voices, downloads]);
-
-  // Download the voice and play it by itself, then say the question once.
   useEffect(() => {
     languageRef.current = language;
   }, [language]);
 
+  // Download the voice and play it by itself, then say the question once. Silent for a person with an account
+  // (D60): the voice plays on a tap. Another voice or the list stops the sound.
   useEffect(() => {
     const spoken = languageRef.current;
-    if (!current || !spoken) return;
+    if (!current || unavailable || !showsVoice || !spoken) return;
     let cancelled = false;
     void (async () => {
       const url = await downloads.get(current);
       if (cancelled) return;
-      // This voice cannot be downloaded: go on with the next one.
+      // This voice cannot be downloaded: the next one follows, or this one stays when the person picked it.
       if (!url) {
-        goNext(index);
+        markFailed(current.id);
         return;
       }
-      heard.current += 1;
       setAudioUrl(url);
-      // While this voice is judged, the next one (only one) is fetched ahead.
-      if (following) void downloads.get(following);
       if ((await listen(() => voice.auto.playAudioUrl(url))) === "cancelled" || cancelled || introSaid.current) return;
       introSaid.current = true;
       await voice.auto.speak("judge-voice", spoken);
@@ -146,9 +154,13 @@ export default function ListenPage() {
       playToken.current += 1;
       setPlaying(false);
       voice.stop();
-      downloads.release(current.id);
     };
-  }, [current, following, index, goNext, voice, listen, downloads]);
+  }, [current, unavailable, showsVoice, markFailed, voice, listen, downloads]);
+
+  // While a voice is judged, the next one (only one) is fetched ahead.
+  useEffect(() => {
+    if (audioUrl && following) void downloads.get(following);
+  }, [audioUrl, following, downloads]);
 
   // Say the end phrases out loud. Keyed on the language id: a fresh list from the api must not say them again.
   useEffect(() => {
@@ -161,68 +173,95 @@ export default function ListenPage() {
   }, [phase, languageId, voice]);
 
   async function judge(approved: boolean) {
-    if (!current || busy.current) return;
-    busy.current = true;
+    if (!current || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
     voice.stop();
     try {
       await giveVerdict(current.id, approved);
-      goNext(index);
+      markJudged(current.id);
+      if (listUsed()) openList();
     } finally {
-      busy.current = false;
+      busyRef.current = false;
+      setBusy(false);
     }
   }
 
   function again() {
-    setPhase("loading");
-    setReloadKey((key) => key + 1);
+    downloads.releaseAll();
+    reload();
+  }
+
+  function openFromList(id: string) {
+    open(id);
+    showTileItem();
   }
 
   // Being sent to another screen.
-  if (language === null || mode === "simple") return null;
+  if (language === null || mode === "simple" || phase === "account-required") return null;
 
-  if (!signedIn || !language || phase === "loading") {
+  if (!signedIn || !language || phase === "loading") return <VoicesLoading />;
+
+  // The list stays usable while the voices left cannot be downloaded: a tap tries a voice again.
+  if (view === "list" && voices.length > 0 && (phase === "judging" || phase === "offline")) {
     return (
-      <PageShell>
-        <AppHeader />
-        <main className="flex flex-1 flex-col items-center justify-center gap-md web:my-auto web:flex-none">
-          <span className="text-primary motion-safe:animate-pulse-ring">
-            <LargeIcon>
-              <EarIcon />
-            </LargeIcon>
-          </span>
-          <p role="status" className="text-center text-hint text-muted">
-            Chargement des voix…
-          </p>
+      <PageShell width="wide">
+        <AppHeader back={{ onClick: closeList }} title="Voix" />
+        <main className="flex flex-col">
+          <VoiceList voices={voices} judged={judged} onOpen={openFromList} />
         </main>
       </PageShell>
     );
   }
 
-  if (phase === "judging") {
-    const mission = current?.mission ?? null;
+  if (phase === "judging" && current && showsVoice) {
+    const mission = current.mission;
+    const nav = (
+      <ItemNav
+        labels={navLabels}
+        count={left.length}
+        position={left.findIndex((item) => item.id === current.id)}
+        locked={busy}
+        onStep={step}
+        onList={openList}
+      />
+    );
+    const mainClasses = `flex flex-1 flex-col gap-md ${
+      mission
+        ? "web:grid web:grid-cols-2 web:content-center web:items-center web:gap-lg"
+        : "web:mx-auto web:w-full web:max-w-form web:justify-center"
+    }`;
+
+    // Picked in the list but not downloaded: the person stays on this voice, with nothing to judge yet.
+    if (unavailable) {
+      return (
+        <PageShell width={mission ? "wide" : undefined}>
+          <AppHeader />
+          {nav}
+          <main className={mainClasses}>
+            {mission && <MissionCard mission={mission} />}
+            <div className="flex flex-col gap-md max-web:flex-1">
+              <p role="alert" className="text-center text-hint font-semibold text-error-text max-web:my-auto">
+                {voicePhrases["judge-offline"]}
+              </p>
+              <BigButton
+                tone="primary"
+                shape="main"
+                icon={<RetryIcon />}
+                label="Réessayer"
+                onClick={() => open(current.id)}
+              />
+            </div>
+          </main>
+        </PageShell>
+      );
+    }
+
     return (
       <PageShell width={mission ? "wide" : undefined}>
         <AppHeader />
-        <div
-          role="progressbar"
-          aria-label={`Voix ${index + 1} sur ${voices.length}`}
-          aria-valuemin={0}
-          aria-valuemax={voices.length}
-          aria-valuenow={index + 1}
-          className="h-sm w-full overflow-hidden rounded-pill bg-track"
-        >
-          <div
-            className="kk-progress-fill h-full rounded-pill bg-accent"
-            style={{ width: `${((index + 1) / voices.length) * 100}%` }}
-          />
-        </div>
-        <main
-          className={`flex flex-1 flex-col gap-md ${
-            mission
-              ? "web:grid web:grid-cols-2 web:content-center web:items-center web:gap-lg"
-              : "web:mx-auto web:w-full web:max-w-form web:justify-center"
-          }`}
-        >
+        {nav}
+        <main className={mainClasses}>
           {mission && (
             <MissionCard mission={mission} />
           )}
@@ -255,7 +294,7 @@ export default function ListenPage() {
                 shape="choice"
                 icon={<ThumbDownIcon />}
                 label="Non"
-                disabled={!audioUrl}
+                disabled={!audioUrl || busy}
                 onClick={() => void judge(false)}
               />
               <BigButton
@@ -263,7 +302,7 @@ export default function ListenPage() {
                 shape="choice"
                 icon={<ThumbUpIcon />}
                 label="Oui"
-                disabled={!audioUrl}
+                disabled={!audioUrl || busy}
                 onClick={() => void judge(true)}
               />
             </div>

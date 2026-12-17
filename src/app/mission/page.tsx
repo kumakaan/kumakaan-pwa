@@ -11,8 +11,8 @@ import { useStoredLanguage } from "@/features/contributor/contributor";
 import { MissionCard } from "@/features/missions/mission-card";
 import { MissionList } from "@/features/missions/mission-list";
 import { MissionNav } from "@/features/missions/mission-nav";
-import { showMissionView, useMissionView } from "@/features/missions/mission-view";
 import { sayMission, useMissions } from "@/features/missions/missions";
+import { useListNavigation } from "@/features/navigation/list-view";
 import { MicrophoneError, startRecording, type Take } from "@/features/recording/recorder";
 import { SendStatus, useLastRecording, useRecordingsToday } from "@/features/sync/send-status";
 import { SoundBars } from "@/components/ui/waves";
@@ -70,17 +70,9 @@ function MissionScreen() {
   const voice = useScreenVoice();
   const language = useStoredLanguage();
   const { status, mission, missions, done, next, step, open, reload } = useMissions(language);
-  const view = useMissionView();
   // Once the person used the list during the visit, a kept mission leads back to it; otherwise the next mission
   // follows, as before the list existed: no extra step for the person who only speaks.
-  const listUsed = useRef(false);
-  // The mission on screen was opened from a tile: the back button of the phone leads to the list again.
-  const openedFromList = useRef(false);
-  // Set by a tap on a tile, until the mission view shows: any other way back to the mission (tab, navbar, back
-  // button) is not "opened from the list".
-  const tileTapped = useRef(false);
-  // The list was opened from a mission: its back button undoes that step.
-  const listOverMission = useRef(false);
+  const { view, listUsed, openList, closeList, showTileItem } = useListNavigation("/mission");
   const typed = useTypedInput();
   const lastRecording = useLastRecording();
   const keptToday = useRecordingsToday();
@@ -112,10 +104,6 @@ function MissionScreen() {
       request.current = null;
       setAsking(false);
       setPhase((left) => (left.name === "recording" ? { name: "ready" } : left));
-      listUsed.current = false;
-      openedFromList.current = false;
-      tileTapped.current = false;
-      listOverMission.current = false;
     },
     [],
   );
@@ -123,15 +111,7 @@ function MissionScreen() {
   // The list replaces the mission: a recording still running (back button of the phone) is dropped, as when the
   // screen is left. A take waiting for "Garder" or "Refaire" stays with its mission.
   useLayoutEffect(() => {
-    if (view === "list") {
-      listUsed.current = true;
-      openedFromList.current = false;
-      return;
-    }
-    openedFromList.current = tileTapped.current;
-    tileTapped.current = false;
-    // Back on the mission without a tile (back button, tab, navbar): the step to the list is gone or left behind.
-    if (!openedFromList.current) listOverMission.current = false;
+    if (view === "list") return;
     return () => {
       request.current?.abort();
       request.current = null;
@@ -149,7 +129,7 @@ function MissionScreen() {
   // Say the instruction when a mission appears, unless it comes back with a take to listen to. The list is silent
   // (D60): the instruction is said when a mission is opened from it.
   const hasTake = useEffectEvent(() => take !== null);
-  const showsMission = view === "mission";
+  const showsMission = view === "item";
   useEffect(() => {
     let cancelled = false;
     if (languageId && mission && showsMission && !hasTake()) {
@@ -311,7 +291,7 @@ function MissionScreen() {
       if (!navigator.onLine) await voice.auto.speak("no-connection", language);
       setPhase({ name: "ready" });
       next();
-      if (listUsed.current) openList();
+      if (listUsed()) openList();
     } finally {
       keeping.current = false;
     }
@@ -329,27 +309,9 @@ function MissionScreen() {
     setPhase({ name: "ready" });
   }
 
-  /** From a mission to the list. Back to the list it came from when the mission was opened from a tile. */
-  function openList() {
-    listUsed.current = true;
-    if (openedFromList.current) {
-      window.history.back();
-      return;
-    }
-    listOverMission.current = true;
-    showMissionView("list", "push");
-  }
-
-  /** Back button of the list: the mission the person was on, or the first one to record. */
-  function closeList() {
-    if (listOverMission.current) window.history.back();
-    else showMissionView("mission", "replace");
-  }
-
   function openFromList(id: string) {
     open(id);
-    tileTapped.current = true;
-    showMissionView("mission", "push");
+    showTileItem();
   }
 
   if (view === "list") {

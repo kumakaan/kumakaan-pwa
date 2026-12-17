@@ -1,27 +1,27 @@
-import { CheckIcon, LargeIcon, MicIcon, SpeakerIcon } from "@/components/ui/icons";
+import type { ReactNode } from "react";
+import { LargeIcon, MicIcon, SpeakerIcon } from "@/components/ui/icons";
 import type { Mission } from "@/features/missions/missions";
+import { DoneMark, TileList } from "@/features/navigation/tile-list";
 
 /** Missions told by a voice to listen to first show a speaker; the others a microphone. */
 function listensFirst(mission: Mission): boolean {
   return mission.kind === "ecouter_repeter" || mission.kind === "repondre_question";
 }
 
-/** Check of a mission recorded during the visit. */
-function DoneMark() {
-  return (
-    <span className="flex rounded-full bg-primary p-sm text-on-primary">
-      <LargeIcon>
-        <CheckIcon />
-      </LargeIcon>
-    </span>
-  );
-}
-
 /**
- * What the tile shows: the picture, or a disc with a speaker or a microphone and the text under it. Once done,
- * the check takes the place of the disc (over a paler picture); the text keeps its full contrast.
+ * What the tile of a mission shows: the picture with a small `badge` disc, or a disc with a speaker or a microphone
+ * and the text under it. Once done, the check takes the place of the disc (over a paler picture); the text keeps its
+ * full contrast. Also used by the voices to judge, which show the mission they answer.
  */
-function TileContent({ mission, done }: { mission: Mission; done: boolean }) {
+export function MissionTileContent({
+  mission,
+  done,
+  badge = <MicIcon />,
+}: {
+  mission: Mission;
+  done: boolean;
+  badge?: ReactNode;
+}) {
   if (mission.imageUrl) {
     return (
       <>
@@ -32,9 +32,7 @@ function TileContent({ mission, done }: { mission: Mission; done: boolean }) {
             <DoneMark />
           </span>
         ) : (
-          <span className="absolute bottom-sm right-sm flex rounded-full bg-primary p-xs text-on-primary">
-            <MicIcon />
-          </span>
+          <span className="absolute bottom-sm right-sm flex rounded-full bg-primary p-xs text-on-primary">{badge}</span>
         )}
       </>
     );
@@ -60,35 +58,16 @@ type MissionListProps = {
   onOpen: (id: string) => void;
 };
 
-/**
- * Tiles of the missions on the phone, recognised by their picture or icon, without reading. A tap opens the
- * mission. A mission recorded during the visit keeps its place with a check until the screen is left.
- */
+/** Tiles of the missions on the phone, recognised by their picture or icon, without reading. */
 export function MissionList({ missions, done, onOpen }: MissionListProps) {
   return (
-    <ul className="grid grid-cols-2 gap-md web:grid-cols-4">
-      {missions.map((mission, index) => {
-        const label = `Mission ${index + 1}`;
-        return (
-          <li key={mission.id}>
-            {done.has(mission.id) ? (
-              <div className="relative flex aspect-square w-full overflow-hidden rounded-card bg-primary-soft text-text">
-                <TileContent mission={mission} done />
-                <span className="sr-only">{label}, enregistrée</span>
-              </div>
-            ) : (
-              <button
-                type="button"
-                aria-label={label}
-                onClick={() => onOpen(mission.id)}
-                className="relative flex aspect-square w-full overflow-hidden rounded-card border border-border-strong bg-background text-text"
-              >
-                <TileContent mission={mission} done={false} />
-              </button>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <TileList
+      items={missions}
+      done={done}
+      label={(position) => `Mission ${position}`}
+      doneLabel="enregistrée"
+      content={(mission, isDone) => <MissionTileContent mission={mission} done={isDone} />}
+      onOpen={onOpen}
+    />
   );
 }
