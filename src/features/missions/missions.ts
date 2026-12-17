@@ -341,12 +341,23 @@ export function useMissions(language: Language | null | undefined): MissionsStat
       // Skip any mission recorded meanwhile (another tab, a late kept voice): a mission is offered once. Missions
       // skipped before this one come back after the last one.
       const following = findAround(now.missions.length, now.index, 1, (index) => !recorded.has(now.missions[index].id));
-      if (following === -1) reload();
-      else setList((shown) => shown && { ...shown, index: following, done: [...shown.done, done.id] });
+      if (following === -1) {
+        reload();
+        return;
+      }
+      // Back to the start: every mission of the phone was seen, new ones are asked for (added at the end).
+      if (following <= now.index && languageId) void downloadBatch(languageId);
+      setList((shown) => shown && { ...shown, index: following, done: [...shown.done, done.id] });
     })();
-  }, [reload]);
+  }, [reload, languageId]);
 
   const step = useCallback((direction: 1 | -1) => {
+    const now = latestList.current;
+    if (direction === 1 && now && languageId) {
+      const target = findAround(now.missions.length, now.index, 1, (index) => !now.done.includes(now.missions[index].id));
+      // A whole round of "next": every mission of the phone was seen, new ones are asked for (added at the end).
+      if (target !== -1 && target <= now.index) void downloadBatch(languageId);
+    }
     setList((shown) => {
       if (!shown) return shown;
       const target = findAround(
@@ -357,7 +368,7 @@ export function useMissions(language: Language | null | undefined): MissionsStat
       );
       return target === -1 ? shown : { ...shown, index: target };
     });
-  }, []);
+  }, [languageId]);
 
   const open = useCallback((id: string) => {
     setList((shown) => {

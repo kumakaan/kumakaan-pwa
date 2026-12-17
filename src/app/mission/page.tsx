@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CheckIcon, LanguageIcon, LargeIcon, MicIcon, RetryIcon, StopIcon } from "@/components/ui/icons";
 import { PageShell } from "@/components/ui/page-shell";
@@ -33,11 +33,39 @@ const micMessages = {
   unavailable: "Le micro ne marche pas sur ce téléphone. Essayez avec un autre téléphone.",
 } as const;
 
+/** Shown while the missions are read from the phone or downloaded, and before the address is read. */
+function MissionsLoading() {
+  return (
+    <PageShell>
+      <AppHeader />
+      <main className="flex flex-1 flex-col items-center justify-center gap-md web:my-auto web:flex-none">
+        <span className="text-primary motion-safe:animate-pulse-ring">
+          <LargeIcon>
+            <MicIcon />
+          </LargeIcon>
+        </span>
+        <p role="status" className="text-center text-hint text-muted">
+          Chargement des missions…
+        </p>
+      </main>
+    </PageShell>
+  );
+}
+
+/** The view is read from the address: the static page needs a Suspense boundary around it. */
+export default function MissionPage() {
+  return (
+    <Suspense fallback={<MissionsLoading />}>
+      <MissionScreen />
+    </Suspense>
+  );
+}
+
 /**
  * Mission screen (SIM-05 to SIM-08): picture and instruction, one microphone button, listen back, keep or retry.
  * Arrows skip to the next mission or go back to the previous one; a second view lists the missions (D89).
  */
-export default function MissionPage() {
+function MissionScreen() {
   const router = useRouter();
   const voice = useScreenVoice();
   const language = useStoredLanguage();
@@ -48,6 +76,9 @@ export default function MissionPage() {
   const listUsed = useRef(false);
   // The mission on screen was opened from a tile: the back button of the phone leads to the list again.
   const openedFromList = useRef(false);
+  // Set by a tap on a tile, until the mission view shows: any other way back to the mission (tab, navbar, back
+  // button) is not "opened from the list".
+  const tileTapped = useRef(false);
   // The list was opened from a mission: its back button undoes that step.
   const listOverMission = useRef(false);
   const typed = useTypedInput();
@@ -83,6 +114,7 @@ export default function MissionPage() {
       setPhase((left) => (left.name === "recording" ? { name: "ready" } : left));
       listUsed.current = false;
       openedFromList.current = false;
+      tileTapped.current = false;
       listOverMission.current = false;
     },
     [],
@@ -96,7 +128,9 @@ export default function MissionPage() {
       openedFromList.current = false;
       return;
     }
-    // Back on the mission without a tile (back button): the step to the list was undone.
+    openedFromList.current = tileTapped.current;
+    tileTapped.current = false;
+    // Back on the mission without a tile (back button, tab, navbar): the step to the list is gone or left behind.
     if (!openedFromList.current) listOverMission.current = false;
     return () => {
       request.current?.abort();
@@ -184,23 +218,7 @@ export default function MissionPage() {
   // No language: being sent to the language choice.
   if (language === null) return null;
 
-  if (!language || status === "loading") {
-    return (
-      <PageShell>
-        <AppHeader />
-        <main className="flex flex-1 flex-col items-center justify-center gap-md web:my-auto web:flex-none">
-          <span className="text-primary motion-safe:animate-pulse-ring">
-            <LargeIcon>
-              <MicIcon />
-            </LargeIcon>
-          </span>
-          <p role="status" className="text-center text-hint text-muted">
-            Chargement des missions…
-          </p>
-        </main>
-      </PageShell>
-    );
-  }
+  if (!language || status === "loading") return <MissionsLoading />;
 
   if (!mission) {
     return (
@@ -330,7 +348,7 @@ export default function MissionPage() {
 
   function openFromList(id: string) {
     open(id);
-    openedFromList.current = true;
+    tileTapped.current = true;
     showMissionView("mission", "push");
   }
 

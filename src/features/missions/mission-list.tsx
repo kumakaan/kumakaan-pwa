@@ -72,7 +72,7 @@ export function MissionList({ missions, done, onOpen }: MissionListProps) {
         return (
           <li key={mission.id}>
             {done.has(mission.id) ? (
-              <div className="relative flex aspect-square w-full overflow-hidden rounded-card bg-surface text-text">
+              <div className="relative flex aspect-square w-full overflow-hidden rounded-card bg-primary-soft text-text">
                 <TileContent mission={mission} done />
                 <span className="sr-only">{label}, enregistrée</span>
               </div>
