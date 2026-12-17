@@ -12,8 +12,8 @@ const screens: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/ecouter", label: "Écouter", icon: <EarIcon /> },
 ];
 
-/** Screens that keep the tabs without being in them: the points (gold button of the header) and the profile. */
-const otherTabScreens = ["/challenger", "/profil"];
+/** Screens that keep the tabs without being in them: the points (gold button of the header), the rewards and the profile. */
+const otherTabScreens = ["/challenger", "/profil", "/recompenses"];
 
 /** The screens of the menu, shared by the tabs of the phone and the navbar of the web. */
 export const menuScreens = screens;

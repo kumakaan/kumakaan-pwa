@@ -1,7 +1,7 @@
 /**
  * Voices of other people to listen to and judge (SIM-09): the list comes from
  * the API in the language of the person, the audio of each voice is downloaded
- * one at a time, and a verdict is written on the phone before it is sent.
+ * on its own (the next one ahead of time), and a verdict is written on the phone before it is sent.
  */
 import { registerContributor } from "@/features/contributor/contributor";
 import { missionFromTask, type Mission } from "@/features/missions/missions";
@@ -49,14 +49,14 @@ export async function loadVoicesToJudge(): Promise<VoiceList> {
 /**
  * Downloads the audio of a voice with the token of the phone (the file is not
  * public) and returns an object url, or null when it cannot be downloaded.
- * The caller releases the url with URL.revokeObjectURL.
  */
-export async function downloadVoice(voice: VoiceToJudge): Promise<string | null> {
+async function downloadVoice(voice: VoiceToJudge, signal: AbortSignal): Promise<string | null> {
   try {
     const contributor = await db.contributor.toCollection().first();
     if (!contributor?.deviceToken) return null;
     const response = await fetch(apiFileUrl(voice.audioUrl), {
       headers: { "X-Device-Token": contributor.deviceToken },
+      signal,
     });
     if (!response.ok) return null;
     return URL.createObjectURL(await response.blob());
@@ -65,14 +65,56 @@ export async function downloadVoice(voice: VoiceToJudge): Promise<string | null>
   }
 }
 
+export type VoiceDownloads = {
+  /** Object url of a voice (null: it cannot be downloaded). Joins its download when already started or done. */
+  get: (voice: VoiceToJudge) => Promise<string | null>;
+  /** Stops the download of a voice and releases its object url. */
+  release: (voiceId: string) => void;
+  releaseAll: () => void;
+};
+
+/** The voices of a listening screen on their way or ready, each downloaded once, so the next one can be fetched ahead. */
+export function createVoiceDownloads(): VoiceDownloads {
+  const started = new Map<string, { controller: AbortController; url: Promise<string | null> }>();
+
+  function release(voiceId: string): void {
+    const download = started.get(voiceId);
+    if (!download) return;
+    started.delete(voiceId);
+    download.controller.abort();
+    void download.url.then((url) => url && URL.revokeObjectURL(url));
+  }
+
+  return {
+    get(voice) {
+      const known = started.get(voice.id);
+      if (known) return known.url;
+      const controller = new AbortController();
+      const download = { controller, url: downloadVoice(voice, controller.signal) };
+      started.set(voice.id, download);
+      // A failed download is forgotten: a voice fetched ahead during a cut is asked again when its turn comes.
+      void download.url.then((url) => {
+        if (!url && started.get(voice.id) === download) started.delete(voice.id);
+      });
+      return download.url;
+    },
+    release,
+    releaseAll: () => [...started.keys()].forEach(release),
+  };
+}
+
 /** Keeps the verdict on the phone, then tries to send it (it stays here until received). */
 export async function giveVerdict(voiceId: string, approved: boolean): Promise<void> {
-  await db.validation.add({
-    id: crypto.randomUUID(),
-    recordingId: voiceId,
-    isApproved: approved,
-    createdAt: new Date().toISOString(),
-    uploadStatus: "local",
+  // A voice is judged once: a second verdict on the same voice is never written.
+  await db.transaction("rw", db.validation, async () => {
+    if ((await db.validation.where("recordingId").equals(voiceId).count()) > 0) return;
+    await db.validation.add({
+      id: crypto.randomUUID(),
+      recordingId: voiceId,
+      isApproved: approved,
+      createdAt: new Date().toISOString(),
+      uploadStatus: "local",
+    });
   });
   void sendPendingVotes();
 }

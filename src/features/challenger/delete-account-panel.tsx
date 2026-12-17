@@ -1,51 +1,39 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CrossIcon, TrashIcon } from "@/components/ui/icons";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   deleteAccount,
-  deleteAccountDone,
   deleteAccountFailed,
   deleteAccountQuestion,
   deleteAccountSure,
 } from "@/features/challenger/delete-account";
-import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 /**
- * "Supprimer mon compte": two confirmations in a row, each said out loud and shown, then the phone is wiped.
+ * "Supprimer mon compte": two confirmations in a row, then the phone is wiped.
  * Returns the icon button to put in a row, and the message or questions to show under it.
+ * `onDeleted` runs once the account is deleted, just before the phone is wiped.
  */
-export function useDeleteAccount(): { trigger: ReactNode; panel: ReactNode } {
-  const router = useRouter();
-  const voice = useScreenVoice();
+export function useDeleteAccount(onDeleted: () => void): { trigger: ReactNode; panel: ReactNode } {
   const [step, setStep] = useState<"idle" | "first" | "second">("idle");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  function goTo(next: "idle" | "first" | "second", sentence?: string) {
+  function goTo(next: "idle" | "first" | "second") {
     setNotice(null);
     setStep(next);
-    if (sentence) void voice.auto.speakText(sentence);
-    else voice.stop();
   }
 
   async function confirm() {
-    voice.stop();
     setBusy(true);
-    const outcome = await deleteAccount();
+    const outcome = await deleteAccount(onDeleted);
     setBusy(false);
-    if (outcome === "deleted") {
-      // Said before leaving: a voice started after the screen is left would speak over the next one.
-      await voice.auto.speakText(deleteAccountDone);
-      router.replace("/");
-      return;
-    }
+    // Deleted: the profile screen shows the confirmation (it takes over once the session is wiped).
+    if (outcome === "deleted") return;
     setNotice(deleteAccountFailed);
     setStep("idle");
-    void voice.auto.speakText(deleteAccountFailed);
   }
 
   const trigger = (
@@ -53,7 +41,7 @@ export function useDeleteAccount(): { trigger: ReactNode; panel: ReactNode } {
       icon={<TrashIcon />}
       label="Supprimer mon compte"
       danger
-      onClick={() => goTo("first", deleteAccountQuestion)}
+      onClick={() => goTo("first")}
     />
   );
 
@@ -80,7 +68,7 @@ export function useDeleteAccount(): { trigger: ReactNode; panel: ReactNode } {
           shape="wide"
           icon={<TrashIcon />}
           label="Oui, continuer"
-          onClick={() => goTo("second", deleteAccountSure)}
+          onClick={() => goTo("second")}
         />
       ) : (
         <BigButton

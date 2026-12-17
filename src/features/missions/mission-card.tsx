@@ -3,7 +3,8 @@ import { SpeakerIcon } from "@/components/ui/icons";
 import type { Mission } from "@/features/missions/missions";
 
 /**
- * Picture, text and instruction of a mission, with a button to hear the instruction again. Shared by the
+ * Picture, text and instruction of a mission, with a button to hear the instruction again (only when the
+ * mission has its audio). Shared by the
  * Parler and Écouter screens. Without `onReplay` (Écouter: the person only listens and judges), only the
  * picture and the text are shown: no "speak" instruction and no second listen button.
  */
@@ -33,19 +34,23 @@ export function MissionCard({ mission, onReplay }: { mission: Mission; onReplay?
         {mission.imageUrl ? (
           <div className="flex items-center gap-md">
             <p className="flex-1 text-label font-bold">{mission.instruction}</p>
-            <button
-              type="button"
-              onClick={onReplay}
-              aria-label="Réécouter la consigne"
-              className="flex size-touch shrink-0 items-center justify-center rounded-control bg-primary text-on-primary"
-            >
-              <SpeakerIcon />
-            </button>
+            {mission.audioUrl && (
+              <button
+                type="button"
+                onClick={onReplay}
+                aria-label="Réécouter la consigne"
+                className="flex size-touch shrink-0 items-center justify-center rounded-control bg-primary text-on-primary"
+              >
+                <SpeakerIcon />
+              </button>
+            )}
           </div>
         ) : (
           <>
             <p className="text-label font-bold">{mission.instruction}</p>
-            <BigButton tone="primary" shape="wide" icon={<SpeakerIcon />} label="Écouter" onClick={onReplay} />
+            {mission.audioUrl && (
+              <BigButton tone="primary" shape="wide" icon={<SpeakerIcon />} label="Écouter" onClick={onReplay} />
+            )}
           </>
         )}
       </div>

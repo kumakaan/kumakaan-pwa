@@ -4,7 +4,7 @@
  * problem the screen can say in plain words, never a raw code.
  */
 import { liveQuery } from "dexie";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { VoiceKey } from "@/config/voice";
 import { pointsStorageKey, registerContributor } from "@/features/contributor/contributor";
 import { api } from "@/lib/api/client";
@@ -221,17 +221,6 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count > 1 ? "s" : ""}`;
 }
 
-/** French sentence read by the browser voice: the numbers change, so there is no audio file. */
-export function pointsSentence(points: Points): string {
-  const parts = [`Vous avez ${plural(points.confirmedPoints, "point")}.`];
-  if (points.pendingPoints > 0) parts.push(`${plural(points.pendingPoints, "point")} en attente.`);
-  if (points.streakDays > 0) parts.push(`Votre série est de ${plural(points.streakDays, "jour")}.`);
-  if (points.streakBonusPoints > 0) {
-    parts.push(`En plus, ${plural(points.streakBonusPoints, "point")} de bonus pour votre série.`);
-  }
-  return parts.join(" ");
-}
-
 /** French sentence for a wrong code: how many tries are left. */
 export function attemptsSentence(remainingAttempts: number): string {
   return remainingAttempts > 0
@@ -246,18 +235,38 @@ export type ChallengerProfile = {
   contact: string | null;
 };
 
+const unknownProfile: ChallengerProfile = { mode: "loading", contact: null };
+
+// Last profile read on the phone. The menu, on every screen, keeps it up to date while a page is hidden.
+let lastProfile = unknownProfile;
+
+/** Gives the last profile known at once, then every change; returns how to stop. */
+function watchProfile(onChange: (profile: ChallengerProfile) => void): () => void {
+  onChange(lastProfile);
+  const subscription = liveQuery(() => db.contributor.toCollection().first()).subscribe({
+    next: (row) => {
+      lastProfile = {
+        mode: row?.mode ?? "simple",
+        contact: row?.phoneMasked ?? row?.emailMasked ?? null,
+      };
+      onChange(lastProfile);
+    },
+  });
+  return () => subscription.unsubscribe();
+}
+
 /** Mode and masked contact of the person, kept up to date as they change. */
 export function useChallengerProfile(): ChallengerProfile {
-  const [profile, setProfile] = useState<ChallengerProfile>({ mode: "loading", contact: null });
-  useEffect(() => {
-    const subscription = liveQuery(() => db.contributor.toCollection().first()).subscribe({
-      next: (row) =>
-        setProfile({
-          mode: row?.mode ?? "simple",
-          contact: row?.phoneMasked ?? row?.emailMasked ?? null,
-        }),
-    });
-    return () => subscription.unsubscribe();
+  const [profile, setProfile] = useState(unknownProfile);
+  // Next.js keeps the state of a page that was left but stops its updates. "simple" sends the person to the
+  // sign-in screen: it is forgotten on leaving, because an account may exist by the next visit. The last value
+  // known is put back before the screen is painted, so nothing flickers.
+  useLayoutEffect(() => {
+    const stop = watchProfile(setProfile);
+    return () => {
+      stop();
+      setProfile((left) => (left.mode === "simple" ? unknownProfile : left));
+    };
   }, []);
   return profile;
 }

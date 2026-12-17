@@ -61,10 +61,10 @@ type Loaded = { draft: ProfileDraft; options: ProfileOptions | null };
  * "Mon profil": the personal information (name, age, gender, region, editable in a few big steps),
  * the contact, the language, the dark mode, then sign out and delete account.
  */
-export function ProfileView({ language }: { language: Language }) {
+export function ProfileView({ language, onDeleted }: { language: Language; onDeleted: () => void }) {
   const { contact } = useChallengerProfile();
   const signOut = useSignOut();
-  const deleteAccount = useDeleteAccount();
+  const deleteAccount = useDeleteAccount(onDeleted);
   const [loaded, setLoaded] = useState<Loaded | "loading" | "offline">("loading");
   const [editing, setEditing] = useState(false);
   const [attempt, setAttempt] = useState(0);

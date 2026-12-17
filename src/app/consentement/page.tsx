@@ -1,20 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CheckIcon, CrossIcon, LargeIcon, SpeakerIcon } from "@/components/ui/icons";
 import { SoundBars } from "@/components/ui/waves";
 import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { acceptConsent, useStoredLanguage } from "@/features/contributor/contributor";
-import { voicePhrases } from "@/config/voice";
+import { guideUrl, subscribePackGuides, voicePhrases } from "@/config/voice";
+import { ensureLanguageGuides } from "@/features/languages/language-pack";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
 /** A press on the green button longer than this repeats the explanation. */
 const longPressMs = 600;
 
-/** Consent screen (SIM-02): spoken explanation, green to accept, red to refuse. */
+/** Consent screen (SIM-02): explanation (spoken when its guide exists), green to accept, red to refuse. */
 export default function ConsentPage() {
   const router = useRouter();
   const voice = useScreenVoice();
@@ -22,16 +23,31 @@ export default function ConsentPage() {
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasLongPress = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // The guide may arrive after the screen is shown: the screen follows it.
+  const guide = useSyncExternalStore(
+    subscribePackGuides,
+    () => (language ? guideUrl("consent", language) : null),
+    () => null,
+  );
 
   useEffect(() => {
     if (language === null) {
       router.replace("/langue");
       return;
     }
-    if (!language) return;
-    void voice.auto.speak("consent", language);
+    if (language) void ensureLanguageGuides(language.id);
+  }, [language, router]);
+
+  // Keyed on the id and the guide: a fresh list from the api replaces the language object but must not replay it.
+  const languageId = language?.id;
+  const sayConsent = useEffectEvent(() => {
+    if (language) void voice.auto.speak("consent", language);
+  });
+  useEffect(() => {
+    if (!languageId || !guide) return;
+    sayConsent();
     return voice.stop;
-  }, [language, router, voice]);
+  }, [languageId, guide, voice]);
 
   // A press still counting when the screen goes away must not say anything.
   useEffect(
@@ -44,6 +60,7 @@ export default function ConsentPage() {
   if (!language) return null;
 
   function startPress() {
+    if (!guide) return;
     wasLongPress.current = false;
     pressTimer.current = setTimeout(() => {
       wasLongPress.current = true;
@@ -62,21 +79,14 @@ export default function ConsentPage() {
     setProblem(null);
     const outcome = await acceptConsent(language.id);
     if (outcome === "refused") {
-      const message = voicePhrases["register-refused"];
-      setProblem(message);
-      void voice.auto.speak("register-refused", language, message);
+      setProblem(voicePhrases["register-refused"]);
       return;
     }
-    // Without a connection the registration is replayed later: the person goes on.
-    if (outcome === "later") await voice.auto.speak("no-connection", language);
     if (!voice.isAlive()) return;
     router.push("/mission");
   }
 
-  async function refuse() {
-    if (!language) return;
-    await voice.auto.speak("consent-refused", language);
-    if (!voice.isAlive()) return;
+  function refuse() {
     router.push("/langue");
   }
 
@@ -84,15 +94,20 @@ export default function ConsentPage() {
     <PageShell>
       <AppHeader back={{ href: "/langue" }} />
       <main className="flex flex-1 flex-col items-center justify-center gap-md text-center">
-        <span className="flex size-mic items-center justify-center rounded-card border border-border text-primary">
-          <LargeIcon>
-            <SpeakerIcon />
-          </LargeIcon>
-        </span>
-        <span className="text-primary">
-          <SoundBars />
-        </span>
-        <h1 className="text-hint text-muted">Maintenez le bouton vert pour réécouter</h1>
+        {guide ? (
+          <>
+            <span className="flex size-mic items-center justify-center rounded-card border border-border text-primary">
+              <LargeIcon>
+                <SpeakerIcon />
+              </LargeIcon>
+            </span>
+            <span className="text-primary">
+              <SoundBars />
+            </span>
+          </>
+        ) : null}
+        <h1 className="text-hint font-semibold">{voicePhrases.consent}</h1>
+        {guide ? <p className="text-hint text-muted">Maintenez le bouton vert pour réécouter</p> : null}
       </main>
       <div className="flex flex-col gap-md">
         {problem && (

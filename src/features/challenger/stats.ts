@@ -65,16 +65,3 @@ export function spokenTimeLabel(minutes: number): string {
   if (wholeMinutes < 60) return `${wholeMinutes} min`;
   return `${Math.floor(wholeMinutes / 60)} h ${String(wholeMinutes % 60).padStart(2, "0")}`;
 }
-
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count > 1 ? "s" : ""}`;
-}
-
-/** French sentence read by the browser voice (the numbers change, so there is no audio file). */
-export function statsSentence(stats: Stats): string {
-  if (stats.recordings === 0 && stats.validationsGiven === 0) return "";
-  const parts = [`Vous avez envoyé ${plural(stats.recordings, "voix")}.`];
-  if (stats.recordingsValidated > 0) parts.push(`Validées : ${stats.recordingsValidated}.`);
-  if (stats.validationsGiven > 0) parts.push(`Vous avez écouté ${plural(stats.validationsGiven, "voix")} des autres.`);
-  return parts.join(" ");
-}

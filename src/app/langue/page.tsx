@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { languageColorAt, type LanguageColor } from "@/config/languages";
 import { guideUrl, voicePhrases } from "@/config/voice";
 import { BigButton } from "@/components/ui/big-button";
@@ -41,9 +41,16 @@ export default function Home() {
   const [litIndex, setLitIndex] = useState(0);
   const languageGone = useLanguageGone();
   const chosen = useRef(false);
-  const [warningSaid, setWarningSaid] = useState(false);
   const lit = languages.length > 0 ? languages[litIndex % languages.length] : null;
   const stored = useStoredLanguage();
+
+  // Next.js keeps the state of a page that was left: the names must be said again on the next visit.
+  useLayoutEffect(
+    () => () => {
+      chosen.current = false;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (languages.length === 0) return;
@@ -52,18 +59,6 @@ export default function Home() {
     }, litDurationMs);
     return () => clearInterval(timer);
   }, [languages.length]);
-
-  // The language kept on the phone is no longer offered: say it, then the names go on.
-  useEffect(() => {
-    if (!languageGone) return;
-    let cancelled = false;
-    void voice.auto.speakText(voicePhrases["language-gone"]).then(() => {
-      if (!cancelled) setWarningSaid(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [languageGone, voice]);
 
   // Keyed on the id: a fresh list from the api replaces the objects but must not repeat the name.
   // The lit language invites to choose it with its "choisir_langue" guide (said in that language);
@@ -77,7 +72,7 @@ export default function Home() {
     const guide = guideUrl("language-invite", target);
     if (guide && (await voice.auto.playAudioUrl(guide)) !== "failed") return;
     if (chosen.current || litIdRef.current !== target.id) return;
-    await voice.auto.speak("language-name", target, target.spokenName);
+    await voice.auto.speak("language-name", target);
   });
   const litId = lit?.id;
   useEffect(() => {
@@ -97,17 +92,13 @@ export default function Home() {
     };
   }, [languageIds]);
   useEffect(() => {
-    if (languageGone && !warningSaid) return;
     void sayLitName();
-  }, [litId, languageGone, warningSaid]);
+  }, [litId]);
 
-  // No list on the phone and no way to get one: say what to do instead of showing nothing.
+  // No list on the phone and no way to get one: show what to do instead of showing nothing.
   // The API may also answer with no language at all: that is not a lost connection.
   const noList = settled && languages.length === 0;
   const noListPhrase = voicePhrases[reached ? "languages-none" : "languages-offline"];
-  useEffect(() => {
-    if (noList) void voice.auto.speakText(noListPhrase);
-  }, [noList, noListPhrase, voice]);
 
   async function choose(index: number) {
     const language = languages[index];
@@ -140,10 +131,7 @@ export default function Home() {
             shape="main"
             icon={<RetryIcon />}
             label="Réessayer"
-            onClick={() => {
-              void voice.auto.speakText(noListPhrase);
-              void refreshLanguages();
-            }}
+            onClick={() => void refreshLanguages()}
           />
         </div>
       </PageShell>

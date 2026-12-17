@@ -6,7 +6,7 @@
  */
 import { useMemo, useSyncExternalStore } from "react";
 import { appConfig } from "@/config/app";
-import { audioFolderOf, type Language, type LanguageId } from "@/config/languages";
+import type { Language, LanguageId } from "@/config/languages";
 import { useLanguages } from "@/features/languages/languages";
 import { api } from "@/lib/api/client";
 import { db } from "@/lib/db/database";
@@ -61,7 +61,7 @@ export function useStoredLanguage(): Language | null | undefined {
     if (known) return known;
     // Not in the list yet seen: keep going until the API says the language is gone.
     if (fresh) return null;
-    return { id, label: id, spokenName: id, nameAudioUrl: "", audioFolder: audioFolderOf(id) };
+    return { id, label: id, nameAudioUrl: "" };
   }, [id, list, fresh]);
 }
 

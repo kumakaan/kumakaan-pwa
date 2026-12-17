@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
 import {
   CheckIcon,
+  EarIcon,
   LargeIcon,
   MicIcon,
   PlayIcon,
@@ -20,7 +21,7 @@ import { MissionCard } from "@/features/missions/mission-card";
 import type { VoiceResult } from "@/lib/voice/speak";
 import { useStoredLanguage } from "@/features/contributor/contributor";
 import {
-  downloadVoice,
+  createVoiceDownloads,
   giveVerdict,
   loadVoicesToJudge,
   type VoiceToJudge,
@@ -42,6 +43,7 @@ export default function ListenPage() {
   const [reloadKey, setReloadKey] = useState(0);
   // Object url of the voice being judged, null while it downloads.
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [downloads] = useState(createVoiceDownloads);
   const heard = useRef(0);
   const introSaid = useRef(false);
   const languageRef = useRef(language);
@@ -68,6 +70,10 @@ export default function ListenPage() {
   useEffect(() => {
     if (mode === "simple") router.replace("/challenger");
   }, [mode, router]);
+
+  // Next.js keeps the state of a page that was left: the next visit asks for a new list, so it must not
+  // download again a voice of the old one meanwhile.
+  useLayoutEffect(() => () => setPhase("loading"), []);
 
   const languageId = language?.id;
   const signedIn = mode === "challenger";
@@ -104,6 +110,10 @@ export default function ListenPage() {
   );
 
   const current = phase === "judging" ? voices[index] : undefined;
+  const following = phase === "judging" ? voices[index + 1] : undefined;
+
+  // List replaced or screen left: the voice fetched ahead is not needed any more.
+  useEffect(() => () => downloads.releaseAll(), [voices, downloads]);
 
   // Download the voice and play it by itself, then say the question once.
   useEffect(() => {
@@ -114,13 +124,9 @@ export default function ListenPage() {
     const spoken = languageRef.current;
     if (!current || !spoken) return;
     let cancelled = false;
-    let url: string | null = null;
     void (async () => {
-      url = await downloadVoice(current);
-      if (cancelled) {
-        if (url) URL.revokeObjectURL(url);
-        return;
-      }
+      const url = await downloads.get(current);
+      if (cancelled) return;
       // This voice cannot be downloaded: go on with the next one.
       if (!url) {
         goNext(index);
@@ -128,8 +134,9 @@ export default function ListenPage() {
       }
       heard.current += 1;
       setAudioUrl(url);
-      const voiceUrl = url;
-      if ((await listen(() => voice.auto.playAudioUrl(voiceUrl))) === "cancelled" || cancelled || introSaid.current) return;
+      // While this voice is judged, the next one (only one) is fetched ahead.
+      if (following) void downloads.get(following);
+      if ((await listen(() => voice.auto.playAudioUrl(url))) === "cancelled" || cancelled || introSaid.current) return;
       introSaid.current = true;
       await voice.auto.speak("judge-voice", spoken);
     })();
@@ -139,18 +146,19 @@ export default function ListenPage() {
       playToken.current += 1;
       setPlaying(false);
       voice.stop();
-      if (url) URL.revokeObjectURL(url);
+      downloads.release(current.id);
     };
-  }, [current, index, goNext, voice, listen]);
+  }, [current, following, index, goNext, voice, listen, downloads]);
 
-  // Say the end phrases out loud.
+  // Say the end phrases out loud. Keyed on the language id: a fresh list from the api must not say them again.
   useEffect(() => {
-    if (!language) return;
-    if (phase === "none") void voice.auto.speak("judge-none", language);
-    if (phase === "done") void voice.auto.speak("judge-thanks", language);
-    if (phase === "offline") void voice.auto.speak("judge-offline", language);
+    const spoken = languageRef.current;
+    if (!languageId || !spoken) return;
+    if (phase === "none") void voice.auto.speak("judge-none", spoken);
+    if (phase === "done") void voice.auto.speak("judge-thanks", spoken);
+    if (phase === "offline") void voice.auto.speak("judge-offline", spoken);
     return voice.stop;
-  }, [phase, language, voice]);
+  }, [phase, languageId, voice]);
 
   async function judge(approved: boolean) {
     if (!current || busy.current) return;
@@ -169,7 +177,26 @@ export default function ListenPage() {
     setReloadKey((key) => key + 1);
   }
 
-  if (!signedIn || !language || phase === "loading") return null;
+  // Being sent to another screen.
+  if (language === null || mode === "simple") return null;
+
+  if (!signedIn || !language || phase === "loading") {
+    return (
+      <PageShell>
+        <AppHeader />
+        <main className="flex flex-1 flex-col items-center justify-center gap-md web:my-auto web:flex-none">
+          <span className="text-primary motion-safe:animate-pulse-ring">
+            <LargeIcon>
+              <EarIcon />
+            </LargeIcon>
+          </span>
+          <p role="status" className="text-center text-hint text-muted">
+            Chargement des voix…
+          </p>
+        </main>
+      </PageShell>
+    );
+  }
 
   if (phase === "judging") {
     const mission = current?.mission ?? null;
