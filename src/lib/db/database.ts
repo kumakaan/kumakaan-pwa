@@ -42,6 +42,9 @@ export type PromptRow = {
   /** French word and sentence of the mission, kept for later use. */
   wordFr?: string | null;
   sentenceFr?: string | null;
+  /** Text to say, in the language and in French: shown when the mission has neither sentence nor audio. */
+  textNative?: string | null;
+  textFr?: string | null;
   /** Spoken instruction in the chosen language (SIM-05). */
   audio?: Blob;
   image?: Blob;

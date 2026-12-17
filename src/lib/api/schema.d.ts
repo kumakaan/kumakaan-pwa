@@ -3321,6 +3321,8 @@ export interface components {
         /**
          * TaskOut
          * @description Consigne envoyée au téléphone : une action, une voix, éventuellement une image.
+         *
+         *     Pour une image, `textNative` et `textFr` sont toujours `null` : ils diraient la réponse attendue.
          */
         TaskOut: {
             /** Id */
@@ -3332,7 +3334,7 @@ export interface components {
             theme: string;
             /**
              * Audiourl
-             * @description Consigne dite à voix haute.
+             * @description Consigne dite à voix haute, jouée seule. Null : jouer seul le guide `consigne_mission` de la langue.
              */
             audioUrl: string | null;
             /** Imageurl */
@@ -3347,6 +3349,16 @@ export interface components {
              * @description Phrase française qui décrit l'image.
              */
             sentenceFr?: string | null;
+            /**
+             * Textnative
+             * @description Texte dans la langue : ce qu'il faut dire quand il n'y a pas d'audio.
+             */
+            textNative: string | null;
+            /**
+             * Textfr
+             * @description Même texte en français.
+             */
+            textFr: string | null;
         };
         /**
          * TokenResponse

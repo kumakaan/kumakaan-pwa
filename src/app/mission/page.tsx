@@ -1,7 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { BigButton } from "@/components/ui/big-button";
 import { CheckIcon, LanguageIcon, LargeIcon, MicIcon, RetryIcon, SpeakerIcon, StopIcon } from "@/components/ui/icons";
 import { PageShell } from "@/components/ui/page-shell";
@@ -12,12 +20,13 @@ import { MissionCard } from "@/features/missions/mission-card";
 import { MissionList } from "@/features/missions/mission-list";
 import { MissionNav } from "@/features/missions/mission-nav";
 import { sayMission, useMissions } from "@/features/missions/missions";
+import { ensureLanguageGuides } from "@/features/languages/language-pack";
 import { useListNavigation } from "@/features/navigation/list-view";
 import { MicrophoneError, startRecording, type Take } from "@/features/recording/recorder";
 import { SendStatus, useLastRecording, useRecordingsToday } from "@/features/sync/send-status";
 import { SoundBars } from "@/components/ui/waves";
 import { sendPending } from "@/features/sync/send-queue";
-import { guideUrl, voicePhrases } from "@/config/voice";
+import { guideUrl, subscribePackGuides, voicePhrases } from "@/config/voice";
 import { db } from "@/lib/db/database";
 import { useScreenVoice } from "@/features/voice/use-screen-voice";
 
@@ -94,6 +103,12 @@ function MissionScreen() {
   const keeping = useRef(false);
   // A voice the API refused because the mission was already done is nothing to show or redo.
   const shownRecording = lastRecording?.missionAlreadyDone ? null : lastRecording;
+  // Spoken instruction of the language, for a mission without its own audio. It may arrive after the mission.
+  const instructionGuide = useSyncExternalStore(
+    subscribePackGuides,
+    () => (language ? guideUrl("mission-instruction", language) : null),
+    () => null,
+  );
 
   useEffect(() => {
     // undefined means not known yet (hydration): only a real "none" leads back to the language.
@@ -138,14 +153,12 @@ function MissionScreen() {
     let cancelled = false;
     if (languageId && mission && showsMission && !hasTake()) {
       void (async () => {
-        if (!languageToSpeak()) return;
-        // Stopped (microphone tapped, mission kept, screen left): the instruction must not follow.
-        if ((await sayMission(mission, voice.auto)) === "cancelled" || cancelled) return;
-        // Then the instruction "press the microphone and speak", only when its guide exists.
+        // Without its own audio, the mission is said with the guide of the language, which may still be on its way.
+        if (!mission.audioUrl) await ensureLanguageGuides(languageId);
+        // Microphone tapped, mission kept or screen left meanwhile: nothing is said.
         const spoken = languageToSpeak();
-        if (voice.isAlive() && spoken && guideUrl("mission-instruction", spoken)) {
-          await voice.auto.speak("mission-instruction", spoken);
-        }
+        if (cancelled || !spoken || hasTake() || !voice.isAlive()) return;
+        await sayMission(mission, spoken, voice.auto);
       })();
     }
     return () => {
@@ -311,9 +324,10 @@ function MissionScreen() {
     reload();
   }
 
-  // The speaker of the card: the mission sound, never while the microphone is open (it would end up in the voice).
+  // The speaker of the card: the same instruction as the automatic one. Never while the microphone is asked for or
+  // open (it would end up in the voice).
   function replayMission() {
-    if (mission && phase.name !== "recording") void sayMission(mission, voice.manual);
+    if (mission && language && !request.current) void sayMission(mission, language, voice.manual);
   }
 
   // "Réécouter ma voix": plays the take waiting for "Garder" or "Refaire"; a second tap stops it.
@@ -379,7 +393,11 @@ function MissionScreen() {
           onStep={step}
           onList={openList}
         />
-        <MissionCard mission={mission} onReplay={replayMission} />
+        <MissionCard
+          mission={mission}
+          onReplay={replayMission}
+          canReplay={Boolean(mission.audioUrl || instructionGuide)}
+        />
         <div className="flex flex-col gap-md max-web:mt-auto">
           {shownRecording && <SendStatus status={shownRecording.uploadStatus} />}
           <div className="flex flex-col items-center gap-md">
