@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { BigButton } from "@/components/ui/big-button";
-import { CheckIcon, LanguageIcon, LargeIcon, MicIcon, RetryIcon, StopIcon } from "@/components/ui/icons";
+import { CheckIcon, LanguageIcon, LargeIcon, MicIcon, RetryIcon, SpeakerIcon, StopIcon } from "@/components/ui/icons";
 import { PageShell } from "@/components/ui/page-shell";
 import { AppHeader } from "@/features/challenger/app-header";
 import { useTypedInput } from "@/features/challenger/use-typed-input";
@@ -86,6 +86,10 @@ function MissionScreen() {
   const request = useRef<AbortController | null>(null);
   const recorder = useRef<{ stop: () => void } | null>(null);
   const take = phase.name === "review" ? phase.take : null;
+  // Object address of the take waiting for "Garder" or "Refaire", and whether the speaker button is playing it.
+  const takeUrl = useRef<string | null>(null);
+  const [replaying, setReplaying] = useState(false);
+  const replayId = useRef(0);
   // True from the tap on "Garder" until the next mission: a second tap must not keep the mission twice.
   const keeping = useRef(false);
   // A voice the API refused because the mission was already done is nothing to show or redo.
@@ -161,6 +165,7 @@ function MissionScreen() {
   useEffect(() => {
     if (!take || !languageId) return;
     const url = URL.createObjectURL(take.blob);
+    takeUrl.current = url;
     let cancelled = false;
     void (async () => {
       let spoken = languageToSpeak();
@@ -173,6 +178,8 @@ function MissionScreen() {
     return () => {
       cancelled = true;
       voice.stop();
+      takeUrl.current = null;
+      setReplaying(false);
       URL.revokeObjectURL(url);
     };
   }, [take, languageId, voice]);
@@ -304,6 +311,26 @@ function MissionScreen() {
     reload();
   }
 
+  // The speaker of the card: the mission sound, never while the microphone is open (it would end up in the voice).
+  function replayMission() {
+    if (mission && phase.name !== "recording") void sayMission(mission, voice.manual);
+  }
+
+  // "Réécouter ma voix": plays the take waiting for "Garder" or "Refaire"; a second tap stops it.
+  async function replay() {
+    const url = takeUrl.current;
+    if (!url) return;
+    const id = ++replayId.current;
+    if (replaying) {
+      voice.stop();
+      setReplaying(false);
+      return;
+    }
+    setReplaying(true);
+    await voice.manual.playAudioUrl(url);
+    if (replayId.current === id) setReplaying(false);
+  }
+
   function retry() {
     voice.stop();
     setPhase({ name: "ready" });
@@ -352,13 +379,20 @@ function MissionScreen() {
           onStep={step}
           onList={openList}
         />
-        <MissionCard mission={mission} onReplay={() => void sayMission(mission, voice.manual)} />
+        <MissionCard mission={mission} onReplay={replayMission} />
         <div className="flex flex-col gap-md max-web:mt-auto">
           {shownRecording && <SendStatus status={shownRecording.uploadStatus} />}
           <div className="flex flex-col items-center gap-md">
             {phase.name === "review" ? (
               <>
                 <BigButton tone="success" shape="main" icon={<CheckIcon />} label="Garder" onClick={keep} />
+                <BigButton
+                  tone="light"
+                  shape="wide"
+                  icon={replaying ? <SoundBars /> : <SpeakerIcon />}
+                  label="Réécouter ma voix"
+                  onClick={() => void replay()}
+                />
                 <BigButton tone="light" shape="wide" icon={<RetryIcon />} label="Refaire" onClick={retry} />
               </>
             ) : shownRecording?.uploadStatus === "refused" ? (
