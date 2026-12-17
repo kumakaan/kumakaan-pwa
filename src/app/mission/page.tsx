@@ -373,10 +373,14 @@ function MissionScreen() {
         {keptToday > 0 && (
           <p
             role="status"
-            className="flex items-center justify-center gap-sm rounded-control bg-surface px-md py-xs text-hint text-accent-text web:col-span-2"
+            className="flex min-h-touch items-center justify-center gap-sm self-center rounded-pill bg-accent-soft px-md text-hint text-text web:col-span-2 web:justify-self-center"
           >
-            <MicIcon />
-            {keptToday} {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
+            <span className="flex shrink-0 text-accent-text">
+              <MicIcon />
+            </span>
+            <span>
+              <span className="font-bold">{keptToday}</span> {keptToday > 1 ? "voix gardées" : "voix gardée"} aujourd&apos;hui
+            </span>
           </p>
         )}
         <MissionNav

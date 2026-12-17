@@ -229,8 +229,8 @@ export default function ListenPage() {
           <div className="flex flex-col gap-md max-web:flex-1">
             <section
               // With a mission picture above, the phone gets a compact row so Oui / Non stay on screen.
-              className={`flex flex-col items-center gap-md rounded-card border border-border bg-background p-lg ${
-                mission ? "max-web:flex-row max-web:justify-center max-web:p-md" : ""
+              className={`flex flex-col items-center gap-md ${
+                mission ? "max-web:flex-row max-web:justify-center" : ""
               }`}
             >
               <button
@@ -238,7 +238,7 @@ export default function ListenPage() {
                 disabled={!audioUrl}
                 aria-label="Réécouter la voix"
                 onClick={() => audioUrl && void listen(() => voice.manual.playAudioUrl(audioUrl))}
-                className={`flex size-mic items-center justify-center rounded-card bg-primary text-on-primary disabled:opacity-60 ${mission ? "max-web:size-key" : ""}`}
+                className={`flex size-mic items-center justify-center rounded-full bg-primary text-on-primary disabled:opacity-60 ${mission ? "max-web:size-key" : ""}`}
               >
                 <LargeIcon>
                   <PlayIcon />
@@ -287,7 +287,7 @@ export default function ListenPage() {
       <main className="flex flex-1 flex-col items-center justify-center gap-md text-center web:flex-none">
         {phase === "done" && (
           <>
-            <span className="flex size-mic items-center justify-center rounded-card bg-success text-on-success motion-safe:animate-pop">
+            <span className="flex size-mic items-center justify-center rounded-full bg-success text-on-success motion-safe:animate-pop">
               <LargeIcon>
                 <CheckIcon />
               </LargeIcon>
