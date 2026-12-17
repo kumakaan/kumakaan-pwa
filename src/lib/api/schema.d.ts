@@ -3321,6 +3321,8 @@ export interface components {
         /**
          * TaskOut
          * @description Consigne envoyée au téléphone : une action, une voix, éventuellement une image.
+         *
+         *     Pour une image, `textNative` et `textFr` sont toujours `null` : ils diraient la réponse attendue.
          */
         TaskOut: {
             /** Id */
@@ -3354,7 +3356,7 @@ export interface components {
             textNative: string | null;
             /**
              * Textfr
-             * @description Même texte en français. Pour une image, ne jamais l'afficher.
+             * @description Même texte en français.
              */
             textFr: string | null;
         };

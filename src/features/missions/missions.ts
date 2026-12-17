@@ -152,7 +152,9 @@ async function fetchBatch(language: LanguageId, signal: AbortSignal): Promise<vo
     });
     if (!data) return;
     await freeMissionsOfferedAgain(data.map((task) => task.id), sentBefore);
-    const known = new Set([...(await db.prompt.toCollection().primaryKeys()), ...(await doneMissionIds())]);
+    // A mission kept with nothing to show or hear (saved before its text was sent) is downloaded again.
+    const complete = await db.prompt.filter((row) => Boolean(row.audio || row.image || textOf(row, false))).primaryKeys();
+    const known = new Set([...complete, ...(await doneMissionIds())]);
     const queue = data.filter((task) => !known.has(task.id));
     const downloadNext = async (urgent: boolean) => {
       const task = signal.aborted ? undefined : queue.shift();
